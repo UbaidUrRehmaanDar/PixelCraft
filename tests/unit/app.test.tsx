@@ -29,13 +29,14 @@ describe('app shell', () => {
     expect(screen.getAllByText(/Loaded animation.pxl/).length).toBeGreaterThan(0);
   });
 
-  it('runs the real lexer and never claims a later phase ran', () => {
+  it('runs the real lexer and parser without claiming later phases', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     fireEvent.click(screen.getByRole('button', { name: 'Compile' }));
-    expect(screen.getAllByText(/Lexical analysis OK:/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Syntax OK:/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/tokens consumed/).length).toBeGreaterThan(0);
     expect(screen.getByText(/scanned/)).toBeInTheDocument();
+    expect(screen.queryByText(/Semantic: ok/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Compiled successfully/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Syntax: ok/)).not.toBeInTheDocument();
   });
 });

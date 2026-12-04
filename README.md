@@ -3,15 +3,16 @@
 An offline-capable educational compiler IDE for **PixelCraft**, a small,
 statically typed, C-like DSL for 2D graphics and animation.
 
-> **Current status: P1 foundation + Phase 2 lexical analysis (honest, not a finished compiler).**
+> **Current status: P1 foundation + Phase 2 lexer + Phase 3 parser (honest, not a finished compiler).**
 > The Studio shell, 37-word registry, contracts, diagnostic registry and
 > fixture runner exist and are tested. A real hand-written DFA scanner produces
 > tokens, spans, trivia, diagnostics and per-character transition events. The
-> token table, token summary, per-line DFA projection, lexical errors, master
-> DFA, keyword trie and regex→NFA→DFA lab are live. Parsing and later phases
-> are **not** implemented, and every unbuilt panel says **not run** instead of
-> showing invented data. The JavaScript backend will accept only a verified
-> PCASM assembled program — never the AST directly.
+> token table, summary, per-line DFA, lexical errors, master DFA, keyword trie
+> and regex→NFA→DFA lab are live. A full recursive-descent parser now builds a
+> CST and AST, records its call trace and recovers from syntax errors. Semantic
+> analysis and later phases are **not** implemented, and every unbuilt panel
+> says **not run** instead of showing invented data. The JavaScript backend will
+> accept only a verified PCASM assembled program — never the AST directly.
 
 ## Language target
 
@@ -88,16 +89,27 @@ provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
 - Keyword trie built from the 37-word registry, with terminal table and search.
 - Restricted regex lab: Thompson NFA, subset-construction DFA, input simulation,
   tables and diagrams; malformed patterns report GRM001 with a position.
+- Machine-readable grammar registry (61 productions), generated BNF, and a
+  grammar page listing EBNF/BNF by rule.
+- Recursive-descent parser for every language construct: functions, if/else-if,
+  while, for, switch, try/catch, throw/return/break/continue, calls, colors and
+  read-only assignment. It builds a distinct CST and AST with spans.
+- Panic-mode recovery with SYN001–SYN006, bounded diagnostics, guaranteed
+  progress, and proof that every token is consumed exactly once.
+- RD trace, CST/AST tree and syntax-error views.
 - Registry/diagnostic/limit contracts and a versioned fixture runner.
 - CLI loads and validates a source file then refuses to emit fake artifacts.
 
 ## What is deliberately absent right now
 
-No parser, semantic analyzer, ICG, optimizer, target code, assembler, JS
-generator, runtime worker or Canvas execution. Unbuilt views say "not
-implemented" and the CLI exits nonzero rather than emitting fake output.
+No semantic analyzer, typed AST, ICG, optimizer, target code, assembler, JS
+generator, runtime worker or Canvas execution. FIRST/FOLLOW, LL(1), LR family,
+ambiguity and transformations belong to G4 and are still marked pending.
+Unbuilt views say "not implemented" and the CLI exits nonzero rather than
+emitting fake output.
 
 ## Next gate
 
-**G3:** grammar registry, recursive-descent parser, CST/AST, panic-mode syntax
-recovery, and the grammar/parse-tree views.
+**G4:** nullable/FIRST/FOLLOW, LL(1) table and trace, LR(0)/SLR(1)/CLR(1)/
+LALR(1) item sets and tables, operator precedence, ambiguity witnesses and
+grammar transformations.

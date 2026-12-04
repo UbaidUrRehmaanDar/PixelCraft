@@ -50,9 +50,9 @@ must show the last actual test run, commit and date, or "not run".
 | 7 | `while` / `for` | Spec §9.6–9.7 | RD + CFG + backpatch | `break`/`continue` nearest loop; for update/continue | D only |
 | 8 | Lexer scans characters → tokens | Spec §5, §13; plan §5 | `core/lexer/lexer.ts` real DFA | 17 lexer tests: golden tokens/spans, maximal munch, recovery | **D, I (partial), T pass** |
 | 9 | Skips whitespace, tracks lines | Spec §5.1, §5.9 | scanner trivia events | CRLF test, trivia retention, per-line projection | **D, I (partial), T pass** |
-| 10 | Hand-written recursive descent | Spec §13; plan §6 | `parsers/recursiveDescent.ts` | RD trace replay; no generated parser on production path | D only |
-| 11 | Formal CFG/EBNF | Spec §11.1–11.2; plan §2.7 | `grammar/ebnf.ts`, generated BNF | grammar registry ↔ parser agreement | D only |
-| 12 | Parser builds AST | Spec §12; plan §6 | CST + AST discriminated union | AST snapshots; `10-5-2`, `1+2*3` associativity | D only |
+| 10 | Hand-written recursive descent | Spec §13; plan §6 | `core/parsers/recursiveDescent.ts` | 18 parser tests: demos, constructs, errors; RD trace view | **D, I, T pass** |
+| 11 | Formal CFG/EBNF | Spec §11.1–11.2; plan §2.7 | `core/grammar/grammar.ts` | 6 registry tests: unique IDs, declared symbols, generated BNF | **D, I, T pass** |
+| 12 | Parser builds AST | Spec §12; plan §6 | `core/ast/nodes.ts`, CST in parser | AST/CST tests; `10-5-2`, `1+2*3` associativity | **D, I, T pass** |
 | 13 | Symbol table with maps/dictionaries | Spec §14; plan §8.1 | `semantic/symbols.ts` | scope tree, duplicate/shadow, unique SymbolIds | D only |
 | 14 | Scope resolution | Spec §14.1; plan §2.1 | scope stack | block/for/catch/function scopes; D9 shadowing | D only |
 | 15 | Static type checking | Spec §6, §15; plan §8 | `semantic/types.ts` | all T-cases; int→float widening; no float→int | D only |
@@ -68,7 +68,7 @@ must show the last actual test run, commit and date, or "not run".
 | 25 | Working transpiler/code generator | Plan §11 | `asm.ts`/`assembler.ts`/`jsgen.ts` | G9/G10 suites; mutation proof | D only; **P** ISA |
 | 26 | Working Canvas execution | Plan §12 | runtime + host | Run/Stop/step; D5 animation; limits | D only |
 | 27 | Docs: objectives and motivation | Spec §1–2; report outline §25 | report chapters | final report | D only |
-| 28 | Docs: complete EBNF | Spec §11.1; plan §2.7 | generated BNF page | docs + UI export | D only |
+| 28 | Docs: complete EBNF | Spec §11.1; plan §2.7 | `EBNF_TEXT` + generated BNF page | UI shows EBNF and machine-generated BNF | **D, I** |
 | 29 | Docs: keywords/operators table | Spec §3–4; Language doc; plan §5.3 | `keywords.json`, home tables | 37 cards + operator table screenshots | D only |
 | 30 | Docs: architecture/pipeline diagram | Plan §0.2/§3 | Home pipeline + report diagram | pipeline ends in assembly→JS→Canvas | D only |
 

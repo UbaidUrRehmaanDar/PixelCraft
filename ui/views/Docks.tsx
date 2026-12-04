@@ -89,11 +89,13 @@ export function StatusBar({
   dirty,
   message,
   lexicalStatus,
+  syntaxStatus,
 }: {
   fileName: string;
   dirty: boolean;
   message: string;
   lexicalStatus: 'not-run' | 'ok' | 'error';
+  syntaxStatus: 'not-run' | 'ok' | 'error';
 }) {
   return (
     <footer className="statusbar">
@@ -103,8 +105,8 @@ export function StatusBar({
           Lexical: {statusLabel(lexicalStatus)}
         </span>
         <span className="status-item">
-          <span className="status-dot not-run" aria-hidden="true" />
-          Syntax: not run
+          <span className={statusDot(syntaxStatus)} aria-hidden="true" />
+          Syntax: {statusLabel(syntaxStatus)}
         </span>
         <span className="status-item">
           <span className="status-dot not-run" aria-hidden="true" />

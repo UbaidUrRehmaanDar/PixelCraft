@@ -9,11 +9,15 @@ These are actual screenshots, not mockups.
 | `g2-master-dfa.png` | 20-state / 64-transition master DFA graph and the full transition table |
 | `g2-keyword-trie.png` | Keyword trie built from the 37-word registry, with terminal table |
 | `g2-regex-lab.png` | `(a|b)*abb` built by Thompson construction + subset construction, simulation and tables |
+| `g3-grammar.png` | 61-rule registry, selected rule, EBNF and generated BNF (134 lines) |
+| `g3-rd-trace.png` | Real recursive-descent enter/consume/return/error/recover events |
+| `g3-parse-tree.png` | Distinct CST and AST views, switchable, with spans |
 
 **Automated evidence**
 
-- `npm test` — 78 tests pass, including 5 master-DFA conformance tests, 5 keyword-trie
-  tests, 8 regex/automata tests and 6 lexical-view tests.
+- `npm test` — 102 tests pass, including 5 master-DFA conformance tests, 5 keyword-trie
+  tests, 8 regex/automata tests, 6 lexical-view tests, 18 parser tests and 6 grammar
+  registry tests.
 - Conformance test: every scanner transition in the corpus must exist in
   `core/lexer/dfa.ts`; every declared state must be reached.
 - Differential test: DFA acceptance equals independent NFA simulation for all
@@ -27,3 +31,5 @@ These are actual screenshots, not mockups.
   rendering is not a dependency yet.
 - Layout is verified by DOM geometry (document `scrollWidth === clientWidth`);
   graph SVGs scroll inside their own container.
+- G3 evidence: parser consumes 58/58 tokens for D5, produces 31 AST nodes, and
+  reports SYN001–SYN006 on the negative corpus. No semantic typing exists yet.

@@ -10,6 +10,10 @@ import type { ViewId } from './navigation.ts';
 import { lex } from '../core/lexer/lexer.ts';
 import type { LexResult, Token } from '../core/lexer/tokens.ts';
 import { LexView, type LexMode } from './views/LexView.tsx';
+import { parse } from '../core/parsers/recursiveDescent.ts';
+import type { ParseResult } from '../core/parsers/cst.ts';
+import { GrammarView } from './views/GrammarView.tsx';
+import { ParseView, type ParseMode } from './views/ParseView.tsx';
 import { DfaView } from './views/DfaView.tsx';
 import { KeywordTrieView } from './views/KeywordTrieView.tsx';
 import { RegexLabView } from './views/RegexLabView.tsx';
@@ -51,6 +55,8 @@ export function App() {
   const [runId, setRunId] = useState(() => createRunId());
   const [lexResult, setLexResult] = useState<LexResult | null>(null);
   const [lexStatus, setLexStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
+  const [parseResult, setParseResult] = useState<ParseResult | null>(null);
+  const [syntaxStatus, setSyntaxStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [splashOpen, setSplashOpen] = useState(() => !safeGetSkip());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -66,8 +72,12 @@ export function App() {
     setSource(text);
     setSavedSource(text);
     setFileName(name);
-    setMessage(`Loaded ${name}. Compile starts at Phase 2.`);
+    setMessage(`Loaded ${name}. Press Compile to run the lexer and parser.`);
     setRunId(createRunId());
+    setLexResult(null);
+    setLexStatus('not-run');
+    setParseResult(null);
+    setSyntaxStatus('not-run');
   }, []);
 
   const handleOpen = () => fileInputRef.current?.click();
@@ -111,13 +121,25 @@ export function App() {
     setLexResult(result);
     if (result.diagnostics.length > 0) {
       setLexStatus('error');
+      setSyntaxStatus('not-run');
+      setParseResult(null);
       setMessage(
         `Lexical analysis found ${result.diagnostics.length} error(s). Later phases are skipped.`,
       );
-    } else {
-      setLexStatus('ok');
+      return;
+    }
+    setLexStatus('ok');
+    const parsed = parse(result, source);
+    setParseResult(parsed);
+    if (parsed.diagnostics.length > 0) {
+      setSyntaxStatus('error');
       setMessage(
-        `Lexical analysis OK: ${result.tokenCount} tokens, ${result.steps.length} DFA events. The parser is the next gate (G3).`,
+        `Lexical analysis OK. Syntax analysis found ${parsed.diagnostics.length} error(s); semantic phases are skipped.`,
+      );
+    } else {
+      setSyntaxStatus('ok');
+      setMessage(
+        `Lexical analysis OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes, ${parsed.tokensConsumed}/${parsed.tokenCount} tokens consumed. Semantic analysis is the next gate (G5).`,
       );
     }
   };
@@ -138,6 +160,15 @@ export function App() {
           : view === 'lexical-errors'
             ? 'errors'
             : null;
+
+  const parseMode: ParseMode | null =
+    view === 'rd-trace'
+      ? 'rd-trace'
+      : view === 'parse-tree'
+        ? 'parse-tree'
+        : view === 'syntax-errors'
+          ? 'syntax-errors'
+          : null;
 
   const handleLoadDemo = () => {
     loadSource(EXAMPLES[0].source, 'animation.pxl');
@@ -205,6 +236,14 @@ export function App() {
               <KeywordTrieView onBack={() => navigate('home')} />
             ) : view === 'regex-lab' ? (
               <RegexLabView onBack={() => navigate('home')} />
+            ) : view === 'grammar' ? (
+              <GrammarView onNavigate={(destination) => navigate(destination)} />
+            ) : parseMode ? (
+              <ParseView
+                mode={parseMode}
+                result={parseResult}
+                onBack={() => navigate('home')}
+              />
             ) : (
               <PhaseView view={view} onBack={() => navigate('home')} />
             )}
@@ -219,8 +258,8 @@ export function App() {
               <h2>Build</h2>
             </header>
             <p className="dock-empty">
-              Foundation: keyword registry, contracts, diagnostics registry and fixture
-              runner. Next: Phase 2 lexer + DFA.
+              Phase 3: full recursive-descent parser with CST/AST and panic-mode recovery.
+              Next gate: semantic analysis and typed AST (G5).
             </p>
             <button
               type="button"
@@ -238,6 +277,7 @@ export function App() {
         dirty={dirty}
         message={message || 'P1 foundation'}
         lexicalStatus={lexStatus}
+        syntaxStatus={syntaxStatus}
       />
     </div>
   );
