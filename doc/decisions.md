@@ -1,0 +1,234 @@
+# PixelCraft — Architecture Decision Record (ADR) log
+
+**Version:** 1.0 · **Date:** 4 December 2026
+**Scope:** closes gaps B4–B8 and B10 from `PixelCraft_Phases_and_Readiness.md`.
+**Rule:** an ADR is *Accepted* when it is ours to decide, *Provisional* when the
+teacher must confirm it. Nothing marked Provisional may be described as
+"teacher-approved" in the report.
+
+Status legend: **A** = accepted for implementation · **P** = provisional,
+teacher confirmation pending · **Open** = not decided.
+
+---
+
+## ADR-001 — Greenfield repository and toolchain — **A**
+
+**Context.** `https://github.com/UbaidUrRehmaanDar/PixelCraft` exists but the
+default branch is empty. No source, tests, package manifest or history exists.
+
+**Decision.**
+- Treat the project as **greenfield**. P0 is a *baseline bootstrap*, not an
+  audit of existing code.
+- Single npm package (no workspaces), Node 20+ LTS toolchain, TypeScript strict.
+- Vite + React for the shell, CodeMirror 6 editor, Viz.js for diagrams,
+  Vitest for unit/golden tests, Playwright for e2e, `tsx` for the CLI.
+- `npm` only; `package-lock.json` committed. No second package manager.
+- Commands: `dev`, `build`, `typecheck`, `lint`, `test`, `test:e2e`, `compile`.
+- Repository layout follows §3.1 of the master plan (`core/ runtime/ cli/ ui/
+  data/ examples/ tests/ docs/`).
+
+**Consequences.** §1 of the master plan (audit of a started implementation)
+reduces to: record the empty baseline, then build. The legacy AST→JS
+"reference oracle" is not required; it becomes optional P2.
+
+**Evidence to produce at P0:** `docs/implementation-audit.md` containing the
+empty-repo check (API response), Node/npm/git versions, chosen scripts.
+
+---
+
+## ADR-002 — Language surface frozen at 37 reserved words — **A**
+
+**Decision.** The registry in `data/keywords.json` is the single source of
+truth: 37 words exactly, each with spelling, `KW_` token name, category,
+meaning, syntax, minimal example, grammar rule and docs anchor. `else if` is
+two keywords. Lexer, keyword DFA/trie, editor highlight/tooltip/autocomplete,
+home cards and tests all read the same file. A count test locks 37.
+
+**Consequence.** Spec v1.0's 31-word table is historical. The 6 added words
+(`switch case default try catch throw`) are mandatory in grammar, semantics,
+ICG, target, runtime and tests.
+
+---
+
+## ADR-003 — Source positions — **A**
+
+**Decision.** `Span { start, end }` in **UTF-16 code-unit offsets**, `[start,end)`;
+line/col **1-based**; CRLF folded to one newline for line counting while raw
+offsets are preserved; a tab counts as one source character for columns.
+Every token, CST node, AST node, TAC instruction, assembly instruction and JS
+range carries stable IDs and spans (or an explicit "synthetic" marker).
+
+**Consequence.** Editor↔artifact click-through is reliable, and the OriginMap
+can join all stages without string matching.
+
+---
+
+## ADR-004 — Pipeline and target ISA — **P (teacher gate)**
+
+**Decision.**
+- Production path is strictly:
+  `source → lexer → RD parser → semantic/type/SDD → TAC+CFG → optimization →
+  liveness/regalloc/frame → PCASM text → assembler+verifier → assembly→JS →
+  Canvas`.
+- **Assembly is a release blocker.** No production Run/Export may call an
+  AST→JS path.
+- The target is **PCASM v1.0**, a documented virtual register ISA with a real
+  textual assembler, verifier and reference VM (see `docs/isa.md`).
+- PCASM must never be described as native x86/MIPS/RISC-V/WAT.
+- If the teacher mandates another ISA, keep the front/middle end and replace
+  only the target contract behind the existing interface (master plan §11.10).
+
+**Status.** Provisional until the teacher confirms ISA, syntax, register
+convention and sample tables. Owner: user → teacher. Questions in
+`docs/teacher-questions.md` Q1–Q4.
+
+---
+
+## ADR-005 — Parser terminology: LALR(1), "LLR" recorded as alias — **P**
+
+**Context.** The requirement text says "LLR"; the course plan says LALR(1).
+There is no parsing algorithm named LLR in standard literature.
+
+**Decision.**
+- Implement **LALR(1)** (merge CLR(1) states with identical LR(0) cores, union
+  lookaheads, rebuild the table) as the seventh parser engine.
+- UI label: `LALR(1)` with subtitle `course alias: LLR (pending confirmation)`.
+- The viva bank and report include an explicit note: "the requirement says
+  LLR; the standard algorithm implemented is LALR(1); no standard LLR parser
+  exists."
+- No engine is ever silently relabelled.
+
+**Consequence.** If the teacher means something else (e.g. a hand-written LL
+variant), it is added as a separate named engine, not by renaming LALR.
+
+---
+
+## ADR-006 — Register allocator default — **A**
+
+**Context.** Master plan §11.1 names linear scan first and then says the
+interference graph is the default. This ADR fixes one answer.
+
+**Decision.** **Interference-graph allocation with greedy coloring is the
+single default.**
+- Allocatable registers: `R0–R3`.
+- Scratch/reserved: `R4, R5, R6` (never assigned to temps), `R7` reserved.
+- Only **temps** are allocated; user locals/params are canonical frame slots;
+  globals are global slots.
+- Build the graph conservatively on the non-SSA CFG: edge for temps
+  simultaneously live; a def interferes with live-out except itself; operands
+  read together interfere.
+- Coloring order: degree descending, then temp ID ascending (deterministic).
+  First free register wins; otherwise the temp gets a **real spill slot** and
+  emitting `LDS/STS` around uses.
+- Liveness is fixed-point `IN/OUT` over the CFG **including loop backedges and
+  conservative exception successors**.
+- Linear scan is retained as an *optional lab comparison* (P2), never default.
+
+**Consequence.** One architecture in the report, one set of golden fixtures,
+and a forced-spill fixture (`>4` simultaneously live temps) is mandatory.
+
+---
+
+## ADR-007 — Diagnostic code namespace — **A**
+
+**Context.** Legacy `C01–C05` are call errors, while the v2 catalogue used
+`C001` for allocation conflicts. Codes were not globally unique.
+
+**Decision.** Use **two/three-letter stage prefixes + three digits**, globally
+unique, stable forever:
+
+| Prefix | Stage | Prefix | Stage |
+|---|---|---|---|
+| `LEX` | lexical | `TGT` | target analysis |
+| `SYN` | syntax | `ASM` | assembler/verifier |
+| `SEM` | names/scope/control | `JSG` | assembly→JS |
+| `TYP` | types | `RUN` | runtime/VM |
+| `GRM` | Grammar Lab | `IOF` | file I/O |
+| `ICG` | intermediate code | `OPT` | optimization |
+
+Legacy IDs are kept as **aliases only** (`C01 → SEM020`, `T01 → TYP001`, …)
+in `docs/diagnostic-registry.md`; they never appear as primary codes.
+
+**Consequence.** Every emitted diagnostic has exactly one registry row and at
+least one fixture. Tests assert code + phase + message substring, not brittle
+punctuation.
+
+---
+
+## ADR-008 — Numeric and runtime policy — **A**
+
+**Decision.**
+- Typed numeric semantics match JavaScript `Number` (IEEE-754 double); no
+  32-bit overflow emulation.
+- `/` always yields `float`; `%` is `int × int → int`; remainder sign follows
+  the dividend; `-0` is preserved and compared with `Object.is`.
+- A **statically known** zero divisor is a semantic error (`TYP010`) whether
+  or not optimization is enabled, including `x / (5 - 5)` and unreachable code.
+- A **dynamic** zero divisor keeps legacy IEEE behaviour (`Infinity`/`NaN`);
+  this is documented, not silently changed.
+- Folding never produces non-finite or unsafe-integer constants; `x + 0` and
+  float algebra are not rewritten.
+- Recursion depth, instruction budget and output budgets are hard runtime
+  diagnostics (`RUN002`, `RUN003`, `RUN007`), not catchable user throws.
+
+**Consequence.** Backends (TAC interpreter, PCASM VM, generated JS) must agree
+on `-0`, `NaN`, `Infinity` and remainder sign in differential tests.
+
+---
+
+## ADR-009 — Runtime limits, CSP and offline strategy — **A**
+
+**Decision.** Concrete, configurable limits and a single offline strategy are
+fixed in `docs/runtime-and-limits.md`. Summary: source ≤ 256 KiB; 100 000
+instructions per init/tick; call depth 256; canvas 1–4096 per side; 10 000 draw
+commands/tick; 2 000 console lines / 1 MiB retained; string ≤ 1 MiB; grammar
+≤ 200 productions / 10 000 states / 5 s. CSP allows self + Blob workers, never
+remote origins. Studio offline = static build served by a bundled local
+command; exported `.html` = one self-contained file with an inlined,
+assembly-derived script.
+
+**Consequence.** No backend, no network, no `eval` of user text. If Blob
+workers are blocked in the target browser, the documented fallback is a
+packaged worker bundle served locally — never an AST fallback.
+
+---
+
+## ADR-010 — Ambiguity and grammar-lab claims — **A**
+
+**Decision.** General CFG ambiguity is undecidable. The Lab reports exactly
+one of: **witness found**, **no witness within completed bounds**, **search
+inconclusive (limit)**, **table proven conflict-free** (only for the exact
+grammar/parser). An LL/LR table conflict is *not* proof of ambiguity. All
+bounds and their provenance are displayed.
+
+---
+
+## ADR-011 — Grammar source of truth — **A**
+
+**Decision.** One machine-readable production registry (from §2.7 EBNF) feeds
+the RD parser, generated BNF, FIRST/FOLLOW, LL(1), LR family, item sets,
+automaton and tables. No hand-copied tables. Changes to the language require a
+spec change-log entry first.
+
+---
+
+## ADR-012 — Optimization scope — **A**
+
+**Decision.** Constant folding is mandatory and runs on **TAC**. DAG, CSE,
+DCE, loop labs, peephole and machine idioms are computed, testable labs; they
+are enabled in production only after differential equivalence tests pass.
+`--no-opt` disables rewrites, never validation, TAC, assembly or JS lowering.
+
+---
+
+## Open questions (not ours to close)
+
+| ID | Question | Blocking | Owner |
+|---|---|---|---|
+| Q1 | Exact ISA/syntax/register convention/sample tables | G9/G10 | teacher |
+| Q2 | Does "LLR" mean LALR(1)? | G4/viva | teacher |
+| Q3 | Teacher PDF, syllabus, solved examples, 30-item mapping | G12/G13 | teacher |
+| Q4 | Are 30 requirements + W1–W16 the official list? | G12 | teacher |
+
+Until Q1–Q4 are answered, the release verdict is
+**"implementation-ready, acceptance-pending"**, not "complete".
