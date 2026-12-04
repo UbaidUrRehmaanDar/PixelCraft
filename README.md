@@ -129,17 +129,25 @@ provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
   interference graphs; deterministic greedy colouring into `R0–R3`; forced
   spills assigned real frame slots; slot-index activation layouts with logical
   VM headers. CLI `--target` and `--registers 1–4` expose the same analysis.
-  Spill `LDS`/`STS` lowering is explicitly deferred to G9.
+  Real `LDS`/`STS` spill accesses are emitted by G9.
+- **G9 PCASM assembly:** instruction selection from allocated TAC into versioned
+  `.pcasm` text with typed constants, frame/global slots, labels, real spill
+  loads/stores and origin comments. A string-aware two-pass assembler resolves
+  labels and produces decoded instructions. The 12-rule verifier checks
+  signatures, operand/tag types, definite register definition, handler balance
+  and return/terminator correctness. A reference VM executes the decoded
+  program for differential evidence. CLI adds `--asm` and `assemble`. PCASM is
+  a virtual ISA, **not** native machine code.
 
 ## What is deliberately absent right now
 
-No PCASM assembly, assembler, JS generator, runtime worker or Canvas execution.
-Loop jamming and target machine idioms are reported as rejected/deferred until
-their independence proofs and the PCASM ISA exist. Spills have real frame slots
-but their LDS/STS instructions are emitted in G9. The CLI refuses assembly/JS
-output rather than fabricating it.
+No assembly-derived JavaScript, production runtime worker, Canvas execution or
+offline export. The reference VM is a G9 debugging/verification oracle, not the
+production Run path. The CLI refuses JavaScript output rather than fabricating
+it.
 
 ## Next gate
 
-**G9:** versioned PCASM text, instruction selection from allocated TAC,
-assembler with label resolution, verifier and reference VM.
+**G10:** assembly-to-JavaScript backend that consumes only decoded assembly,
+with synchronized assembly → JS mapping, invalid-assembly blocking and
+reference-matching integration tests.

@@ -1,6 +1,6 @@
-# Evidence — G2 through G8 (lexer, parser, Grammar Lab, semantics, ICG, optimization, target)
+# Evidence — G2 through G9 (lexer, parser, Grammar Lab, semantics, ICG, optimization, target, assembly)
 
-Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5–G8 pages at 1440×1300).
+Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5–G9 pages at 1440×1300).
 These are actual screenshots, not mockups.
 
 | File | What it shows |
@@ -32,12 +32,17 @@ These are actual screenshots, not mockups.
 | `g8-regalloc.png` | Greedy colouring order, blocked registers and forced spill |
 | `g8-register-budget.png` | Recompute with a one-register budget and more spills |
 | `g8-frame-layout.png` | Slot-index activation frame and logical header |
+| `g9-assembly.png` | Complete emitted PCASM text with origin comments |
+| `g9-reference-vm.png` | Reference VM output, globals and instruction trace |
+| `g9-verifier.png` | Twelve verifier rules and decoded program evidence |
+| `g9-mutation.png` | Legal constant mutation reassembled into different output |
+| `g9-invalid-opcode.png` | Invalid opcode rejected with no program and no execution |
 
 **Automated evidence**
 
-- `npm test` — 262 tests pass across 26 files, including lexer/DFA conformance,
-  parser/CST/AST, Grammar Lab, semantics, ICG, optimization, 10 target-analysis
-  tests and 5 target-view tests.
+- `npm test` — 278 tests pass across 28 files, including lexer/DFA conformance,
+  parser/CST/AST, Grammar Lab, semantics, ICG, optimization, target analysis,
+  13 assembly/assembler/VM tests and 3 assembly-view tests.
 - Conformance test: every scanner transition in the corpus must exist in
   `core/lexer/dfa.ts`; every declared state must be reached.
 - Differential test: DFA acceptance equals independent NFA simulation for all
@@ -72,4 +77,9 @@ These are actual screenshots, not mockups.
 - G8 evidence: liveness reaches a verified fixed point including loops and
   exception edges; forced-spill fixtures assign distinct frame slots; no
   interfering temps share a register; frame slots are zero-based indices and
-  no native byte layout is claimed. Assembly and actual LDS/STS remain G9.
+  no native byte layout is claimed.
+- G9 evidence: emitted PCASM assembles and passes all twelve verifier rules;
+  the reference VM matches TAC oracle output/draws across demos, recursion,
+  switch, exceptions and forced spills; mutating a legal constant changes
+  observable output; an invalid opcode yields ASM002 and no program. PCASM is
+  explicitly virtual, not native machine code.

@@ -249,6 +249,19 @@ recomputes the same semantics and never changes the VM calling convention.
 
 ---
 
+## ADR-015 — Assembly is the only JS input, but the G9 VM is an oracle — **A**
+
+**Decision.** G9 emits PCASM text from **allocated TAC**, then re-parses it with
+a real two-pass assembler and verifier before any execution. The reference VM
+executes the decoded instructions for verification and debugging only; it is
+not the production Run path. G10 must consume the decoded assembly (or the
+canonical `.pasm` text) and may not bypass it with AST or TAC-to-JS. Invalid
+assembly produces no program and never executes. Emitted text carries source
+and TAC origins as comments in a separate debug map, not as execution
+semantics.
+
+---
+
 ## Open questions (not ours to close)
 
 | ID | Question | Blocking | Owner |

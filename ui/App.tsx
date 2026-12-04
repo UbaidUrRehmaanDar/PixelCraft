@@ -22,6 +22,7 @@ import { SemanticView, type SemanticMode } from './views/SemanticView.tsx';
 import { IcgView, type IcgArtifacts, type IcgMode } from './views/IcgView.tsx';
 import { OptimizeView, type OptimizeMode } from './views/OptimizeView.tsx';
 import { TargetView, type TargetMode } from './views/TargetView.tsx';
+import { AssemblyView, type AssemblyMode } from './views/AssemblyView.tsx';
 import { HomeView, type HomeSection } from './views/HomeView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
 import { CanvasDock, StatusBar, SymbolDock, TokenDock } from './views/Docks.tsx';
@@ -33,6 +34,8 @@ import { optimize, resolveEnabled } from '../core/optimize/index.ts';
 import type { OptimizeResult, PassId, SafePassId } from '../core/optimize/index.ts';
 import { analyzeTarget } from '../core/target/analyze.ts';
 import type { TargetAnalysisResult } from '../core/target/model.ts';
+import { assemble, emitAssembly, runAssembly } from '../core/target/index.ts';
+import type { AsmEmitResult, AssemblerResult, VmRunResult } from '../core/target/index.ts';
 
 const SPLASH_KEY = 'pixelcraft.splash.skip';
 
@@ -50,6 +53,12 @@ function safeSetSkip(): void {
   } catch {
     /* storage may be blocked; the splash is still skippable */
   }
+}
+
+interface AssemblyArtifacts {
+  emit: AsmEmitResult;
+  assembled: AssemblerResult;
+  vm: VmRunResult | null;
 }
 
 const HOME_SECTIONS: Partial<Record<ViewId, HomeSection>> = {
@@ -80,6 +89,8 @@ export function App() {
   const [targetResult, setTargetResult] = useState<TargetAnalysisResult | null>(null);
   const [targetStatus, setTargetStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [allocatableCount, setAllocatableCount] = useState(4);
+  const [assemblyArtifacts, setAssemblyArtifacts] = useState<AssemblyArtifacts | null>(null);
+  const [assemblyStatus, setAssemblyStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [splashOpen, setSplashOpen] = useState(() => !safeGetSkip());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -109,6 +120,8 @@ export function App() {
     setOptimizeStatus('not-run');
     setTargetResult(null);
     setTargetStatus('not-run');
+    setAssemblyArtifacts(null);
+    setAssemblyStatus('not-run');
   }, []);
 
   const runOptimize = useCallback(
@@ -138,15 +151,36 @@ export function App() {
     [],
   );
 
+  const runAssemblyPipeline = useCallback(
+    (target: TargetAnalysisResult | null): AssemblyArtifacts | null => {
+      if (!target || target.status === 'error') {
+        setAssemblyArtifacts(null);
+        setAssemblyStatus('not-run');
+        return null;
+      }
+      const emit = emitAssembly(target.program, target);
+      const assembled = assemble(emit.text);
+      const vm = assembled.program
+        ? runAssembly(assembled.program, { renderTicks: 2, maxSteps: 20_000 })
+        : null;
+      const artifacts = { emit, assembled, vm };
+      setAssemblyArtifacts(artifacts);
+      setAssemblyStatus(emit.status === 'ok' && assembled.status === 'ok' ? 'ok' : 'error');
+      return artifacts;
+    },
+    [],
+  );
+
   const changeOptimizeOptions = (next: Record<PassId, boolean>) => {
     setOptimizeEnabled(next);
     if (icgResult && icgStatus === 'ok') {
       const result = runOptimize(icgResult, next);
       const target = runTargetAnalysis(result, allocatableCount);
+      const assembly = runAssemblyPipeline(target);
       setMessage(
         result.noOptimization
           ? 'Optimization options changed: all safe passes are off. The IR is unchanged and still verified.'
-          : `Optimization options changed: ${result.stats.inputInstructions} → ${result.stats.outputInstructions} instructions, ${result.stats.changes} change(s), equivalence ${result.equivalence.status}${target ? `, target ${target.status}` : ''}.`,
+          : `Optimization options changed: ${result.stats.inputInstructions} → ${result.stats.outputInstructions} instructions, ${result.stats.changes} change(s), equivalence ${result.equivalence.status}${target ? `, target ${target.status}` : ''}${assembly ? `, assembly ${assembly.assembled.status}` : ''}.`,
       );
     } else {
       setMessage('Optimization options changed. Compile to produce new results.');
@@ -157,9 +191,10 @@ export function App() {
     setAllocatableCount(count);
     if (!optimizeResult) return;
     const target = runTargetAnalysis(optimizeResult, count);
+    const assembly = runAssemblyPipeline(target);
     setMessage(
       target
-        ? `Register budget changed to ${count}: ${target.stats.allocatedToRegisters} temp(s) in registers, ${target.stats.spilled} spilled, ${target.stats.totalSlots} frame slot(s).`
+        ? `Register budget changed to ${count}: ${target.stats.allocatedToRegisters} temp(s) in registers, ${target.stats.spilled} spilled, ${target.stats.totalSlots} frame slot(s)${assembly ? `, assembly ${assembly.assembled.status}` : ''}.`
         : 'Register budget changed; target analysis did not run.',
     );
   };
@@ -233,6 +268,8 @@ export function App() {
       setOptimizeStatus('not-run');
       setTargetResult(null);
       setTargetStatus('not-run');
+      setAssemblyArtifacts(null);
+      setAssemblyStatus('not-run');
       setMessage(
         `Lexical analysis OK. Syntax analysis found ${parsed.diagnostics.length} error(s); semantic analysis is skipped.`,
       );
@@ -249,6 +286,8 @@ export function App() {
           setOptimizeStatus('not-run');
           setTargetResult(null);
           setTargetStatus('not-run');
+          setAssemblyArtifacts(null);
+          setAssemblyStatus('not-run');
           setMessage(
             `Lexical analysis OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes. Semantic analysis found ${semantic.stats.errorCount} error(s), ${semantic.stats.warningCount} warning(s); later phases are skipped.`,
           );
@@ -265,17 +304,20 @@ export function App() {
             setOptimizeStatus('not-run');
             setTargetResult(null);
             setTargetStatus('not-run');
+            setAssemblyArtifacts(null);
+            setAssemblyStatus('not-run');
             setMessage(
               `Semantic OK, but ICG/CFG found ${generation.diagnostics.length + cfg.errors.length} error(s); later phases are skipped.`,
             );
           } else {
             const optimized = runOptimize(artifacts, optimizeEnabled);
             const target = runTargetAnalysis(optimized, allocatableCount);
+            const assembly = runAssemblyPipeline(target);
             const base = `Lexical OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes. Semantic OK: ${semantic.stats.symbolCount} symbols, ${semantic.stats.scopeCount} scopes. TAC OK: ${generation.instructions.length} instructions, ${cfg.functions.reduce((sum, fn) => sum + fn.blocks.length, 0)} blocks, ${generation.backpatch.filter((event) => event.kind === 'patch').length} patches.`;
             setMessage(
               optimized.status === 'error'
                 ? `${base} Optimization stopped: ${optimized.diagnostics.map((diagnostic) => `${diagnostic.code} ${diagnostic.message}`).join(' ')}`
-                : `${base} Optimize ${optimized.noOptimization ? 'off' : 'OK'}: ${optimized.stats.inputInstructions} → ${optimized.stats.outputInstructions} instructions, ${optimized.stats.changes} change(s), equivalence ${optimized.equivalence.status}. Target ${target ? `${target.status}: ${target.stats.allocatedToRegisters} temp(s) in registers, ${target.stats.spilled} spilled, ${target.stats.totalSlots} slot(s).` : 'not run.'}`,
+                : `${base} Optimize ${optimized.noOptimization ? 'off' : 'OK'}: ${optimized.stats.inputInstructions} → ${optimized.stats.outputInstructions} instructions, ${optimized.stats.changes} change(s), equivalence ${optimized.equivalence.status}. Target ${target ? `${target.status}: ${target.stats.allocatedToRegisters} temp(s) in registers, ${target.stats.spilled} spilled, ${target.stats.totalSlots} slot(s).` : 'not run.'} Assembly ${assembly ? `${assembly.assembled.status}: ${assembly.emit.instructions} instruction(s).` : 'not run.'}`,
             );
           }
         }
@@ -333,6 +375,9 @@ export function App() {
           : view === 'frame-layout'
             ? 'frame-layout'
             : null;
+
+  const assemblyMode: AssemblyMode | null =
+    view === 'assembly' ? 'assembly' : view === 'assembler' ? 'assembler' : null;
 
   const optimizeMode: OptimizeMode | null =
     view === 'constant-folding'
@@ -455,6 +500,17 @@ export function App() {
                 artifacts={icgResult}
                 onBack={() => navigate('home')}
               />
+            ) : assemblyMode ? (
+              assemblyArtifacts ? (
+                <AssemblyView
+                  mode={assemblyMode}
+                  emit={assemblyArtifacts.emit}
+                  assembled={assemblyArtifacts.assembled}
+                  vm={assemblyArtifacts.vm}
+                />
+              ) : (
+                <PhaseView view={view} onBack={() => navigate('home')} />
+              )
             ) : targetMode ? (
               <TargetView
                 mode={targetMode}
@@ -511,9 +567,9 @@ export function App() {
               <h2>Build</h2>
             </header>
             <p className="dock-empty">
-              Phase 8: fixed-point liveness, conservative interference graphs, deterministic
-              greedy colouring into R0–R3, forced-spill frame slots and activation layouts.
-              Next gate: PCASM textual assembly, assembler and reference VM (G9).
+              Phase 9: PCASM text emitted from allocated TAC, a string-aware two-pass assembler,
+              label resolution, the mandatory verifier and a reference VM.
+              Next gate: assembly-to-JavaScript backend and synchronized mapping (G10).
             </p>
             <button
               type="button"
@@ -536,6 +592,7 @@ export function App() {
         icgStatus={icgStatus}
         optimizeStatus={optimizeStatus}
         targetStatus={targetStatus}
+        assemblyStatus={assemblyStatus}
         errorCount={
           (lexResult?.diagnostics.length ?? 0) +
           (parseResult?.diagnostics.length ?? 0) +
@@ -546,6 +603,9 @@ export function App() {
             : 0) +
           (targetResult
             ? targetResult.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length
+            : 0) +
+          (assemblyArtifacts
+            ? assemblyArtifacts.emit.diagnostics.length + assemblyArtifacts.assembled.diagnostics.length
             : 0)
         }
         symbolCount={semanticResult?.stats.symbolCount ?? 0}

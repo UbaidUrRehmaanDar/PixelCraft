@@ -1967,3 +1967,27 @@ th {
     grid-template-columns: 1fr;
   }
 }
+
+/* G9 assembly listing */
+.asm-lines {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.asm-lines td {
+  vertical-align: top;
+  padding: 0.08rem 0.6rem;
+  border-bottom: none;
+}
+
+.asm-lines td code {
+  white-space: pre;
+}
+
+.asm-line-number {
+  width: 3.2rem;
+  text-align: right;
+  color: var(--muted, #94a3b8);
+  user-select: none;
+  border-right: 1px solid rgba(148, 163, 184, 0.22);
+}

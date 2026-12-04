@@ -19,11 +19,15 @@ import { buildCfg } from '../core/icg/cfg.ts';
 import { formatTac } from '../core/icg/tac.ts';
 import { optimize } from '../core/optimize/index.ts';
 import { analyzeTarget } from '../core/target/analyze.ts';
+import { emitAssembly } from '../core/target/asm.ts';
+import { assemble } from '../core/target/assembler.ts';
+import { runAssembly } from '../core/target/vm.ts';
 
 const VERSION = '0.1.0';
 
 interface Options {
   file: string | null;
+  subTarget: string | null;
   output: string | null;
   noOpt: boolean;
   tokens: boolean;
@@ -44,8 +48,8 @@ const HELP = `PixelCraft Compiler Studio CLI ${VERSION}
 
 Usage:
   npm run compile -- <file.pxl> [options]
-  npm run compile -- assemble <file.pasm> [-o out.js]
-  npm run compile -- translate <file.pasm> [-o out.js]
+  npm run compile -- assemble <file.pasm>
+  npm run compile -- translate <file.pasm>
 
 Options:
   --tokens        print the token table
@@ -54,22 +58,23 @@ Options:
   --tac           print typed three-address code and CFG summary
   --target        print liveness/allocation/frame summary
   --registers N   allocatable target registers (1-4, default 4)
-  --asm           print PCASM assembly text (not implemented before G9)
+  --asm           print emitted PCASM assembly and assembler status
   --js            print generated JavaScript (not implemented before G10)
   --no-opt        disable optional optimizations; semantic validation still runs
   --trace         include algorithm step traces
   --json          structured JSON output
-  -o, --out FILE  write the optimized TAC artifact (real text, G7)
+  -o, --out FILE  write optimized TAC, or PCASM when --asm is selected
   -h, --help      show this help
   -v, --version   show the version
 
-Current gate: G8. Lexer, parser, semantic/type analysis, typed TAC/CFG, safe
-optimization and target analysis run for real. Assembly and JavaScript
-artifacts are refused rather than fabricated.`;
+Current gate: G9. Lexer, parser, semantic/type analysis, typed TAC/CFG, safe
+optimization, target analysis, PCASM emission, assembler/verifier and the
+reference VM run for real. JavaScript generation is refused until G10.`;
 
 function parseArgs(argv: string[]): Options {
   const options: Options = {
     file: null,
+    subTarget: null,
     output: null,
     noOpt: false,
     tokens: false,
@@ -142,8 +147,14 @@ function parseArgs(argv: string[]): Options {
         break;
       default:
         if (arg.startsWith('-')) throw new Error(`Unknown option: ${arg}`);
-        if (options.file) throw new Error('Only one source file may be compiled at a time.');
-        options.file = arg;
+        if (!options.file) {
+          options.file = arg;
+        } else if (options.file === 'assemble' || options.file === 'translate') {
+          if (options.subTarget) throw new Error('Only one assembly file may be given.');
+          options.subTarget = arg;
+        } else {
+          throw new Error('Only one source file may be compiled at a time.');
+        }
         break;
     }
   }
@@ -191,6 +202,49 @@ function printSymbols(semantic: SemanticResult): void {
   }
 }
 
+
+function runAssembleCommand(target: string, options: Options): number {
+  const path = resolve(target);
+  let text: string;
+  try {
+    const stats = statSync(path);
+    if (!stats.isFile()) {
+      console.error(`error: not a file: ${target}`);
+      return 2;
+    }
+    if (stats.size > DEFAULT_LIMITS.sourceBytes) {
+      console.error(`error: IOF003 assembly is ${stats.size} bytes; limit is ${DEFAULT_LIMITS.sourceBytes}.`);
+      return 2;
+    }
+    text = readFileSync(path, 'utf8');
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    console.error(`error: IOF001 cannot read ${target}${code ? ` (${code})` : ''}`);
+    return 2;
+  }
+  const assembled = assemble(text);
+  printDiagnostics(assembled.diagnostics);
+  console.error(
+    `assemble: status=${assembled.status}, functions=${assembled.stats.functions}, instructions=${assembled.stats.instructions}, ` +
+      `constants=${assembled.stats.constants}, labels=${assembled.stats.labels}, globals=${assembled.stats.globals}, verifier=${assembled.verifier.status}.`,
+  );
+  for (const check of assembled.verifier.checks) {
+    console.error(`  rule ${check.rule} ${check.status}: ${check.title} — ${check.detail}`);
+  }
+  if (options.json) {
+    console.log(JSON.stringify({ status: assembled.status, stats: assembled.stats, verifier: assembled.verifier, diagnostics: assembled.diagnostics }, null, 2));
+  }
+  if (assembled.status !== 'ok' || !assembled.program) return 1;
+  if (options.trace) {
+    for (const fn of assembled.program.functions) {
+      for (const instruction of fn.instructions) {
+        console.log(`${fn.name}:${instruction.pc} ${instruction.opcode}${instruction.targetPc !== null ? ` -> ${instruction.targetPc}` : ''} line ${instruction.line}`);
+      }
+    }
+  }
+  return 0;
+}
+
 function main(argv: string[]): number {
   let options: Options;
   try {
@@ -212,16 +266,18 @@ function main(argv: string[]): number {
 
   const input = options.file;
   const isAssembly = input === 'assemble' || input === 'translate';
-  const target = isAssembly ? argv[argv.indexOf(input) + 1] : input;
+  const target = isAssembly ? options.subTarget : input;
   if (!target) {
     console.error('error: missing input file.');
     return 2;
   }
-  if (options.asm || options.js || isAssembly) {
-    const stage = options.asm || isAssembly ? 'assembly' : 'JavaScript';
-    console.error(
-      `error: ${stage} generation is not implemented at G6; no artifact was fabricated.`,
-    );
+  if (input === 'assemble') return runAssembleCommand(target, options);
+  if (input === 'translate') {
+    console.error('error: assembly-to-JavaScript generation is not implemented at G9; no artifact was fabricated.');
+    return 2;
+  }
+  if (options.js) {
+    console.error('error: JavaScript generation is not implemented at G9; no artifact was fabricated.');
     return 2;
   }
 
@@ -304,6 +360,30 @@ function main(argv: string[]): number {
           allocatableRegisters: options.registers as 1 | 2 | 3 | 4,
         })
       : null;
+  const emittedAssembly =
+    targetAnalysis && targetAnalysis.status === 'ok'
+      ? emitAssembly(targetAnalysis.program, targetAnalysis)
+      : null;
+  const assembled =
+    emittedAssembly && emittedAssembly.status === 'ok' ? assemble(emittedAssembly.text) : null;
+  const vm =
+    assembled?.program
+      ? runAssembly(assembled.program, { renderTicks: 2, maxSteps: 20_000 })
+      : null;
+  if (options.asm && emittedAssembly && assembled) {
+    console.log(emittedAssembly.text);
+    console.log(
+      `ASSEMBLE: status=${assembled.status}, verifier=${assembled.verifier.status}, instructions=${assembled.stats.instructions}, ` +
+        `labels=${assembled.stats.labels}, constants=${assembled.stats.constants}.`,
+    );
+    for (const check of assembled.verifier.checks) {
+      console.log(`  rule ${check.rule} ${check.status}: ${check.title} — ${check.detail}`);
+    }
+    if (vm) {
+      console.log(`REFERENCE VM: status=${vm.status}, instructions=${vm.instructions}, framesPeak=${vm.framesPeak}, output=${JSON.stringify(vm.output)}`);
+      if (vm.error) console.log(`REFERENCE VM ERROR ${vm.error.code}: ${vm.error.message}`);
+    }
+  }
   if (options.target && targetAnalysis) {
     for (const fn of targetAnalysis.liveness) {
       console.log(
@@ -386,6 +466,35 @@ function main(argv: string[]): number {
             steps: generation.steps,
           },
           cfg,
+          assembly: emittedAssembly && assembled
+            ? {
+                emit: {
+                  status: emittedAssembly.status,
+                  instructions: emittedAssembly.instructions,
+                  constants: emittedAssembly.constants,
+                  labels: emittedAssembly.labels,
+                  diagnostics: emittedAssembly.diagnostics,
+                  text: emittedAssembly.text,
+                },
+                assembled: {
+                  status: assembled.status,
+                  stats: assembled.stats,
+                  verifier: assembled.verifier,
+                  diagnostics: assembled.diagnostics,
+                  program: assembled.program,
+                },
+                vm: vm
+                  ? {
+                      status: vm.status,
+                      output: vm.output,
+                      draws: vm.draws,
+                      instructions: vm.instructions,
+                      framesPeak: vm.framesPeak,
+                      error: vm.error,
+                    }
+                  : null,
+              }
+            : null,
           target: targetAnalysis
             ? {
                 status: targetAnalysis.status,
@@ -445,7 +554,25 @@ function main(argv: string[]): number {
     );
     return 1;
   }
-  if (options.output) {
+  if (!emittedAssembly || !assembled) {
+    console.error('error: assembly did not run; no artifact was written.');
+    return 1;
+  }
+  if (emittedAssembly.diagnostics.length > 0) printDiagnostics(emittedAssembly.diagnostics);
+  if (assembled.diagnostics.length > 0) printDiagnostics(assembled.diagnostics);
+  if (emittedAssembly.status === 'error' || assembled.status === 'error') {
+    console.error('assembly or verifier failed; no artifact was written.');
+    return 1;
+  }
+  if (options.output && options.asm) {
+    try {
+      writeFileSync(resolve(options.output), emittedAssembly.text, 'utf8');
+      console.error(`wrote ${options.output} (PCASM assembly)`);
+    } catch (error) {
+      console.error(`error: IOF001 cannot write ${options.output} (${(error as Error).message}); no artifact was completed.`);
+      return 2;
+    }
+  } else if (options.output) {
     const artifact = [
       '; PixelCraft optimized TAC artifact (G7)',
       `; source: ${basename(path)}`,
@@ -478,7 +605,8 @@ function main(argv: string[]): number {
       `${generation.backpatch.filter((event) => event.kind === 'patch').length} patch(es), ` +
       `optimization ${optimization.stats.inputInstructions} -> ${optimization.stats.outputInstructions} instruction(s), ` +
       `${optimization.stats.changes} change(s), equivalence=${optimization.equivalence.status}, ` +
-      `target registers=${targetAnalysis.stats.allocatedToRegisters} spills=${targetAnalysis.stats.spilled} slots=${targetAnalysis.stats.totalSlots}.`,
+      `target registers=${targetAnalysis.stats.allocatedToRegisters} spills=${targetAnalysis.stats.spilled} slots=${targetAnalysis.stats.totalSlots}, ` +
+      `assembly ${assembled.stats.instructions} instruction(s), verifier=${assembled.verifier.status}, referenceVM=${vm?.status ?? 'not-run'}.`,
   );
   return 0;
 }

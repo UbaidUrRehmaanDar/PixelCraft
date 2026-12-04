@@ -143,6 +143,7 @@ export function StatusBar({
   icgStatus,
   optimizeStatus,
   targetStatus,
+  assemblyStatus,
   errorCount,
   symbolCount,
   onOpenErrors,
@@ -157,6 +158,7 @@ export function StatusBar({
   icgStatus: 'not-run' | 'ok' | 'error';
   optimizeStatus: 'not-run' | 'ok' | 'error';
   targetStatus: 'not-run' | 'ok' | 'error';
+  assemblyStatus: 'not-run' | 'ok' | 'error';
   errorCount: number;
   symbolCount: number;
   onOpenErrors: () => void;
@@ -188,6 +190,10 @@ export function StatusBar({
         <span className="status-item">
           <span className={statusDot(targetStatus)} aria-hidden="true" />
           Target: {statusLabel(targetStatus)}
+        </span>
+        <span className="status-item">
+          <span className={statusDot(assemblyStatus)} aria-hidden="true" />
+          Assembly: {statusLabel(assemblyStatus)}
         </span>
       </div>
       <div className="status-right">
