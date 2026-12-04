@@ -116,14 +116,23 @@ provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
   exceptional edges, handler-depth and must-definition verification; and an
   independent TAC interpreter oracle with host/draw logs. CLI `--tac` prints
   the real IR and CFG summary.
+- **G7 Optimization:** real constant folding (nested literals, float division,
+  JS `%`, strings, booleans, negative zero, safe-integer guard), local value
+  numbering CSE with store/call invalidation, CFG backward-liveness DCE,
+  peephole rewrites, block DAGs, natural-loop discovery, invariant hoisting,
+  canonical loop unrolling, rejected jamming, target-idiom classification,
+  CFG verification after each pass, change records and differential TAC-oracle
+  equivalence. CLI supports `--tac`, `--no-opt` and a real optimized TAC `-o`
+  artifact.
 
 ## What is deliberately absent right now
 
-No optimizer, target code, assembler, JS generator, runtime worker or Canvas
-execution. Those views say "not implemented" and the CLI refuses
+No target code, assembler, JS generator, runtime worker or Canvas execution.
+Loop jamming and target machine idioms are reported as rejected/deferred until
+their independence proofs and the PCASM ISA exist. The CLI refuses
 assembly/JS output rather than fabricating it.
 
 ## Next gate
 
-**G7:** constant folding, DAG/CSE, dead-code elimination, loop labs, peephole,
-machine idioms, and before/after change records with equivalence tests.
+**G8:** fixed-point liveness, interference graph, graph-colouring register
+allocation, spill selection and activation-frame layout.

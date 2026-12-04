@@ -141,6 +141,7 @@ export function StatusBar({
   syntaxStatus,
   semanticStatus,
   icgStatus,
+  optimizeStatus,
   errorCount,
   symbolCount,
   onOpenErrors,
@@ -153,6 +154,7 @@ export function StatusBar({
   syntaxStatus: 'not-run' | 'ok' | 'error';
   semanticStatus: 'not-run' | 'ok' | 'error';
   icgStatus: 'not-run' | 'ok' | 'error';
+  optimizeStatus: 'not-run' | 'ok' | 'error';
   errorCount: number;
   symbolCount: number;
   onOpenErrors: () => void;
@@ -176,6 +178,10 @@ export function StatusBar({
         <span className="status-item">
           <span className={statusDot(icgStatus)} aria-hidden="true" />
           ICG: {statusLabel(icgStatus)}
+        </span>
+        <span className="status-item">
+          <span className={statusDot(optimizeStatus)} aria-hidden="true" />
+          Optimize: {statusLabel(optimizeStatus)}
         </span>
         <span className="status-item">
           <span className="status-dot not-run" aria-hidden="true" />

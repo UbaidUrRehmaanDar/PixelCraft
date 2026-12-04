@@ -1,6 +1,6 @@
-# Evidence — G2 through G6 (lexer, parser, Grammar Lab, semantics, ICG)
+# Evidence — G2 through G7 (lexer, parser, Grammar Lab, semantics, ICG, optimization)
 
-Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5/G6 pages at 1440×1300).
+Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5–G7 pages at 1440×1300).
 These are actual screenshots, not mockups.
 
 | File | What it shows |
@@ -23,12 +23,16 @@ These are actual screenshots, not mockups.
 | `g6-basic-blocks.png` | Leaders, terminators, predecessors/successors and unreachable blocks |
 | `g6-cfg.png` | CFG graph and normal/exception edge table |
 | `g6-tac-interpreter.png` | Independent TAC oracle output, host log and instruction trace |
+| `g7-constant-folding.png` | Real fold records and optimized instruction count |
+| `g7-dag.png` | Per-block value DAG with shared nodes and current labels |
+| `g7-loop-lab.png` | Natural-loop eligibility, executed unrolling and lab equivalence |
+| `g7-before-after.png` | Pass order, counts, change records and TAC-oracle equivalence |
 
 **Automated evidence**
 
-- `npm test` — 222 tests pass, including lexer/DFA conformance and differential
-  tests, parser/CST/AST tests, grammar-registry and Grammar Lab tests, semantic
-  tests covering all SEM/TYP/CTL codes, and 22 ICG tests plus 6 ICG-view tests.
+- `npm test` — 247 tests pass across 24 files, including lexer/DFA conformance,
+  parser/CST/AST, Grammar Lab, semantic checks, 22 ICG tests, 6 ICG-view tests,
+  19 optimization tests and 6 optimization-view tests.
 - Conformance test: every scanner transition in the corpus must exist in
   `core/lexer/dfa.ts`; every declared state must be reached.
 - Differential test: DFA acceptance equals independent NFA simulation for all
@@ -55,3 +59,8 @@ These are actual screenshots, not mockups.
   recursive throw/catch and return/continue handler unwinding are executed;
   switch matches once with no fall-through; CFG verifies handler depth and
   must-defined temps. The interpreter is labelled an oracle, not the Run path.
+- G7 evidence: every default pass is followed by CFG validation; unsafe integer
+  products and non-finite results are not folded; negative zero is preserved;
+  CSE facts are invalidated by stores; DCE keeps effects and throws; loop
+  transformations are checked with the TAC oracle; jamming and machine idioms
+  are rejected or deferred rather than faked.

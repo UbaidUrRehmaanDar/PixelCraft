@@ -2,11 +2,11 @@
 /**
  * PixelCraft CLI — same core APIs as the browser Studio.
  *
- * Current gate: G6. Lexical, syntax, semantic/type and typed TAC/CFG are real.
- * Target, assembly and JavaScript stages are still absent, so requesting those
- * artifacts exits nonzero instead of writing fabricated output.
+ * Current gate: G7. Lexical, syntax, semantic, TAC/CFG and safe optimization
+ * are real. Target, assembly and JavaScript stages are still absent, so
+ * requesting those artifacts exits nonzero instead of writing fabricated output.
  */
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { DEFAULT_LIMITS } from '../core/common/limits.ts';
 import type { Diagnostic } from '../core/common/diagnostic.ts';
@@ -17,6 +17,7 @@ import type { SemanticResult } from '../core/semantic/model.ts';
 import { generateTac } from '../core/icg/generate.ts';
 import { buildCfg } from '../core/icg/cfg.ts';
 import { formatTac } from '../core/icg/tac.ts';
+import { optimize } from '../core/optimize/index.ts';
 
 const VERSION = '0.1.0';
 
@@ -53,12 +54,13 @@ Options:
   --no-opt        disable optional optimizations; semantic validation still runs
   --trace         include algorithm step traces
   --json          structured JSON output
-  -o, --out FILE  write an artifact (not implemented before G6; no fake file)
+  -o, --out FILE  write the optimized TAC artifact (real text, G7)
   -h, --help      show this help
   -v, --version   show the version
 
-Current gate: G6. Lexer, parser, semantic/type analysis and typed TAC/CFG run
-for real. Later artifacts are refused rather than fabricated.`;
+Current gate: G7. Lexer, parser, semantic/type analysis, typed TAC/CFG and safe
+optimization run for real. Assembly and JavaScript artifacts are refused rather
+than fabricated.`;
 
 function parseArgs(argv: string[]): Options {
   const options: Options = {
@@ -196,10 +198,6 @@ function main(argv: string[]): number {
     console.error('error: missing input file.');
     return 2;
   }
-  if (options.output) {
-    console.error('error: artifact file output is not implemented before G6; no file was written.');
-    return 2;
-  }
   if (options.asm || options.js || isAssembly) {
     const stage = options.asm || isAssembly ? 'assembly' : 'JavaScript';
     console.error(
@@ -273,8 +271,26 @@ function main(argv: string[]): number {
 
   const generation = generateTac(semantic);
   const cfg = buildCfg(generation.program);
+  const optimization =
+    generation.status === 'ok' && cfg.status === 'ok'
+      ? optimize(generation.program, {
+          enabled: options.noOpt
+            ? { 'constant-folding': false, cse: false, 'dead-code': false, peephole: false }
+            : undefined,
+        })
+      : null;
   if (options.tac) {
+    console.log('=== Unoptimized TAC ===');
     console.log(formatTac(generation.program));
+    if (optimization) {
+      console.log('=== Optimized TAC ===');
+      console.log(formatTac(optimization.optimized));
+      console.log(
+        `Optimization: ${optimization.noOptimization ? 'disabled (--no-opt)' : optimization.passes.map((pass) => `${pass.id}=${pass.status}`).join(', ')}; ` +
+          `${optimization.stats.inputInstructions} -> ${optimization.stats.outputInstructions} instructions; ` +
+          `equivalence=${optimization.equivalence.status}.`,
+      );
+    }
     console.log(
       `CFG: ${cfg.functions.length} function(s), ${cfg.functions.reduce((sum, fn) => sum + fn.blocks.length, 0)} block(s), ` +
         `${cfg.functions.reduce((sum, fn) => sum + fn.edges.length, 0)} edge(s), status=${cfg.status}.`,
@@ -286,6 +302,14 @@ function main(argv: string[]): number {
     }
     for (const event of generation.backpatch) {
       console.log(`tac.backpatch ${event.kind} L${event.listId} — ${event.detail}`);
+    }
+    if (optimization) {
+      for (const pass of optimization.passes) {
+        console.log(`opt.${pass.id} ${pass.status} — ${pass.reason}`);
+      }
+      for (const change of optimization.changes) {
+        console.log(`opt.change ${change.pass} [${change.beforeIds.join(',')}] -> [${change.afterIds.join(',')}] — ${change.reason}`);
+      }
     }
   }
   if (options.json) {
@@ -313,6 +337,16 @@ function main(argv: string[]): number {
             steps: generation.steps,
           },
           cfg,
+          optimization: optimization
+            ? {
+                status: optimization.status,
+                passes: optimization.passes,
+                changes: optimization.changes,
+                stats: optimization.stats,
+                equivalence: optimization.equivalence,
+                diagnostics: optimization.diagnostics,
+              }
+            : null,
         },
         null,
         2,
@@ -329,13 +363,49 @@ function main(argv: string[]): number {
     );
     return 1;
   }
+  if (!optimization) {
+    console.error('error: optimization did not run; no artifact was written.');
+    return 1;
+  }
+  if (optimization.diagnostics.length > 0) printDiagnostics(optimization.diagnostics);
+  if (optimization.status === 'error') {
+    console.error(
+      `optimization failed: ${optimization.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length} error(s); no artifact was written.`,
+    );
+    return 1;
+  }
+  if (options.output) {
+    const artifact = [
+      '; PixelCraft optimized TAC artifact (G7)',
+      `; source: ${basename(path)}`,
+      `; passes: ${optimization.noOptimization ? 'disabled (--no-opt)' : optimization.passes.map((pass) => `${pass.id}=${pass.status}`).join(', ')}`,
+      `; equivalence: ${optimization.equivalence.status} (${optimization.equivalence.reason})`,
+      '',
+      '=== Unoptimized TAC ===',
+      formatTac(generation.program),
+      '=== Optimized TAC ===',
+      formatTac(optimization.optimized),
+      '',
+    ].join('\n');
+    try {
+      writeFileSync(resolve(options.output), artifact, 'utf8');
+      console.error(`wrote ${options.output}`);
+    } catch (error) {
+      console.error(
+        `error: IOF001 cannot write ${options.output} (${(error as Error).message}); no artifact was completed.`,
+      );
+      return 2;
+    }
+  }
 
   console.error(
     `OK: ${lexed.tokenCount} tokens, ${parsed.astNodeCount} AST nodes, ` +
       `${semantic.stats.symbolCount} symbols, ${semantic.stats.scopeCount} scopes, ` +
       `${semantic.stats.frameCount} frame(s), ${generation.instructions.length} TAC instruction(s), ` +
       `${cfg.functions.reduce((sum, fn) => sum + fn.blocks.length, 0)} block(s), ` +
-      `${generation.backpatch.filter((event) => event.kind === 'patch').length} patch(es).`,
+      `${generation.backpatch.filter((event) => event.kind === 'patch').length} patch(es), ` +
+      `optimization ${optimization.stats.inputInstructions} -> ${optimization.stats.outputInstructions} instruction(s), ` +
+      `${optimization.stats.changes} change(s), equivalence=${optimization.equivalence.status}.`,
   );
   return 0;
 }

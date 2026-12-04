@@ -221,6 +221,20 @@ are enabled in production only after differential equivalence tests pass.
 
 ---
 
+## ADR-013 — Optimization safety gate — **A**
+
+**Decision.** Every pass returns a new IR plus change records; the previous
+valid IR is retained if CFG verification fails (`OPT001`). Default production
+passes are constant folding, local CSE, liveness-based DCE and TAC peephole.
+Before/after observable behaviour is checked with the independent TAC oracle;
+a mismatch is `OPT003` and blocks later phases. Unsafe integers, non-finite
+values and unknown `-0` cases are not folded. Loop jamming is reported only
+when its independence proof fails; target machine idioms are classified but
+not applied before PCASM exists in G9. No speedup is claimed from instruction
+counts alone.
+
+---
+
 ## Open questions (not ours to close)
 
 | ID | Question | Blocking | Owner |

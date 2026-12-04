@@ -20,6 +20,7 @@ import { RegexLabView } from './views/RegexLabView.tsx';
 import { GrammarLabView } from './views/GrammarLabView.tsx';
 import { SemanticView, type SemanticMode } from './views/SemanticView.tsx';
 import { IcgView, type IcgArtifacts, type IcgMode } from './views/IcgView.tsx';
+import { OptimizeView, type OptimizeMode } from './views/OptimizeView.tsx';
 import { HomeView, type HomeSection } from './views/HomeView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
 import { CanvasDock, StatusBar, SymbolDock, TokenDock } from './views/Docks.tsx';
@@ -27,6 +28,8 @@ import { analyze } from '../core/semantic/analyzer.ts';
 import { generateTac } from '../core/icg/generate.ts';
 import { buildCfg } from '../core/icg/cfg.ts';
 import type { SemanticResult } from '../core/semantic/model.ts';
+import { optimize, resolveEnabled } from '../core/optimize/index.ts';
+import type { OptimizeResult, PassId, SafePassId } from '../core/optimize/index.ts';
 
 const SPLASH_KEY = 'pixelcraft.splash.skip';
 
@@ -68,6 +71,9 @@ export function App() {
   const [semanticStatus, setSemanticStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [icgResult, setIcgResult] = useState<IcgArtifacts | null>(null);
   const [icgStatus, setIcgStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
+  const [optimizeResult, setOptimizeResult] = useState<OptimizeResult | null>(null);
+  const [optimizeStatus, setOptimizeStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
+  const [optimizeEnabled, setOptimizeEnabled] = useState<Record<PassId, boolean>>(() => resolveEnabled(undefined));
   const [splashOpen, setSplashOpen] = useState(() => !safeGetSkip());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -93,7 +99,37 @@ export function App() {
     setSemanticStatus('not-run');
     setIcgResult(null);
     setIcgStatus('not-run');
+    setOptimizeResult(null);
+    setOptimizeStatus('not-run');
   }, []);
+
+  const runOptimize = useCallback(
+    (artifacts: IcgArtifacts, enabled: Record<PassId, boolean>): OptimizeResult => {
+      const result = optimize(artifacts.generation.program, { enabled });
+      setOptimizeResult(result);
+      setOptimizeStatus(result.status === 'error' ? 'error' : 'ok');
+      return result;
+    },
+    [],
+  );
+
+  const changeOptimizeOptions = (next: Record<PassId, boolean>) => {
+    setOptimizeEnabled(next);
+    if (icgResult && icgStatus === 'ok') {
+      const result = runOptimize(icgResult, next);
+      setMessage(
+        result.noOptimization
+          ? 'Optimization options changed: all safe passes are off. The IR is unchanged and still verified.'
+          : `Optimization options changed: ${result.stats.inputInstructions} → ${result.stats.outputInstructions} instructions, ${result.stats.changes} change(s), equivalence ${result.equivalence.status}.`,
+      );
+    } else {
+      setMessage('Optimization options changed. Compile to produce new results.');
+    }
+  };
+
+  const handleToggleOptimize = (pass: SafePassId) => {
+    changeOptimizeOptions({ ...optimizeEnabled, [pass]: !optimizeEnabled[pass] });
+  };
 
   const handleOpen = () => fileInputRef.current?.click();
 
@@ -156,6 +192,8 @@ export function App() {
       setSemanticStatus('not-run');
       setIcgResult(null);
       setIcgStatus('not-run');
+      setOptimizeResult(null);
+      setOptimizeStatus('not-run');
       setMessage(
         `Lexical analysis OK. Syntax analysis found ${parsed.diagnostics.length} error(s); semantic analysis is skipped.`,
       );
@@ -168,6 +206,8 @@ export function App() {
         if (semantic.stats.errorCount > 0) {
           setIcgResult(null);
           setIcgStatus('not-run');
+          setOptimizeResult(null);
+          setOptimizeStatus('not-run');
           setMessage(
             `Lexical analysis OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes. Semantic analysis found ${semantic.stats.errorCount} error(s), ${semantic.stats.warningCount} warning(s); later phases are skipped.`,
           );
@@ -180,12 +220,18 @@ export function App() {
             generation.status === 'ok' && cfg.status === 'ok' ? 'ok' : 'error',
           );
           if (generation.status !== 'ok' || cfg.status !== 'ok') {
+            setOptimizeResult(null);
+            setOptimizeStatus('not-run');
             setMessage(
               `Semantic OK, but ICG/CFG found ${generation.diagnostics.length + cfg.errors.length} error(s); later phases are skipped.`,
             );
           } else {
+            const optimized = runOptimize(artifacts, optimizeEnabled);
+            const base = `Lexical OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes. Semantic OK: ${semantic.stats.symbolCount} symbols, ${semantic.stats.scopeCount} scopes. TAC OK: ${generation.instructions.length} instructions, ${cfg.functions.reduce((sum, fn) => sum + fn.blocks.length, 0)} blocks, ${generation.backpatch.filter((event) => event.kind === 'patch').length} patches.`;
             setMessage(
-              `Lexical OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes. Semantic OK: ${semantic.stats.symbolCount} symbols, ${semantic.stats.scopeCount} scopes. TAC OK: ${generation.instructions.length} instructions, ${cfg.functions.reduce((sum, fn) => sum + fn.blocks.length, 0)} blocks, ${generation.backpatch.filter((event) => event.kind === 'patch').length} patches.`,
+              optimized.status === 'error'
+                ? `${base} Optimization stopped: ${optimized.diagnostics.map((diagnostic) => `${diagnostic.code} ${diagnostic.message}`).join(' ')}`
+                : `${base} Optimize ${optimized.noOptimization ? 'off' : 'OK'}: ${optimized.stats.inputInstructions} → ${optimized.stats.outputInstructions} instructions, ${optimized.stats.changes} change(s), equivalence ${optimized.equivalence.status}.`,
             );
           }
         }
@@ -231,6 +277,25 @@ export function App() {
                   ? 'cfg'
                   : view === 'tac-interpreter'
                     ? 'tac-interpreter'
+                    : null;
+
+  const optimizeMode: OptimizeMode | null =
+    view === 'constant-folding'
+      ? 'constant-folding'
+      : view === 'dag'
+        ? 'dag'
+        : view === 'cse'
+          ? 'cse'
+          : view === 'dead-code'
+            ? 'dead-code'
+            : view === 'loop-labs'
+              ? 'loop-labs'
+              : view === 'peephole'
+                ? 'peephole'
+                : view === 'machine-idioms'
+                  ? 'machine-idioms'
+                  : view === 'opt-stats'
+                    ? 'opt-stats'
                     : null;
 
   const semanticMode: SemanticMode | null =
@@ -335,6 +400,27 @@ export function App() {
                 artifacts={icgResult}
                 onBack={() => navigate('home')}
               />
+            ) : optimizeMode ? (
+              optimizeResult ? (
+                <OptimizeView
+                  mode={optimizeMode}
+                  result={optimizeResult}
+                  enabled={optimizeEnabled}
+                  onToggle={handleToggleOptimize}
+                  onSetEnabled={(value) =>
+                    changeOptimizeOptions({
+                      ...optimizeEnabled,
+                      'constant-folding': value,
+                      cse: value,
+                      'dead-code': value,
+                      peephole: value,
+                    })
+                  }
+                  onReset={() => changeOptimizeOptions(resolveEnabled(undefined))}
+                />
+              ) : (
+                <PhaseView view={view} onBack={() => navigate('home')} />
+              )
             ) : semanticMode ? (
               <SemanticView
                 mode={semanticMode}
@@ -363,8 +449,9 @@ export function App() {
               <h2>Build</h2>
             </header>
             <p className="dock-empty">
-              Phase 6: typed TAC, quadruples/triples, real backpatching, basic blocks, CFG
-              and an independent TAC interpreter. Next gate: optimization and change records (G7).
+              Phase 7: real constant folding, local CSE, liveness-based dead-code removal,
+              peephole and executable loop labs with CFG and TAC-oracle equivalence checks.
+              Next gate: liveness, register allocation and frame layout (G8).
             </p>
             <button
               type="button"
@@ -385,11 +472,15 @@ export function App() {
         syntaxStatus={syntaxStatus}
         semanticStatus={semanticStatus}
         icgStatus={icgStatus}
+        optimizeStatus={optimizeStatus}
         errorCount={
           (lexResult?.diagnostics.length ?? 0) +
           (parseResult?.diagnostics.length ?? 0) +
           (semanticResult?.stats.errorCount ?? 0) +
-          (icgResult ? icgResult.generation.diagnostics.length + icgResult.cfg.errors.length : 0)
+          (icgResult ? icgResult.generation.diagnostics.length + icgResult.cfg.errors.length : 0) +
+          (optimizeResult
+            ? optimizeResult.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length
+            : 0)
         }
         symbolCount={semanticResult?.stats.symbolCount ?? 0}
         onOpenErrors={() =>

@@ -39,6 +39,7 @@ describe('app shell', () => {
     expect(screen.getByText(/scanned/)).toBeInTheDocument();
     expect(screen.getAllByText(/Semantic: ok/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/ICG: ok/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Optimize: ok/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Compiled successfully/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Assembly OK/)).not.toBeInTheDocument();
   });
