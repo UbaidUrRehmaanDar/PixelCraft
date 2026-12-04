@@ -103,14 +103,21 @@ provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
   driver, LR(0)/SLR(1)/CLR(1)/LALR(1) item sets and ACTION/GOTO tables,
   operator precedence (FIRSTVT/LASTVT) with unit-closure matching, bounded
   ambiguity witnesses, and left-recursion/left-factoring transformations.
+- **G5 Semantic Lab:** scope graph with stable symbol IDs, immutable typed-AST
+  side table, widening and color normalization, const/read-only checks,
+  built-in signatures and argument ranges, switch/throw/catch rules, launch
+  (`canvas`/`on_render`) checks, literal-only zero-divisor validation,
+  completion facts, SDD attribute records, binary-to-decimal SDD lab and
+  conceptual activation frames. CLI runs lexer → parser → semantic analysis
+  with `--tokens`, `--ast`, `--symbols`, `--trace` and `--json`.
 
 ## What is deliberately absent right now
 
-No semantic analyzer, typed AST, ICG, optimizer, target code, assembler, JS
-generator, runtime worker or Canvas execution. Unbuilt views say "not
-implemented" and the CLI exits nonzero rather than emitting fake output.
+No typed TAC, CFG, optimizer, target code, assembler, JS generator, runtime
+worker or Canvas execution. Those views say "not implemented" and the CLI
+refuses TAC/assembly/JS output rather than fabricating it.
 
 ## Next gate
 
-**G5:** symbol/scope graph, typed AST, type and mutability checks, constant
-validation, SDD annotations and semantic diagnostics.
+**G6:** typed three-address code, quadruples/triples/indirect triples,
+backpatching, CFG/basic blocks and an independent TAC interpreter.

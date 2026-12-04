@@ -18,9 +18,12 @@ import { DfaView } from './views/DfaView.tsx';
 import { KeywordTrieView } from './views/KeywordTrieView.tsx';
 import { RegexLabView } from './views/RegexLabView.tsx';
 import { GrammarLabView } from './views/GrammarLabView.tsx';
+import { SemanticView, type SemanticMode } from './views/SemanticView.tsx';
 import { HomeView, type HomeSection } from './views/HomeView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
-import { CanvasDock, StatusBar, TokenDock } from './views/Docks.tsx';
+import { CanvasDock, StatusBar, SymbolDock, TokenDock } from './views/Docks.tsx';
+import { analyze } from '../core/semantic/analyzer.ts';
+import type { SemanticResult } from '../core/semantic/model.ts';
 
 const SPLASH_KEY = 'pixelcraft.splash.skip';
 
@@ -58,6 +61,8 @@ export function App() {
   const [lexStatus, setLexStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [parseResult, setParseResult] = useState<ParseResult | null>(null);
   const [syntaxStatus, setSyntaxStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
+  const [semanticResult, setSemanticResult] = useState<SemanticResult | null>(null);
+  const [semanticStatus, setSemanticStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [splashOpen, setSplashOpen] = useState(() => !safeGetSkip());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -79,6 +84,8 @@ export function App() {
     setLexStatus('not-run');
     setParseResult(null);
     setSyntaxStatus('not-run');
+    setSemanticResult(null);
+    setSemanticStatus('not-run');
   }, []);
 
   const handleOpen = () => fileInputRef.current?.click();
@@ -124,6 +131,8 @@ export function App() {
       setLexStatus('error');
       setSyntaxStatus('not-run');
       setParseResult(null);
+      setSemanticResult(null);
+      setSemanticStatus('not-run');
       setMessage(
         `Lexical analysis found ${result.diagnostics.length} error(s). Later phases are skipped.`,
       );
@@ -134,14 +143,31 @@ export function App() {
     setParseResult(parsed);
     if (parsed.diagnostics.length > 0) {
       setSyntaxStatus('error');
+      setSemanticResult(null);
+      setSemanticStatus('not-run');
       setMessage(
-        `Lexical analysis OK. Syntax analysis found ${parsed.diagnostics.length} error(s); semantic phases are skipped.`,
+        `Lexical analysis OK. Syntax analysis found ${parsed.diagnostics.length} error(s); semantic analysis is skipped.`,
       );
     } else {
       setSyntaxStatus('ok');
-      setMessage(
-        `Lexical analysis OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes, ${parsed.tokensConsumed}/${parsed.tokenCount} tokens consumed. Semantic analysis is the next gate (G5).`,
-      );
+      try {
+        const semantic = analyze(parsed.ast);
+        setSemanticResult(semantic);
+        setSemanticStatus(semantic.status === 'ok' ? 'ok' : 'error');
+        if (semantic.stats.errorCount > 0) {
+          setMessage(
+            `Lexical analysis OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes. Semantic analysis found ${semantic.stats.errorCount} error(s), ${semantic.stats.warningCount} warning(s); later phases are skipped.`,
+          );
+        } else {
+          setMessage(
+            `Lexical analysis OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes. Semantic OK: ${semantic.stats.symbolCount} symbols, ${semantic.stats.scopeCount} scopes, ${semantic.stats.frameCount} frame(s), ${semantic.stats.warningCount} warning(s).`,
+          );
+        }
+      } catch (error) {
+        setSemanticResult(null);
+        setSemanticStatus('error');
+        setMessage(`Semantic analysis failed internally: ${(error as Error).message}`);
+      }
     }
   };
 
@@ -161,6 +187,23 @@ export function App() {
           : view === 'lexical-errors'
             ? 'errors'
             : null;
+
+  const semanticMode: SemanticMode | null =
+    view === 'sdd'
+      ? 'sdd'
+      : view === 'annotated-tree'
+        ? 'annotated-tree'
+        : view === 'ast'
+          ? 'ast'
+          : view === 'symbol-table'
+            ? 'symbol-table'
+            : view === 'type-trace'
+              ? 'type-trace'
+              : view === 'activation'
+                ? 'activation'
+                : view === 'semantic-errors'
+                  ? 'semantic-errors'
+                  : null;
 
   const parseMode: ParseMode | null =
     view === 'rd-trace'
@@ -241,6 +284,13 @@ export function App() {
               <GrammarView onNavigate={(destination) => navigate(destination)} />
             ) : view === 'grammar-lab' ? (
               <GrammarLabView onBack={() => navigate('home')} />
+            ) : semanticMode ? (
+              <SemanticView
+                mode={semanticMode}
+                result={semanticResult}
+                onBack={() => navigate('home')}
+                onNavigate={(destination) => navigate(destination)}
+              />
             ) : parseMode ? (
               <ParseView
                 mode={parseMode}
@@ -255,14 +305,15 @@ export function App() {
 
         <aside className="right-dock" aria-label="Live results">
           <TokenDock result={lexResult} onTokenClick={handleTokenClick} />
+          <SymbolDock result={semanticResult} onOpen={() => navigate('symbol-table')} />
           <CanvasDock stale={false} />
           <section className="dock" aria-label="Build status">
             <header className="dock-head">
               <h2>Build</h2>
             </header>
             <p className="dock-empty">
-              Phase 3: full recursive-descent parser with CST/AST and panic-mode recovery.
-              Next gate: semantic analysis and typed AST (G5).
+              Phase 5: symbols/scopes, typed AST, const/read-only checks, completion facts,
+              SDD attributes and conceptual activation frames. Next gate: typed TAC and CFG (G6).
             </p>
             <button
               type="button"
@@ -281,6 +332,23 @@ export function App() {
         message={message || 'P1 foundation'}
         lexicalStatus={lexStatus}
         syntaxStatus={syntaxStatus}
+        semanticStatus={semanticStatus}
+        errorCount={
+          (lexResult?.diagnostics.length ?? 0) +
+          (parseResult?.diagnostics.length ?? 0) +
+          (semanticResult?.stats.errorCount ?? 0)
+        }
+        symbolCount={semanticResult?.stats.symbolCount ?? 0}
+        onOpenErrors={() =>
+          navigate(
+            semanticResult
+              ? 'semantic-errors'
+              : parseResult
+                ? 'syntax-errors'
+                : 'lexical-errors',
+          )
+        }
+        onOpenSymbols={() => navigate('symbol-table')}
       />
     </div>
   );

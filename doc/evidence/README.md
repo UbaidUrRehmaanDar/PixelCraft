@@ -1,6 +1,6 @@
-# G2 evidence — lexical analysis, master DFA, keyword trie, regex lab
+# Evidence — G2 through G5 (lexer, parser, Grammar Lab, semantics)
 
-Captured in local Chrome against the built Studio (`npm run dev`, 1440×1000).
+Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5 pages at 1440×1300).
 These are actual screenshots, not mockups.
 
 | File | What it shows |
@@ -15,12 +15,16 @@ These are actual screenshots, not mockups.
 | `g4-grammar-lab-ll1.png` | Grammar Lab: nullable/FIRST/FOLLOW and conflict-free LL(1) table + driver |
 | `g4-grammar-lab-lalr.png` | Canonical LR(1) vs LALR(1): merged states and merge-induced conflicts |
 | `g4-grammar-lab-operator.png` | FIRSTVT/LASTVT relations and accepted operator-precedence parse |
+| `g5-symbol-table.png` | Scope tree, stable symbol IDs, uses and symbol entries |
+| `g5-sdd.png` | Real SDD attribute records and the `1011 → 11` binary-to-decimal lab |
+| `g5-activation.png` | Conceptual activation frames with globals and no invented offsets |
 
 **Automated evidence**
 
-- `npm test` — 102 tests pass, including 5 master-DFA conformance tests, 5 keyword-trie
-  tests, 8 regex/automata tests, 6 lexical-view tests, 18 parser tests and 6 grammar
-  registry tests.
+- `npm test` — 194 tests pass, including lexer/DFA conformance and differential
+  tests, parser/CST/AST tests, grammar-registry tests, 24 Grammar Lab engine
+  tests, 56 semantic-engine tests covering all SEM/TYP/CTL codes and built-ins,
+  and 7 semantic-view tests.
 - Conformance test: every scanner transition in the corpus must exist in
   `core/lexer/dfa.ts`; every declared state must be reached.
 - Differential test: DFA acceptance equals independent NFA simulation for all
@@ -38,5 +42,8 @@ These are actual screenshots, not mockups.
   reports SYN001–SYN006 on the negative corpus.
 - G4 evidence: bounded ambiguity search reports a witness but never claims
   unambiguity; LALR merging is shown with a real merge-induced conflict; the
-  operator parser rejects unsupported grammars and broken input. No semantic
-  typing exists yet.
+  operator parser rejects unsupported grammars and broken input.
+- G5 evidence: every AST node has a type annotation; every Identifier has a
+  resolved `sym:` ID; all SEM001–016, TYP001–010 and CTL001–014 diagnostics are
+  fixture-tested. Activation frames are explicitly conceptual: no offsets or
+  spills are claimed before G8/G9.

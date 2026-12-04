@@ -1,4 +1,5 @@
 import type { LexResult, Token } from '../../core/lexer/tokens.ts';
+import type { SemanticResult } from '../../core/semantic/model.ts';
 
 export function TokenDock({
   result,
@@ -49,6 +50,54 @@ export function TokenDock({
   );
 }
 
+export function SymbolDock({
+  result,
+  onOpen,
+}: {
+  result: SemanticResult | null;
+  onOpen: () => void;
+}) {
+  const globals = result?.symbols.filter((symbol) => symbol.storageClass === 'global') ?? [];
+  const functions = result?.symbols.filter((symbol) => symbol.kind === 'function') ?? [];
+  return (
+    <section className="dock" aria-label="Symbol table summary">
+      <header className="dock-head">
+        <h2>Symbols</h2>
+        <span className={result ? (result.status === 'ok' ? 'badge ok' : 'badge warning') : 'badge warning'}>
+          {result ? `${result.stats.symbolCount} resolved` : 'not run'}
+        </span>
+      </header>
+      {!result ? (
+        <p className="dock-empty">
+          Semantic analysis has not run. No symbol rows are invented.
+        </p>
+      ) : (
+        <>
+          <p className="dock-empty">
+            {result.stats.scopeCount} scopes · {result.stats.frameCount} frame(s) ·{' '}
+            {result.stats.errorCount} error(s)
+          </p>
+          <ul className="token-preview">
+            {[...functions, ...globals].slice(0, 6).map((symbol) => (
+              <li key={symbol.id}>
+                <button type="button" className="token-preview-row" onClick={onOpen}>
+                  <code>{symbol.name}</code>
+                  <span>{symbol.type}</span>
+                  <small>{symbol.scopeId}</small>
+                </button>
+              </li>
+            ))}
+            {result.symbols.length === 0 ? <li className="dock-empty">No user symbols.</li> : null}
+          </ul>
+          <button type="button" className="button small" onClick={onOpen}>
+            Open symbol table
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function CanvasDock({ stale }: { stale: boolean }) {
   return (
     <section className="dock" aria-label="Canvas output">
@@ -90,12 +139,22 @@ export function StatusBar({
   message,
   lexicalStatus,
   syntaxStatus,
+  semanticStatus,
+  errorCount,
+  symbolCount,
+  onOpenErrors,
+  onOpenSymbols,
 }: {
   fileName: string;
   dirty: boolean;
   message: string;
   lexicalStatus: 'not-run' | 'ok' | 'error';
   syntaxStatus: 'not-run' | 'ok' | 'error';
+  semanticStatus: 'not-run' | 'ok' | 'error';
+  errorCount: number;
+  symbolCount: number;
+  onOpenErrors: () => void;
+  onOpenSymbols: () => void;
 }) {
   return (
     <footer className="statusbar">
@@ -109,8 +168,8 @@ export function StatusBar({
           Syntax: {statusLabel(syntaxStatus)}
         </span>
         <span className="status-item">
-          <span className="status-dot not-run" aria-hidden="true" />
-          Semantic: not run
+          <span className={statusDot(semanticStatus)} aria-hidden="true" />
+          Semantic: {statusLabel(semanticStatus)}
         </span>
         <span className="status-item">
           <span className="status-dot not-run" aria-hidden="true" />
@@ -120,11 +179,11 @@ export function StatusBar({
       <div className="status-right">
         <span>{fileName}{dirty ? ' • unsaved' : ''}</span>
         <span className="status-message">{message || 'P1 foundation'}</span>
-        <button type="button" className="link-button" disabled>
-          Errors (0)
+        <button type="button" className="link-button" onClick={onOpenErrors}>
+          Errors ({errorCount})
         </button>
-        <button type="button" className="link-button" disabled>
-          Symbol table
+        <button type="button" className="link-button" onClick={onOpenSymbols}>
+          Symbols ({symbolCount})
         </button>
       </div>
     </footer>

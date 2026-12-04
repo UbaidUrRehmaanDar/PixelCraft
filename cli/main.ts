@@ -2,13 +2,18 @@
 /**
  * PixelCraft CLI — same core APIs as the browser Studio.
  *
- * P1 status: argument handling, source loading and limits are real; compiler
- * phases are not implemented yet, so the CLI exits nonzero instead of printing
- * fabricated tokens, TAC, assembly or JS.
+ * Current gate: G5. Lexical, syntax and semantic/type analysis are real.
+ * ICG, target, assembly and JavaScript stages are still absent, so requesting
+ * those artifacts exits nonzero instead of writing fabricated output.
  */
 import { readFileSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { DEFAULT_LIMITS } from '../core/common/limits.ts';
+import type { Diagnostic } from '../core/common/diagnostic.ts';
+import { lex } from '../core/lexer/lexer.ts';
+import { parse } from '../core/parsers/recursiveDescent.ts';
+import { analyze } from '../core/semantic/analyzer.ts';
+import type { SemanticResult } from '../core/semantic/model.ts';
 
 const VERSION = '0.1.0';
 
@@ -37,20 +42,20 @@ Usage:
 
 Options:
   --tokens        print the token table
-  --ast           print the AST
+  --ast           print the AST as JSON
   --symbols       print the scoped symbol table
-  --tac           print three-address code
-  --asm           print PCASM assembly text
-  --js            print generated JavaScript
-  --no-opt        disable optional optimizations (validation still runs)
+  --tac           print three-address code (not implemented before G6)
+  --asm           print PCASM assembly text (not implemented before G9)
+  --js            print generated JavaScript (not implemented before G10)
+  --no-opt        disable optional optimizations; semantic validation still runs
   --trace         include algorithm step traces
   --json          structured JSON output
-  -o, --out FILE  write the requested artifact
+  -o, --out FILE  write an artifact (not implemented before G6; no fake file)
   -h, --help      show this help
   -v, --version   show the version
 
-Current gate: P1 foundation. Compiler phases are not implemented yet; this
-command refuses to emit placeholder artifacts and exits with code 2.`;
+Current gate: G5. Lexer, parser and semantic/type analysis run for real.
+Later artifacts are refused rather than fabricated.`;
 
 function parseArgs(argv: string[]): Options {
   const options: Options = {
@@ -112,17 +117,54 @@ function parseArgs(argv: string[]): Options {
         options.json = true;
         break;
       default:
-        if (arg.startsWith('-')) {
-          throw new Error(`Unknown option: ${arg}`);
-        }
-        if (options.file) {
-          throw new Error('Only one source file may be compiled at a time.');
-        }
+        if (arg.startsWith('-')) throw new Error(`Unknown option: ${arg}`);
+        if (options.file) throw new Error('Only one source file may be compiled at a time.');
         options.file = arg;
         break;
     }
   }
   return options;
+}
+
+function printDiagnostics(diagnostics: readonly Diagnostic[]): void {
+  for (const diagnostic of diagnostics) {
+    const location = diagnostic.span
+      ? `${diagnostic.span.line}:${diagnostic.span.col}`
+      : '-';
+    console.error(
+      `${diagnostic.code} ${location} [${diagnostic.phase}/${diagnostic.severity}] ${diagnostic.message}`,
+    );
+    if (diagnostic.hint) console.error(`  hint: ${diagnostic.hint}`);
+    for (const related of diagnostic.related ?? []) {
+      console.error(`  related ${related.span.line}:${related.span.col}: ${related.message}`);
+    }
+  }
+}
+
+function printSymbols(semantic: SemanticResult): void {
+  console.log('ID       NAME            KIND        TYPE     SCOPE      DEPTH MUT  USES DECLARED');
+  for (const symbol of semantic.symbols) {
+    console.log(
+      [
+        symbol.id.padEnd(8),
+        symbol.name.padEnd(15),
+        symbol.kind.padEnd(11),
+        symbol.type.padEnd(8),
+        symbol.scopeId.padEnd(10),
+        String(symbol.depth).padEnd(5),
+        (symbol.mutable ? 'yes' : 'no').padEnd(4),
+        String(symbol.uses.length).padEnd(4),
+        `${symbol.declSpan.line}:${symbol.declSpan.col}`,
+      ].join(' '),
+    );
+  }
+  console.log(`scopes: ${semantic.scopes.length}; frames: ${semantic.frames.length}`);
+  for (const frame of semantic.frames) {
+    console.log(
+      `frame ${frame.name}: params=[${frame.params.map((slot) => `${slot.name}:${slot.type}`).join(', ')}] ` +
+        `locals=[${frame.locals.map((slot) => `${slot.name}:${slot.type}`).join(', ')}] returns=${frame.returnType}`,
+    );
+  }
 }
 
 function main(argv: string[]): number {
@@ -151,6 +193,17 @@ function main(argv: string[]): number {
     console.error('error: missing input file.');
     return 2;
   }
+  if (options.output) {
+    console.error('error: artifact file output is not implemented before G6; no file was written.');
+    return 2;
+  }
+  if (options.tac || options.asm || options.js || isAssembly) {
+    const stage = options.tac ? 'TAC' : options.asm || isAssembly ? 'assembly' : 'JavaScript';
+    console.error(
+      `error: ${stage} generation is not implemented at G5; no artifact was fabricated.`,
+    );
+    return 2;
+  }
 
   const path = resolve(target);
   let source: string;
@@ -173,13 +226,80 @@ function main(argv: string[]): number {
     return 2;
   }
 
-  const kind = isAssembly ? 'assembly' : 'source';
-  const mode = options.noOpt ? ' (no optional optimizations)' : '';
+  const lexed = lex(source);
+  if (lexed.diagnostics.length > 0) {
+    printDiagnostics(lexed.diagnostics);
+    console.error(`lexical analysis failed: ${lexed.diagnostics.length} diagnostic(s).`);
+    return 1;
+  }
+
+  const parsed = parse(lexed, source);
+  if (parsed.diagnostics.length > 0) {
+    printDiagnostics(parsed.diagnostics);
+    console.error(`syntax analysis failed: ${parsed.diagnostics.length} diagnostic(s).`);
+    return 1;
+  }
+
+  const semantic = analyze(parsed.ast);
+  if (options.tokens) {
+    for (const token of lexed.tokens) {
+      console.log(
+        `${token.id} ${token.kind} ${JSON.stringify(token.lexeme)} ${token.span.line}:${token.span.col}`,
+      );
+    }
+  }
+  if (options.ast) {
+    console.log(JSON.stringify(parsed.ast, null, 2));
+  }
+  if (options.symbols) {
+    printSymbols(semantic);
+  }
+  if (options.trace) {
+    for (const step of semantic.steps) {
+      console.log(`${step.event} ${step.title} — ${step.detail}`);
+    }
+  }
+
+  if (options.json) {
+    console.log(
+      JSON.stringify(
+        {
+          source: basename(path),
+          tokens: lexed.tokens,
+          ast: parsed.ast,
+          semantic: {
+            status: semantic.status,
+            stats: semantic.stats,
+            symbols: semantic.symbols,
+            scopes: semantic.scopes,
+            frames: semantic.frames,
+            completion: semantic.completion,
+            diagnostics: semantic.diagnostics,
+            steps: semantic.steps,
+          },
+        },
+        null,
+        2,
+      ),
+    );
+  }
+
+  if (semantic.diagnostics.length > 0) {
+    printDiagnostics(semantic.diagnostics);
+  }
+  if (semantic.status === 'error') {
+    console.error(
+      `semantic analysis failed: ${semantic.stats.errorCount} error(s), ${semantic.stats.warningCount} warning(s).`,
+    );
+    return 1;
+  }
+
   console.error(
-    `error: P1 foundation — ${kind} ${basename(path)} loaded (${source.length} chars)${mode}. ` +
-      'The lexer and later phases are not implemented yet; no artifacts were fabricated.',
+    `OK: ${lexed.tokenCount} tokens, ${parsed.astNodeCount} AST nodes, ` +
+      `${semantic.stats.symbolCount} symbols, ${semantic.stats.scopeCount} scopes, ` +
+      `${semantic.stats.frameCount} frame(s), ${semantic.stats.warningCount} warning(s).`,
   );
-  return 2;
+  return 0;
 }
 
 process.exit(main(process.argv.slice(2)));
