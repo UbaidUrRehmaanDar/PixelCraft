@@ -99,17 +99,18 @@ provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
 - RD trace, CST/AST tree and syntax-error views.
 - Registry/diagnostic/limit contracts and a versioned fixture runner.
 - CLI loads and validates a source file then refuses to emit fake artifacts.
+- **G4 Grammar Lab:** nullable/FIRST/FOLLOW fixed points, LL(1) table and
+  driver, LR(0)/SLR(1)/CLR(1)/LALR(1) item sets and ACTION/GOTO tables,
+  operator precedence (FIRSTVT/LASTVT) with unit-closure matching, bounded
+  ambiguity witnesses, and left-recursion/left-factoring transformations.
 
 ## What is deliberately absent right now
 
 No semantic analyzer, typed AST, ICG, optimizer, target code, assembler, JS
-generator, runtime worker or Canvas execution. FIRST/FOLLOW, LL(1), LR family,
-ambiguity and transformations belong to G4 and are still marked pending.
-Unbuilt views say "not implemented" and the CLI exits nonzero rather than
-emitting fake output.
+generator, runtime worker or Canvas execution. Unbuilt views say "not
+implemented" and the CLI exits nonzero rather than emitting fake output.
 
 ## Next gate
 
-**G4:** nullable/FIRST/FOLLOW, LL(1) table and trace, LR(0)/SLR(1)/CLR(1)/
-LALR(1) item sets and tables, operator precedence, ambiguity witnesses and
-grammar transformations.
+**G5:** symbol/scope graph, typed AST, type and mutability checks, constant
+validation, SDD annotations and semantic diagnostics.

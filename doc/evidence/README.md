@@ -12,6 +12,9 @@ These are actual screenshots, not mockups.
 | `g3-grammar.png` | 61-rule registry, selected rule, EBNF and generated BNF (134 lines) |
 | `g3-rd-trace.png` | Real recursive-descent enter/consume/return/error/recover events |
 | `g3-parse-tree.png` | Distinct CST and AST views, switchable, with spans |
+| `g4-grammar-lab-ll1.png` | Grammar Lab: nullable/FIRST/FOLLOW and conflict-free LL(1) table + driver |
+| `g4-grammar-lab-lalr.png` | Canonical LR(1) vs LALR(1): merged states and merge-induced conflicts |
+| `g4-grammar-lab-operator.png` | FIRSTVT/LASTVT relations and accepted operator-precedence parse |
 
 **Automated evidence**
 
@@ -32,4 +35,8 @@ These are actual screenshots, not mockups.
 - Layout is verified by DOM geometry (document `scrollWidth === clientWidth`);
   graph SVGs scroll inside their own container.
 - G3 evidence: parser consumes 58/58 tokens for D5, produces 31 AST nodes, and
-  reports SYN001–SYN006 on the negative corpus. No semantic typing exists yet.
+  reports SYN001–SYN006 on the negative corpus.
+- G4 evidence: bounded ambiguity search reports a witness but never claims
+  unambiguity; LALR merging is shown with a real merge-induced conflict; the
+  operator parser rejects unsupported grammars and broken input. No semantic
+  typing exists yet.

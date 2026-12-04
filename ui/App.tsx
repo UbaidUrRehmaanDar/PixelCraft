@@ -17,6 +17,7 @@ import { ParseView, type ParseMode } from './views/ParseView.tsx';
 import { DfaView } from './views/DfaView.tsx';
 import { KeywordTrieView } from './views/KeywordTrieView.tsx';
 import { RegexLabView } from './views/RegexLabView.tsx';
+import { GrammarLabView } from './views/GrammarLabView.tsx';
 import { HomeView, type HomeSection } from './views/HomeView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
 import { CanvasDock, StatusBar, TokenDock } from './views/Docks.tsx';
@@ -238,6 +239,8 @@ export function App() {
               <RegexLabView onBack={() => navigate('home')} />
             ) : view === 'grammar' ? (
               <GrammarView onNavigate={(destination) => navigate(destination)} />
+            ) : view === 'grammar-lab' ? (
+              <GrammarLabView onBack={() => navigate('home')} />
             ) : parseMode ? (
               <ParseView
                 mode={parseMode}
