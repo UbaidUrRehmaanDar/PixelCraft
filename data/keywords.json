@@ -1,0 +1,372 @@
+[
+  {
+    "word": "let",
+    "token": "KW_LET",
+    "category": "Declarations",
+    "meaning": "Declare a mutable variable with an explicit type and initial value.",
+    "syntax": "let x : int = 1;",
+    "example": "let speed : int = 3;",
+    "grammarRule": "VarDecl",
+    "docsAnchor": "spec-5.1"
+  },
+  {
+    "word": "const",
+    "token": "KW_CONST",
+    "category": "Declarations",
+    "meaning": "Declare an immutable binding; assignment after declaration is an error.",
+    "syntax": "const n : int = 10;",
+    "example": "const width : int = 800;",
+    "grammarRule": "VarDecl",
+    "docsAnchor": "spec-5.1"
+  },
+  {
+    "word": "fn",
+    "token": "KW_FN",
+    "category": "Declarations",
+    "meaning": "Declare a top-level function with typed parameters and an optional return type.",
+    "syntax": "fn f(a : int) : int { return a; }",
+    "example": "fn add(a : int, b : int) : int { return a + b; }",
+    "grammarRule": "FunctionDecl",
+    "docsAnchor": "spec-5.5"
+  },
+  {
+    "word": "return",
+    "token": "KW_RETURN",
+    "category": "Declarations",
+    "meaning": "Exit the current function, optionally with a value of the return type.",
+    "syntax": "return a;",
+    "example": "return a + b;",
+    "grammarRule": "ReturnStmt",
+    "docsAnchor": "spec-5.5"
+  },
+  {
+    "word": "int",
+    "token": "KW_INT",
+    "category": "Types",
+    "meaning": "Whole-number type; widens to float where a float is expected.",
+    "syntax": "let a : int = 1;",
+    "example": "let count : int = 3;",
+    "grammarRule": "ValueType",
+    "docsAnchor": "spec-6.1"
+  },
+  {
+    "word": "float",
+    "token": "KW_FLOAT",
+    "category": "Types",
+    "meaning": "Floating-point type; division always produces float.",
+    "syntax": "let a : float = 1.5;",
+    "example": "let half : float = 7 / 2;",
+    "grammarRule": "ValueType",
+    "docsAnchor": "spec-6.1"
+  },
+  {
+    "word": "string",
+    "token": "KW_STRING",
+    "category": "Types",
+    "meaning": "Text type; used for messages and text drawing.",
+    "syntax": "let s : string = \"hi\";",
+    "example": "let label : string = \"PixelCraft\";",
+    "grammarRule": "ValueType",
+    "docsAnchor": "spec-6.1"
+  },
+  {
+    "word": "bool",
+    "token": "KW_BOOL",
+    "category": "Types",
+    "meaning": "Boolean type used for conditions and logical operators.",
+    "syntax": "let b : bool = true;",
+    "example": "let active : bool = false;",
+    "grammarRule": "ValueType",
+    "docsAnchor": "spec-6.1"
+  },
+  {
+    "word": "color",
+    "token": "KW_COLOR",
+    "category": "Types",
+    "meaning": "Opaque color type built from hex literals or rgb/rgba.",
+    "syntax": "let c : color = \"#f00\";",
+    "example": "let bg : color = \"#000000\";",
+    "grammarRule": "ValueType",
+    "docsAnchor": "spec-6.3"
+  },
+  {
+    "word": "void",
+    "token": "KW_VOID",
+    "category": "Types",
+    "meaning": "Return type for functions that produce no value; never a value type.",
+    "syntax": "fn f() : void { return; }",
+    "example": "fn draw_box(x : int) : void { draw_pixel(x, 10, \"#fff\"); }",
+    "grammarRule": "ReturnType",
+    "docsAnchor": "spec-6.1"
+  },
+  {
+    "word": "if",
+    "token": "KW_IF",
+    "category": "Selection",
+    "meaning": "Run a block when a bool condition is true; braces are required.",
+    "syntax": "if (true) { }",
+    "example": "if (x > 100) { print(\"inside\"); }",
+    "grammarRule": "IfStmt",
+    "docsAnchor": "spec-5.3"
+  },
+  {
+    "word": "else",
+    "token": "KW_ELSE",
+    "category": "Selection",
+    "meaning": "Alternate block, or the start of an else-if chain.",
+    "syntax": "if (false) { } else { }",
+    "example": "if (x == 0) { print(\"origin\"); } else { print(\"outside\"); }",
+    "grammarRule": "IfStmt",
+    "docsAnchor": "spec-5.3"
+  },
+  {
+    "word": "switch",
+    "token": "KW_SWITCH",
+    "category": "Selection",
+    "meaning": "Multi-way selection on one int or string value; arms do not fall through.",
+    "syntax": "switch (x) { case 1: { } }",
+    "example": "switch (level) { case 1: { print(\"one\"); } default: { print(\"other\"); } }",
+    "grammarRule": "SwitchStmt",
+    "docsAnchor": "spec-5.3"
+  },
+  {
+    "word": "case",
+    "token": "KW_CASE",
+    "category": "Selection",
+    "meaning": "Constant int or string label inside a switch; each arm has its own block.",
+    "syntax": "case 1: { }",
+    "example": "case 2: { draw_circle(100, 100, 40, \"#22c55e\"); }",
+    "grammarRule": "CaseArm",
+    "docsAnchor": "spec-5.3"
+  },
+  {
+    "word": "default",
+    "token": "KW_DEFAULT",
+    "category": "Selection",
+    "meaning": "Fallback arm of a switch, used when no case label matches; must be last.",
+    "syntax": "default: { }",
+    "example": "default: { draw_circle(100, 100, 60, \"#3b82f6\"); }",
+    "grammarRule": "DefaultArm",
+    "docsAnchor": "spec-5.3"
+  },
+  {
+    "word": "while",
+    "token": "KW_WHILE",
+    "category": "Loops and jumps",
+    "meaning": "Repeat a block while a bool condition is true.",
+    "syntax": "while (false) { }",
+    "example": "while (i < 5) { i += 1; }",
+    "grammarRule": "WhileStmt",
+    "docsAnchor": "spec-5.4"
+  },
+  {
+    "word": "for",
+    "token": "KW_FOR",
+    "category": "Loops and jumps",
+    "meaning": "Loop with initializer, condition and update; the initializer has its own scope.",
+    "syntax": "for (let i : int = 0; i < 3; i += 1) { }",
+    "example": "for (let k : int = 0; k < 10; k += 1) { draw_rect(k * 60, 100, 50, 50, \"#3b82f6\"); }",
+    "grammarRule": "ForStmt",
+    "docsAnchor": "spec-5.4"
+  },
+  {
+    "word": "break",
+    "token": "KW_BREAK",
+    "category": "Loops and jumps",
+    "meaning": "Leave the nearest loop immediately.",
+    "syntax": "while (true) { break; }",
+    "example": "if (done) { break; }",
+    "grammarRule": "BreakStmt",
+    "docsAnchor": "spec-5.4"
+  },
+  {
+    "word": "continue",
+    "token": "KW_CONTINUE",
+    "category": "Loops and jumps",
+    "meaning": "Skip to the next iteration of the nearest loop.",
+    "syntax": "for (let i : int = 0; i < 1; i += 1) { continue; }",
+    "example": "if (skip) { continue; }",
+    "grammarRule": "ContinueStmt",
+    "docsAnchor": "spec-5.4"
+  },
+  {
+    "word": "try",
+    "token": "KW_TRY",
+    "category": "Error handling",
+    "meaning": "Protected block whose user throw can be handled by the following catch.",
+    "syntax": "try { throw \"oops\"; } catch (err) { print(err); }",
+    "example": "try { x += 1; } catch (err) { print(err); }",
+    "grammarRule": "TryStmt",
+    "docsAnchor": "spec-5.7"
+  },
+  {
+    "word": "catch",
+    "token": "KW_CATCH",
+    "category": "Error handling",
+    "meaning": "Receive the message of a thrown string in a scoped mutable string binding.",
+    "syntax": "catch (err) { print(err); }",
+    "example": "catch (err) { draw_text(err, 10, 10, \"#fff\"); }",
+    "grammarRule": "TryStmt",
+    "docsAnchor": "spec-5.7"
+  },
+  {
+    "word": "throw",
+    "token": "KW_THROW",
+    "category": "Error handling",
+    "meaning": "Raise a user error with a string message; it propagates to the nearest catch.",
+    "syntax": "throw \"oops\";",
+    "example": "if (x > 700) { throw \"x is out of range\"; }",
+    "grammarRule": "ThrowStmt",
+    "docsAnchor": "spec-5.7"
+  },
+  {
+    "word": "true",
+    "token": "KW_TRUE",
+    "category": "Boolean values",
+    "meaning": "The true Boolean literal.",
+    "syntax": "let b : bool = true;",
+    "example": "let active : bool = true;",
+    "grammarRule": "Primary",
+    "docsAnchor": "spec-5.1"
+  },
+  {
+    "word": "false",
+    "token": "KW_FALSE",
+    "category": "Boolean values",
+    "meaning": "The false Boolean literal.",
+    "syntax": "let b : bool = false;",
+    "example": "if (false && side()) { print(\"bad\"); }",
+    "grammarRule": "Primary",
+    "docsAnchor": "spec-5.1"
+  },
+  {
+    "word": "draw_rect",
+    "token": "KW_DRAW_RECT",
+    "category": "Graphics",
+    "meaning": "Draw a filled rectangle: x, y, width, height, color.",
+    "syntax": "draw_rect(10, 10, 40, 30, \"#f00\");",
+    "example": "draw_rect(100, 100, 100, 50, \"#3b82f6\");",
+    "grammarRule": "BuiltinStmt",
+    "docsAnchor": "spec-5.6"
+  },
+  {
+    "word": "draw_circle",
+    "token": "KW_DRAW_CIRCLE",
+    "category": "Graphics",
+    "meaning": "Draw a filled circle: center x, center y, radius, color.",
+    "syntax": "draw_circle(80, 80, 15, \"#f00\");",
+    "example": "draw_circle(300, 150, 50, \"#ef4444\");",
+    "grammarRule": "BuiltinStmt",
+    "docsAnchor": "spec-5.6"
+  },
+  {
+    "word": "draw_line",
+    "token": "KW_DRAW_LINE",
+    "category": "Graphics",
+    "meaning": "Draw a line with width 2 from (x1, y1) to (x2, y2) in the given color.",
+    "syntax": "draw_line(0, 0, 80, 80, \"#f00\");",
+    "example": "draw_line(50, 300, 400, 350, \"#22c55e\");",
+    "grammarRule": "BuiltinStmt",
+    "docsAnchor": "spec-5.6"
+  },
+  {
+    "word": "draw_pixel",
+    "token": "KW_DRAW_PIXEL",
+    "category": "Graphics",
+    "meaning": "Draw a single 1 by 1 pixel at x, y in the given color.",
+    "syntax": "draw_pixel(10, 10, \"#fff\");",
+    "example": "draw_pixel(10, 10, \"#ffffff\");",
+    "grammarRule": "BuiltinStmt",
+    "docsAnchor": "spec-5.6"
+  },
+  {
+    "word": "draw_text",
+    "token": "KW_DRAW_TEXT",
+    "category": "Graphics",
+    "meaning": "Draw text at a top-left position in 16px monospace.",
+    "syntax": "draw_text(\"Hi\", 10, 10, \"#fff\");",
+    "example": "draw_text(\"PixelCraft\", 100, 180, \"#ffffff\");",
+    "grammarRule": "BuiltinStmt",
+    "docsAnchor": "spec-5.6"
+  },
+  {
+    "word": "clear",
+    "token": "KW_CLEAR",
+    "category": "Graphics",
+    "meaning": "Clear the whole canvas; calls are not implicit.",
+    "syntax": "clear();",
+    "example": "on_render { clear(); }",
+    "grammarRule": "BuiltinStmt",
+    "docsAnchor": "spec-5.6"
+  },
+  {
+    "word": "rgb",
+    "token": "KW_RGB",
+    "category": "Colors",
+    "meaning": "Build an opaque color from three integer channels in 0..255.",
+    "syntax": "let c : color = rgb(255, 0, 0);",
+    "example": "draw_circle(100, 300, 20, rgb(255, 120, 0));",
+    "grammarRule": "ColorFn",
+    "docsAnchor": "spec-6.3"
+  },
+  {
+    "word": "rgba",
+    "token": "KW_RGBA",
+    "category": "Colors",
+    "meaning": "Build a color with alpha from three integer channels and alpha in 0.0..1.0.",
+    "syntax": "let c : color = rgba(255, 0, 0, 0.5);",
+    "example": "let shade : color = rgba(0, 0, 0, 0.4);",
+    "grammarRule": "ColorFn",
+    "docsAnchor": "spec-6.3"
+  },
+  {
+    "word": "canvas",
+    "token": "KW_CANVAS",
+    "category": "Program and utility",
+    "meaning": "Set the canvas size once with two integer literals in 1..4096; metadata, not a draw call.",
+    "syntax": "canvas(800, 600);",
+    "example": "canvas(800, 600);",
+    "grammarRule": "BuiltinStmt",
+    "docsAnchor": "spec-8.1"
+  },
+  {
+    "word": "on_render",
+    "token": "KW_ON_RENDER",
+    "category": "Program and utility",
+    "meaning": "Optional animation block run once per fixed 1/60 s tick.",
+    "syntax": "on_render { clear(); }",
+    "example": "on_render { clear(); draw_rect(x, 100, 50, 50, \"#3b82f6\"); x += 3; }",
+    "grammarRule": "RenderBlock",
+    "docsAnchor": "spec-5.6"
+  },
+  {
+    "word": "print",
+    "token": "KW_PRINT",
+    "category": "Program and utility",
+    "meaning": "Write a value to the page console; void values cannot be printed.",
+    "syntax": "print(\"Hello\");",
+    "example": "print(add(2, 3));",
+    "grammarRule": "BuiltinStmt",
+    "docsAnchor": "spec-5.7"
+  },
+  {
+    "word": "frame",
+    "token": "KW_FRAME",
+    "category": "Built-in variables",
+    "meaning": "Read-only integer tick counter, starting at 0 and incrementing after each completed render.",
+    "syntax": "print(frame);",
+    "example": "draw_circle(100 + frame % 600, 300, 20, rgb(255, 120, 0));",
+    "grammarRule": "BuiltinVar",
+    "docsAnchor": "spec-10.2"
+  },
+  {
+    "word": "time",
+    "token": "KW_TIME",
+    "category": "Built-in variables",
+    "meaning": "Read-only float elapsed simulation time, equal to frame / 60.",
+    "syntax": "print(time);",
+    "example": "if (time > 2.0) { throw \"done\"; }",
+    "grammarRule": "BuiltinVar",
+    "docsAnchor": "spec-10.2"
+  }
+]

@@ -48,8 +48,8 @@ must show the last actual test run, commit and date, or "not run".
 | 5 | Assignment `= += -=` (statements) | Spec §9.2; plan §2.7 | parser + semantic + TAC | compound typing; no chaining `x=y=3;`; const/read-only | D only |
 | 6 | `if` / `else` | Spec §9.5 | RD + CFG + branches | nested/else-if; bool condition; recovery | D only |
 | 7 | `while` / `for` | Spec §9.6–9.7 | RD + CFG + backpatch | `break`/`continue` nearest loop; for update/continue | D only |
-| 8 | Lexer scans characters → tokens | Spec §5, §13; plan §5 | `core/lexer/*` real DFA | golden tokens/spans/traces; token counts | D only |
-| 9 | Skips whitespace, tracks lines | Spec §5.1, §5.9 | scanner trivia events | CRLF, blank lines, comments-only, every line traced | D only |
+| 8 | Lexer scans characters → tokens | Spec §5, §13; plan §5 | `core/lexer/lexer.ts` real DFA | 17 lexer tests: golden tokens/spans, maximal munch, recovery | **D, I (partial), T pass** |
+| 9 | Skips whitespace, tracks lines | Spec §5.1, §5.9 | scanner trivia events | CRLF test, trivia retention, per-line projection | **D, I (partial), T pass** |
 | 10 | Hand-written recursive descent | Spec §13; plan §6 | `parsers/recursiveDescent.ts` | RD trace replay; no generated parser on production path | D only |
 | 11 | Formal CFG/EBNF | Spec §11.1–11.2; plan §2.7 | `grammar/ebnf.ts`, generated BNF | grammar registry ↔ parser agreement | D only |
 | 12 | Parser builds AST | Spec §12; plan §6 | CST + AST discriminated union | AST snapshots; `10-5-2`, `1+2*3` associativity | D only |
@@ -61,7 +61,7 @@ must show the last actual test run, commit and date, or "not run".
 | 18 | Constant folding | Spec §16; plan §10 | TAC folding | `10+5*2→20`, `7/2→3.5`, `!true`, `-0`, No-opt equal | D only |
 | 19 | Code generation to a target | Spec §17; plan §11 | PCASM emission → assembler → JS | every construct lowers; text required | D only; **P** for ISA |
 | 20 | Generated code actually executes | Spec §18; plan §11.7/§12 | worker + Canvas + HTML export | D1–D15 logs; offline HTML | D only |
-| 21 | Working lexer | Plan §5 | `lexer.ts`+DFA engine | G2 suite | D only |
+| 21 | Working lexer | Plan §5 | `core/lexer/lexer.ts` | 17 tests pass; master DFA graph/regex lab still pending | **D, I (partial), T pass** |
 | 22 | Working parser | Plan §6 | `recursiveDescent.ts` | G3 suite | D only |
 | 23 | Working symbol table | Plan §8 | `symbols.ts` | G5 suite | D only |
 | 24 | Working type checker | Plan §8 | `types.ts`/`analyzer.ts` | G5 suite | D only |
