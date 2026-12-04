@@ -235,6 +235,20 @@ counts alone.
 
 ---
 
+## ADR-014 — Target analysis and spill policy — **A**
+
+**Decision.** Temps alone are register-allocated; parameters, locals and
+globals stay canonical slots. Liveness is may-liveness over every CFG edge,
+including exception edges. Interference is conservative (def vs live-out plus
+read-together operands). Allocation is deterministic greedy colouring by degree
+then temp ID into `R0–R3`; `R4–R6` are scratch and `R7` is reserved. A forced
+spill receives its own zero-based frame slot. Frame layouts show slot indices;
+no native byte addresses are claimed. G8 does not emit assembly: spill
+`LDS`/`STS` and instruction selection are G9 work. A one-to-four register lab
+recomputes the same semantics and never changes the VM calling convention.
+
+---
+
 ## Open questions (not ours to close)
 
 | ID | Question | Blocking | Owner |

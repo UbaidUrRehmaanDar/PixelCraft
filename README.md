@@ -124,15 +124,22 @@ provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
   CFG verification after each pass, change records and differential TAC-oracle
   equivalence. CLI supports `--tac`, `--no-opt` and a real optimized TAC `-o`
   artifact.
+- **G8 Target analysis:** fixed-point may-liveness over normal and exception
+  CFG edges with iteration replay and per-instruction live sets; conservative
+  interference graphs; deterministic greedy colouring into `R0–R3`; forced
+  spills assigned real frame slots; slot-index activation layouts with logical
+  VM headers. CLI `--target` and `--registers 1–4` expose the same analysis.
+  Spill `LDS`/`STS` lowering is explicitly deferred to G9.
 
 ## What is deliberately absent right now
 
-No target code, assembler, JS generator, runtime worker or Canvas execution.
+No PCASM assembly, assembler, JS generator, runtime worker or Canvas execution.
 Loop jamming and target machine idioms are reported as rejected/deferred until
-their independence proofs and the PCASM ISA exist. The CLI refuses
-assembly/JS output rather than fabricating it.
+their independence proofs and the PCASM ISA exist. Spills have real frame slots
+but their LDS/STS instructions are emitted in G9. The CLI refuses assembly/JS
+output rather than fabricating it.
 
 ## Next gate
 
-**G8:** fixed-point liveness, interference graph, graph-colouring register
-allocation, spill selection and activation-frame layout.
+**G9:** versioned PCASM text, instruction selection from allocated TAC,
+assembler with label resolution, verifier and reference VM.

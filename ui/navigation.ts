@@ -50,6 +50,7 @@ export type ViewId =
   | 'machine-idioms'
   | 'opt-stats'
   | 'liveness'
+  | 'interference'
   | 'regalloc'
   | 'frame-layout'
   | 'assembly'
@@ -171,6 +172,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: 'Target',
     items: [
       { id: 'liveness', label: 'Liveness' },
+      { id: 'interference', label: 'Interference graph' },
       { id: 'regalloc', label: 'Register allocation' },
       { id: 'frame-layout', label: 'Frame layout' },
       { id: 'assembly', label: 'PCASM assembly' },
@@ -347,14 +349,25 @@ const PHASE_PLANS: Partial<Record<ViewId, PhasePlan>> = {
     ],
     notBefore: 'Phase 8 (G8)',
   },
+  interference: {
+    phase: 8,
+    gate: 'G8',
+    title: 'Interference graph',
+    how: [
+      'Add an edge when two temps are simultaneously live.',
+      'Add read-together edges for operands consumed by one instruction.',
+      'Mark forced spill nodes when more than four values interfere.',
+    ],
+    notBefore: 'Phase 8 (G8)',
+  },
   regalloc: {
     phase: 8,
     gate: 'G8',
     title: 'Register allocation',
     how: [
-      'Build an interference graph of simultaneously live temps.',
-      'Color greedily by degree then temp ID into R0–R3.',
-      'Spill to a real frame slot and emit LDS/STS.',
+      'Color the interference graph greedily by degree then temp ID into R0–R3.',
+      'Use R4–R6 only as scratch and R7 as reserved.',
+      'Assign every forced spill its own frame slot; LDS/STS are emitted in G9.',
     ],
     notBefore: 'Phase 8 (G8)',
   },

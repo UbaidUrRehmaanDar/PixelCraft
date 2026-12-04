@@ -1,6 +1,6 @@
-# Evidence — G2 through G7 (lexer, parser, Grammar Lab, semantics, ICG, optimization)
+# Evidence — G2 through G8 (lexer, parser, Grammar Lab, semantics, ICG, optimization, target)
 
-Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5–G7 pages at 1440×1300).
+Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5–G8 pages at 1440×1300).
 These are actual screenshots, not mockups.
 
 | File | What it shows |
@@ -27,12 +27,17 @@ These are actual screenshots, not mockups.
 | `g7-dag.png` | Per-block value DAG with shared nodes and current labels |
 | `g7-loop-lab.png` | Natural-loop eligibility, executed unrolling and lab equivalence |
 | `g7-before-after.png` | Pass order, counts, change records and TAC-oracle equivalence |
+| `g8-liveness.png` | Loop CFG liveness with USE/DEF/IN/OUT and fixed-point status |
+| `g8-interference.png` | Interference graph with degree and spill markers |
+| `g8-regalloc.png` | Greedy colouring order, blocked registers and forced spill |
+| `g8-register-budget.png` | Recompute with a one-register budget and more spills |
+| `g8-frame-layout.png` | Slot-index activation frame and logical header |
 
 **Automated evidence**
 
-- `npm test` — 247 tests pass across 24 files, including lexer/DFA conformance,
-  parser/CST/AST, Grammar Lab, semantic checks, 22 ICG tests, 6 ICG-view tests,
-  19 optimization tests and 6 optimization-view tests.
+- `npm test` — 262 tests pass across 26 files, including lexer/DFA conformance,
+  parser/CST/AST, Grammar Lab, semantics, ICG, optimization, 10 target-analysis
+  tests and 5 target-view tests.
 - Conformance test: every scanner transition in the corpus must exist in
   `core/lexer/dfa.ts`; every declared state must be reached.
 - Differential test: DFA acceptance equals independent NFA simulation for all
@@ -53,8 +58,8 @@ These are actual screenshots, not mockups.
   operator parser rejects unsupported grammars and broken input.
 - G5 evidence: every AST node has a type annotation; every Identifier has a
   resolved `sym:` ID; all SEM001–016, TYP001–010 and CTL001–014 diagnostics are
-  fixture-tested. Activation frames are explicitly conceptual: no offsets or
-  spills are claimed before G8/G9.
+  fixture-tested. G5 activation frames are explicitly conceptual; G8 now provides
+  real slot indices and spill slots.
 - G6 evidence: no unresolved patch remains; short-circuit calls are skipped;
   recursive throw/catch and return/continue handler unwinding are executed;
   switch matches once with no fall-through; CFG verifies handler depth and
@@ -64,3 +69,7 @@ These are actual screenshots, not mockups.
   CSE facts are invalidated by stores; DCE keeps effects and throws; loop
   transformations are checked with the TAC oracle; jamming and machine idioms
   are rejected or deferred rather than faked.
+- G8 evidence: liveness reaches a verified fixed point including loops and
+  exception edges; forced-spill fixtures assign distinct frame slots; no
+  interfering temps share a register; frame slots are zero-based indices and
+  no native byte layout is claimed. Assembly and actual LDS/STS remain G9.

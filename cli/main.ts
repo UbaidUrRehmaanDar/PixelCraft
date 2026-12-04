@@ -18,6 +18,7 @@ import { generateTac } from '../core/icg/generate.ts';
 import { buildCfg } from '../core/icg/cfg.ts';
 import { formatTac } from '../core/icg/tac.ts';
 import { optimize } from '../core/optimize/index.ts';
+import { analyzeTarget } from '../core/target/analyze.ts';
 
 const VERSION = '0.1.0';
 
@@ -29,6 +30,8 @@ interface Options {
   ast: boolean;
   symbols: boolean;
   tac: boolean;
+  target: boolean;
+  registers: number;
   asm: boolean;
   js: boolean;
   trace: boolean;
@@ -49,6 +52,8 @@ Options:
   --ast           print the AST as JSON
   --symbols       print the scoped symbol table
   --tac           print typed three-address code and CFG summary
+  --target        print liveness/allocation/frame summary
+  --registers N   allocatable target registers (1-4, default 4)
   --asm           print PCASM assembly text (not implemented before G9)
   --js            print generated JavaScript (not implemented before G10)
   --no-opt        disable optional optimizations; semantic validation still runs
@@ -58,9 +63,9 @@ Options:
   -h, --help      show this help
   -v, --version   show the version
 
-Current gate: G7. Lexer, parser, semantic/type analysis, typed TAC/CFG and safe
-optimization run for real. Assembly and JavaScript artifacts are refused rather
-than fabricated.`;
+Current gate: G8. Lexer, parser, semantic/type analysis, typed TAC/CFG, safe
+optimization and target analysis run for real. Assembly and JavaScript
+artifacts are refused rather than fabricated.`;
 
 function parseArgs(argv: string[]): Options {
   const options: Options = {
@@ -71,6 +76,8 @@ function parseArgs(argv: string[]): Options {
     ast: false,
     symbols: false,
     tac: false,
+    target: false,
+    registers: 4,
     asm: false,
     js: false,
     trace: false,
@@ -109,6 +116,18 @@ function parseArgs(argv: string[]): Options {
       case '--tac':
         options.tac = true;
         break;
+      case '--target':
+        options.target = true;
+        break;
+      case '--registers': {
+        const value = Number(argv[i + 1]);
+        if (!Number.isInteger(value) || value < 1 || value > 4) {
+          throw new Error('--registers expects an integer from 1 to 4.');
+        }
+        options.registers = value;
+        i += 1;
+        break;
+      }
       case '--asm':
         options.asm = true;
         break;
@@ -279,6 +298,36 @@ function main(argv: string[]): number {
             : undefined,
         })
       : null;
+  const targetAnalysis =
+    optimization && optimization.status === 'ok'
+      ? analyzeTarget(optimization.optimized, {
+          allocatableRegisters: options.registers as 1 | 2 | 3 | 4,
+        })
+      : null;
+  if (options.target && targetAnalysis) {
+    for (const fn of targetAnalysis.liveness) {
+      console.log(
+        `TARGET ${fn.functionName}: liveness ${fn.iterationCount} iteration(s), fixed=${fn.fixedPoint}, verified=${fn.verified}`,
+      );
+      for (const block of fn.blocks) {
+        console.log(`  ${block.blockId} use={${block.use.join(',')}} def={${block.def.join(',')}} in={${block.liveIn.join(',')}} out={${block.liveOut.join(',')}}`);
+      }
+    }
+    for (const allocation of targetAnalysis.allocations) {
+      console.log(
+        `ALLOC ${allocation.functionName}: registers=${Object.entries(allocation.assignments).filter(([, location]) => location.kind === 'register').length}, spills=${allocation.spilledTempIds.length}, conflicts=${allocation.conflicts.length}`,
+      );
+      for (const [tempId, location] of Object.entries(allocation.assignments).sort(([a], [b]) => a.localeCompare(b))) {
+        console.log(`  ${tempId} -> ${location.kind === 'register' ? location.register : `S${location.slotIndex}`}`);
+      }
+    }
+    for (const frame of targetAnalysis.frames) {
+      console.log(
+        `FRAME ${frame.functionName}: params=${frame.params} locals=${frame.locals} spills=${frame.spills} totalSlots=${frame.totalSlots} verified=${frame.verified}`,
+      );
+    }
+    console.log(`TARGET STATS: ${JSON.stringify(targetAnalysis.stats)}`);
+  }
   if (options.tac) {
     console.log('=== Unoptimized TAC ===');
     console.log(formatTac(generation.program));
@@ -337,6 +386,17 @@ function main(argv: string[]): number {
             steps: generation.steps,
           },
           cfg,
+          target: targetAnalysis
+            ? {
+                status: targetAnalysis.status,
+                liveness: targetAnalysis.liveness,
+                interference: targetAnalysis.interference,
+                allocations: targetAnalysis.allocations,
+                frames: targetAnalysis.frames,
+                stats: targetAnalysis.stats,
+                diagnostics: targetAnalysis.diagnostics,
+              }
+            : null,
           optimization: optimization
             ? {
                 status: optimization.status,
@@ -374,12 +434,24 @@ function main(argv: string[]): number {
     );
     return 1;
   }
+  if (!targetAnalysis) {
+    console.error('error: target analysis did not run; no artifact was written.');
+    return 1;
+  }
+  if (targetAnalysis.diagnostics.length > 0) printDiagnostics(targetAnalysis.diagnostics);
+  if (targetAnalysis.status === 'error') {
+    console.error(
+      `target analysis failed: ${targetAnalysis.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length} error(s); no artifact was written.`,
+    );
+    return 1;
+  }
   if (options.output) {
     const artifact = [
       '; PixelCraft optimized TAC artifact (G7)',
       `; source: ${basename(path)}`,
       `; passes: ${optimization.noOptimization ? 'disabled (--no-opt)' : optimization.passes.map((pass) => `${pass.id}=${pass.status}`).join(', ')}`,
       `; equivalence: ${optimization.equivalence.status} (${optimization.equivalence.reason})`,
+      `; target: ${targetAnalysis.stats.allocatedToRegisters} in registers, ${targetAnalysis.stats.spilled} spilled, ${targetAnalysis.stats.totalSlots} frame slot(s)`,
       '',
       '=== Unoptimized TAC ===',
       formatTac(generation.program),
@@ -405,7 +477,8 @@ function main(argv: string[]): number {
       `${cfg.functions.reduce((sum, fn) => sum + fn.blocks.length, 0)} block(s), ` +
       `${generation.backpatch.filter((event) => event.kind === 'patch').length} patch(es), ` +
       `optimization ${optimization.stats.inputInstructions} -> ${optimization.stats.outputInstructions} instruction(s), ` +
-      `${optimization.stats.changes} change(s), equivalence=${optimization.equivalence.status}.`,
+      `${optimization.stats.changes} change(s), equivalence=${optimization.equivalence.status}, ` +
+      `target registers=${targetAnalysis.stats.allocatedToRegisters} spills=${targetAnalysis.stats.spilled} slots=${targetAnalysis.stats.totalSlots}.`,
   );
   return 0;
 }

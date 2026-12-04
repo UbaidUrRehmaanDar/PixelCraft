@@ -21,6 +21,7 @@ import { GrammarLabView } from './views/GrammarLabView.tsx';
 import { SemanticView, type SemanticMode } from './views/SemanticView.tsx';
 import { IcgView, type IcgArtifacts, type IcgMode } from './views/IcgView.tsx';
 import { OptimizeView, type OptimizeMode } from './views/OptimizeView.tsx';
+import { TargetView, type TargetMode } from './views/TargetView.tsx';
 import { HomeView, type HomeSection } from './views/HomeView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
 import { CanvasDock, StatusBar, SymbolDock, TokenDock } from './views/Docks.tsx';
@@ -30,6 +31,8 @@ import { buildCfg } from '../core/icg/cfg.ts';
 import type { SemanticResult } from '../core/semantic/model.ts';
 import { optimize, resolveEnabled } from '../core/optimize/index.ts';
 import type { OptimizeResult, PassId, SafePassId } from '../core/optimize/index.ts';
+import { analyzeTarget } from '../core/target/analyze.ts';
+import type { TargetAnalysisResult } from '../core/target/model.ts';
 
 const SPLASH_KEY = 'pixelcraft.splash.skip';
 
@@ -74,6 +77,9 @@ export function App() {
   const [optimizeResult, setOptimizeResult] = useState<OptimizeResult | null>(null);
   const [optimizeStatus, setOptimizeStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [optimizeEnabled, setOptimizeEnabled] = useState<Record<PassId, boolean>>(() => resolveEnabled(undefined));
+  const [targetResult, setTargetResult] = useState<TargetAnalysisResult | null>(null);
+  const [targetStatus, setTargetStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
+  const [allocatableCount, setAllocatableCount] = useState(4);
   const [splashOpen, setSplashOpen] = useState(() => !safeGetSkip());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -101,6 +107,8 @@ export function App() {
     setIcgStatus('not-run');
     setOptimizeResult(null);
     setOptimizeStatus('not-run');
+    setTargetResult(null);
+    setTargetStatus('not-run');
   }, []);
 
   const runOptimize = useCallback(
@@ -113,18 +121,47 @@ export function App() {
     [],
   );
 
+  const runTargetAnalysis = useCallback(
+    (optimized: OptimizeResult, count: number): TargetAnalysisResult | null => {
+      if (optimized.status === 'error') {
+        setTargetResult(null);
+        setTargetStatus('not-run');
+        return null;
+      }
+      const result = analyzeTarget(optimized.optimized, {
+        allocatableRegisters: Math.min(4, Math.max(1, count)) as 1 | 2 | 3 | 4,
+      });
+      setTargetResult(result);
+      setTargetStatus(result.status === 'ok' ? 'ok' : 'error');
+      return result;
+    },
+    [],
+  );
+
   const changeOptimizeOptions = (next: Record<PassId, boolean>) => {
     setOptimizeEnabled(next);
     if (icgResult && icgStatus === 'ok') {
       const result = runOptimize(icgResult, next);
+      const target = runTargetAnalysis(result, allocatableCount);
       setMessage(
         result.noOptimization
           ? 'Optimization options changed: all safe passes are off. The IR is unchanged and still verified.'
-          : `Optimization options changed: ${result.stats.inputInstructions} → ${result.stats.outputInstructions} instructions, ${result.stats.changes} change(s), equivalence ${result.equivalence.status}.`,
+          : `Optimization options changed: ${result.stats.inputInstructions} → ${result.stats.outputInstructions} instructions, ${result.stats.changes} change(s), equivalence ${result.equivalence.status}${target ? `, target ${target.status}` : ''}.`,
       );
     } else {
       setMessage('Optimization options changed. Compile to produce new results.');
     }
+  };
+
+  const handleAllocatableChange = (count: number) => {
+    setAllocatableCount(count);
+    if (!optimizeResult) return;
+    const target = runTargetAnalysis(optimizeResult, count);
+    setMessage(
+      target
+        ? `Register budget changed to ${count}: ${target.stats.allocatedToRegisters} temp(s) in registers, ${target.stats.spilled} spilled, ${target.stats.totalSlots} frame slot(s).`
+        : 'Register budget changed; target analysis did not run.',
+    );
   };
 
   const handleToggleOptimize = (pass: SafePassId) => {
@@ -194,6 +231,8 @@ export function App() {
       setIcgStatus('not-run');
       setOptimizeResult(null);
       setOptimizeStatus('not-run');
+      setTargetResult(null);
+      setTargetStatus('not-run');
       setMessage(
         `Lexical analysis OK. Syntax analysis found ${parsed.diagnostics.length} error(s); semantic analysis is skipped.`,
       );
@@ -208,6 +247,8 @@ export function App() {
           setIcgStatus('not-run');
           setOptimizeResult(null);
           setOptimizeStatus('not-run');
+          setTargetResult(null);
+          setTargetStatus('not-run');
           setMessage(
             `Lexical analysis OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes. Semantic analysis found ${semantic.stats.errorCount} error(s), ${semantic.stats.warningCount} warning(s); later phases are skipped.`,
           );
@@ -222,16 +263,19 @@ export function App() {
           if (generation.status !== 'ok' || cfg.status !== 'ok') {
             setOptimizeResult(null);
             setOptimizeStatus('not-run');
+            setTargetResult(null);
+            setTargetStatus('not-run');
             setMessage(
               `Semantic OK, but ICG/CFG found ${generation.diagnostics.length + cfg.errors.length} error(s); later phases are skipped.`,
             );
           } else {
             const optimized = runOptimize(artifacts, optimizeEnabled);
+            const target = runTargetAnalysis(optimized, allocatableCount);
             const base = `Lexical OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes. Semantic OK: ${semantic.stats.symbolCount} symbols, ${semantic.stats.scopeCount} scopes. TAC OK: ${generation.instructions.length} instructions, ${cfg.functions.reduce((sum, fn) => sum + fn.blocks.length, 0)} blocks, ${generation.backpatch.filter((event) => event.kind === 'patch').length} patches.`;
             setMessage(
               optimized.status === 'error'
                 ? `${base} Optimization stopped: ${optimized.diagnostics.map((diagnostic) => `${diagnostic.code} ${diagnostic.message}`).join(' ')}`
-                : `${base} Optimize ${optimized.noOptimization ? 'off' : 'OK'}: ${optimized.stats.inputInstructions} → ${optimized.stats.outputInstructions} instructions, ${optimized.stats.changes} change(s), equivalence ${optimized.equivalence.status}.`,
+                : `${base} Optimize ${optimized.noOptimization ? 'off' : 'OK'}: ${optimized.stats.inputInstructions} → ${optimized.stats.outputInstructions} instructions, ${optimized.stats.changes} change(s), equivalence ${optimized.equivalence.status}. Target ${target ? `${target.status}: ${target.stats.allocatedToRegisters} temp(s) in registers, ${target.stats.spilled} spilled, ${target.stats.totalSlots} slot(s).` : 'not run.'}`,
             );
           }
         }
@@ -278,6 +322,17 @@ export function App() {
                   : view === 'tac-interpreter'
                     ? 'tac-interpreter'
                     : null;
+
+  const targetMode: TargetMode | null =
+    view === 'liveness'
+      ? 'liveness'
+      : view === 'interference'
+        ? 'interference'
+        : view === 'regalloc'
+          ? 'regalloc'
+          : view === 'frame-layout'
+            ? 'frame-layout'
+            : null;
 
   const optimizeMode: OptimizeMode | null =
     view === 'constant-folding'
@@ -400,6 +455,13 @@ export function App() {
                 artifacts={icgResult}
                 onBack={() => navigate('home')}
               />
+            ) : targetMode ? (
+              <TargetView
+                mode={targetMode}
+                result={targetResult}
+                allocatableCount={allocatableCount}
+                onAllocatableChange={handleAllocatableChange}
+              />
             ) : optimizeMode ? (
               optimizeResult ? (
                 <OptimizeView
@@ -449,9 +511,9 @@ export function App() {
               <h2>Build</h2>
             </header>
             <p className="dock-empty">
-              Phase 7: real constant folding, local CSE, liveness-based dead-code removal,
-              peephole and executable loop labs with CFG and TAC-oracle equivalence checks.
-              Next gate: liveness, register allocation and frame layout (G8).
+              Phase 8: fixed-point liveness, conservative interference graphs, deterministic
+              greedy colouring into R0–R3, forced-spill frame slots and activation layouts.
+              Next gate: PCASM textual assembly, assembler and reference VM (G9).
             </p>
             <button
               type="button"
@@ -473,6 +535,7 @@ export function App() {
         semanticStatus={semanticStatus}
         icgStatus={icgStatus}
         optimizeStatus={optimizeStatus}
+        targetStatus={targetStatus}
         errorCount={
           (lexResult?.diagnostics.length ?? 0) +
           (parseResult?.diagnostics.length ?? 0) +
@@ -480,6 +543,9 @@ export function App() {
           (icgResult ? icgResult.generation.diagnostics.length + icgResult.cfg.errors.length : 0) +
           (optimizeResult
             ? optimizeResult.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length
+            : 0) +
+          (targetResult
+            ? targetResult.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length
             : 0)
         }
         symbolCount={semanticResult?.stats.symbolCount ?? 0}
