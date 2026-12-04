@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { createRunId } from '../core/common/ids.ts';
 import { CodeEditor } from './editor/CodeEditor.tsx';
@@ -24,6 +24,9 @@ import { OptimizeView, type OptimizeMode } from './views/OptimizeView.tsx';
 import { TargetView, type TargetMode } from './views/TargetView.tsx';
 import { AssemblyView, type AssemblyMode } from './views/AssemblyView.tsx';
 import { JsView, type JsMode } from './views/JsView.tsx';
+import { ExecutionView, type ExecutionMode } from './views/ExecutionView.tsx';
+import { useExecution } from './runtime/useExecution.ts';
+import { buildStandaloneHtml } from '../core/runtime/standalone.ts';
 import { HomeView, type HomeSection } from './views/HomeView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
 import { CanvasDock, StatusBar, SymbolDock, TokenDock } from './views/Docks.tsx';
@@ -94,8 +97,12 @@ export function App() {
   const [assemblyArtifacts, setAssemblyArtifacts] = useState<AssemblyArtifacts | null>(null);
   const [assemblyStatus, setAssemblyStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [jsStatus, setJsStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
+  const [compiledSource, setCompiledSource] = useState(DEMO_SOURCE);
   const [splashOpen, setSplashOpen] = useState(() => !safeGetSkip());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const pendingRunRef = useRef(false);
+  const execution = useExecution();
+  const startExecution = execution.start;
 
   const dirty = source !== savedSource;
   const homeSection = HOME_SECTIONS[view];
@@ -245,6 +252,7 @@ export function App() {
   };
 
   const handleCompile = () => {
+    setCompiledSource(source);
     const nextRunId = createRunId();
     setRunId(nextRunId);
     const result = lex(source);
@@ -389,6 +397,13 @@ export function App() {
   const jsMode: JsMode | null =
     view === 'asm-js-map' ? 'asm-js-map' : view === 'generated-js' ? 'generated-js' : null;
 
+  const executionMode: ExecutionMode | null =
+    view === 'vm-trace' ? 'vm-trace' : view === 'canvas' ? 'canvas' : view === 'execution-errors' ? 'execution-errors' : null;
+
+  const executionStale =
+    execution.state.runId !== null &&
+    (execution.state.runId !== runId || source !== compiledSource);
+
   const optimizeMode: OptimizeMode | null =
     view === 'constant-folding'
       ? 'constant-folding'
@@ -438,6 +453,66 @@ export function App() {
     loadSource(EXAMPLES[0].source, 'animation.pxl');
   };
 
+  const handleRun = () => {
+    pendingRunRef.current = true;
+    handleCompile();
+  };
+
+  const handleExportHtml = () => {
+    const js = assemblyArtifacts?.js;
+    if (!js || js.status !== 'ok') {
+      setMessage('Export HTML is blocked: no verified assembly-derived JavaScript artifact.');
+      return;
+    }
+    try {
+      const html = buildStandaloneHtml(js, { title: fileName, fileName });
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = fileName.replace(/\.pxl$/i, '') + '-standalone.html';
+      anchor.click();
+      URL.revokeObjectURL(url);
+      setMessage(`Exported ${anchor.download}: self-contained offline HTML with generated JS and fixed runtime.`);
+    } catch (error) {
+      setMessage(`Export failed: ${(error as Error).message}`);
+    }
+  };
+
+  useEffect(() => {
+    if (!pendingRunRef.current) return;
+    const blocked =
+      lexStatus === 'error' ||
+      syntaxStatus === 'error' ||
+      semanticStatus === 'error' ||
+      icgStatus === 'error' ||
+      optimizeStatus === 'error' ||
+      targetStatus === 'error' ||
+      assemblyStatus === 'error' ||
+      jsStatus === 'error';
+    if (blocked) {
+      pendingRunRef.current = false;
+      setMessage('Run is blocked: a production phase failed. Fix the diagnostics; no worker was started.');
+      return;
+    }
+    if (assemblyStatus === 'ok' && jsStatus === 'ok' && assemblyArtifacts?.js?.status === 'ok') {
+      pendingRunRef.current = false;
+      startExecution(assemblyArtifacts.js, runId);
+    }
+  }, [
+    assemblyArtifacts,
+    assemblyStatus,
+    icgStatus,
+    jsStatus,
+    lexStatus,
+    optimizeStatus,
+    runId,
+    semanticStatus,
+    startExecution,
+    syntaxStatus,
+    targetStatus,
+  ]);
+
   const handleDontShowAgain = () => {
     safeSetSkip();
   };
@@ -458,6 +533,10 @@ export function App() {
         onSave={handleSave}
         onLoadDemo={handleLoadDemo}
         onCompile={handleCompile}
+        onRun={handleRun}
+        onExportHtml={handleExportHtml}
+        canRun
+        canExportHtml={jsStatus === 'ok' && assemblyArtifacts?.js?.status === 'ok'}
         fileInputRef={fileInputRef}
         onFileChosen={handleFileChosen}
         message={message}
@@ -520,6 +599,14 @@ export function App() {
               ) : (
                 <PhaseView view={view} onBack={() => navigate('home')} />
               )
+            ) : executionMode ? (
+              <ExecutionView
+                mode={executionMode}
+                state={execution.state}
+                js={assemblyArtifacts?.js ?? null}
+                stale={executionStale}
+                onBack={() => navigate('home')}
+              />
             ) : assemblyMode ? (
               assemblyArtifacts ? (
                 <AssemblyView
@@ -581,15 +668,28 @@ export function App() {
         <aside className="right-dock" aria-label="Live results">
           <TokenDock result={lexResult} onTokenClick={handleTokenClick} />
           <SymbolDock result={semanticResult} onOpen={() => navigate('symbol-table')} />
-          <CanvasDock stale={false} />
+          <CanvasDock
+            stale={executionStale}
+            js={assemblyArtifacts?.js ?? null}
+            execution={execution.state}
+            speed={execution.speed}
+            onRun={handleRun}
+            onPause={execution.pause}
+            onResume={execution.resume}
+            onStep={execution.step}
+            onStop={execution.stop}
+            onRestart={execution.restart}
+            onSpeed={execution.setSpeed}
+          />
           <section className="dock" aria-label="Build status">
             <header className="dock-head">
               <h2>Build</h2>
             </header>
             <p className="dock-empty">
-              Phase 10: verified decoded PCASM generated into explicit JavaScript dispatcher cases,
-              with synchronized assembly-to-JS line mapping and deterministic provenance hashes.
-              Next gate: Canvas runtime, worker execution, pause/stop and offline HTML export (G11).
+              Phase 11: Run executes the verified assembly-derived JavaScript in an isolated Blob
+              worker. Fixed 1/60 s ticks, pause/step/stop, bounded console and draw logs, stale-frame
+              labelling and offline self-contained HTML export. Next gate: the error catalogue and
+              cross-phase evaluation dashboard (G12).
             </p>
             <button
               type="button"
@@ -614,6 +714,13 @@ export function App() {
         targetStatus={targetStatus}
         assemblyStatus={assemblyStatus}
         jsStatus={jsStatus}
+        executionStatus={
+          execution.state.status === 'error'
+            ? 'error'
+            : execution.state.status === 'idle'
+              ? 'not-run'
+              : 'ok'
+        }
         errorCount={
           (lexResult?.diagnostics.length ?? 0) +
           (parseResult?.diagnostics.length ?? 0) +
@@ -629,7 +736,8 @@ export function App() {
             ? assemblyArtifacts.emit.diagnostics.length +
               assemblyArtifacts.assembled.diagnostics.length +
               (assemblyArtifacts.js?.diagnostics.length ?? 0)
-            : 0)
+            : 0) +
+          (execution.state.error ? 1 : 0)
         }
         symbolCount={semanticResult?.stats.symbolCount ?? 0}
         onOpenErrors={() =>

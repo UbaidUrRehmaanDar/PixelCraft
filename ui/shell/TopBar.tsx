@@ -7,6 +7,10 @@ export interface TopBarProps {
   onSave: () => void;
   onLoadDemo: () => void;
   onCompile: () => void;
+  onRun: () => void;
+  onExportHtml: () => void;
+  canRun: boolean;
+  canExportHtml: boolean;
   fileInputRef: RefObject<HTMLInputElement | null>;
   onFileChosen: (event: ChangeEvent<HTMLInputElement>) => void;
   message: string;
@@ -19,6 +23,10 @@ export function TopBar({
   onSave,
   onLoadDemo,
   onCompile,
+  onRun,
+  onExportHtml,
+  canRun,
+  canExportHtml,
   fileInputRef,
   onFileChosen,
   message,
@@ -64,10 +72,22 @@ export function TopBar({
         <button
           type="button"
           className="button"
-          disabled
-          title="Run becomes available after the assembly → JS pipeline is verified"
+          onClick={onRun}
+          disabled={!canRun}
+          data-testid="topbar-run"
+          title="Compile, then execute verified assembly-derived JavaScript in an isolated worker"
         >
           Run
+        </button>
+        <button
+          type="button"
+          className="button"
+          onClick={onExportHtml}
+          disabled={!canExportHtml}
+          data-testid="topbar-export-html"
+          title="Download a self-contained offline HTML program"
+        >
+          Export HTML
         </button>
       </div>
       {message ? (

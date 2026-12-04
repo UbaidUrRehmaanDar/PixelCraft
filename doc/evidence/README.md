@@ -1,6 +1,6 @@
-# Evidence — G2 through G10 (… target, assembly, assembly-to-JS)
+# Evidence — G2 through G11 (… assembly, assembly-to-JS, runtime)
 
-Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5–G10 pages at 1440×1300).
+Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5–G11 pages at 1440×1300).
 These are actual screenshots, not mockups.
 
 | File | What it shows |
@@ -39,12 +39,20 @@ These are actual screenshots, not mockups.
 | `g9-invalid-opcode.png` | Invalid opcode rejected with no program and no execution |
 | `g10-asm-js-map.png` | Synchronized assembly instruction → generated JS line mapping |
 | `g10-generated-js.png` | Real generated JavaScript dispatcher module |
+| `g11-canvas.png` | Generated-JS worker running D5: real canvas pixels plus frame/time/draw count |
+| `g11-vm-trace.png` | Instrumented dispatcher samples with registers, slots and asm/source mapping |
+| `g11-runtime-error.png` | Uncaught `RUN001` throw with PC, message, thrown value and event row |
+| `g11-offline-standalone.png` | Exported standalone HTML running from `file://` with no network |
 
 **Automated evidence**
 
-- `npm test` — 287 tests pass across 30 files, including lexer/DFA conformance,
+- `npm test` — 297 tests pass across 32 files, including lexer/DFA conformance,
   parser/CST/AST, Grammar Lab, semantics, ICG, optimization, target analysis,
-  assembly/assembler/VM tests, 7 assembly-to-JS tests and 2 JS-view tests.
+  assembly/assembler/VM tests, 7 assembly-to-JS tests, 2 JS-view tests, 7 runtime
+  tests and 3 execution-view tests.
+- `npx playwright test` — 12 end-to-end tests pass, including canvas pixels,
+  pause/frame stability, single-tick step, Stop, `RUN001`, bounded infinite loop,
+  standalone download and offline `file://` execution.
 - Conformance test: every scanner transition in the corpus must exist in
   `core/lexer/dfa.ts`; every declared state must be reached.
 - Differential test: DFA acceptance equals independent NFA simulation for all
@@ -90,3 +98,13 @@ These are actual screenshots, not mockups.
   plus real JS line ranges. Mutating assembly then translating changes output;
   invalid assembly never produces JS. The module is downloadable as a real
   `.js` file.
+- G11 evidence: Run executes the generated dispatcher in a Blob worker; the D5
+  canvas has real painted pixels, pause freezes the frame counter, Step advances
+  exactly one tick, and Stop preserves the last frame. Infinite loops hit the
+  instruction budget without freezing the studio. `RUN001` carries the thrown
+  value and PC. Export HTML was downloaded and run from `file://` with no
+  network, producing real canvas pixels.
+- G11 honest limits: the trace is sampled (up to 400 events per tick, 1 500
+  retained) and labels truncation; it is not a full single-step debugger and is
+  not the reference VM. Worker availability depends on Blob-worker support;
+  failure is reported as `RUN006`, never replaced by a silent AST backend.

@@ -2,9 +2,9 @@
 /**
  * PixelCraft CLI — same core APIs as the browser Studio.
  *
- * Current gate: G7. Lexical, syntax, semantic, TAC/CFG and safe optimization
- * are real. Target, assembly and JavaScript stages are still absent, so
- * requesting those artifacts exits nonzero instead of writing fabricated output.
+ * Current gate: G11. The full pipeline through verified assembly-derived
+ * JavaScript, deterministic Node execution (--run-ticks) and offline HTML
+ * export is real. Browser execution uses the isolated worker runtime.
  */
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
@@ -23,6 +23,8 @@ import { emitAssembly } from '../core/target/asm.ts';
 import { assemble } from '../core/target/assembler.ts';
 import { runAssembly } from '../core/target/vm.ts';
 import { emitJavaScript } from '../core/target/jsgen.ts';
+import { buildStandaloneHtml } from '../core/runtime/standalone.ts';
+import { runGeneratedJavascript } from '../core/runtime/nodeRunner.ts';
 
 const VERSION = '0.1.0';
 
@@ -39,6 +41,8 @@ interface Options {
   registers: number;
   asm: boolean;
   js: boolean;
+  html: boolean;
+  runTicks: number | null;
   trace: boolean;
   json: boolean;
   help: boolean;
@@ -61,16 +65,18 @@ Options:
   --registers N   allocatable target registers (1-4, default 4)
   --asm           print emitted PCASM assembly and assembler status
   --js            print generated JavaScript from verified assembly
+  --html          write a self-contained offline HTML program (requires -o FILE)
+  --run-ticks N   execute generated JavaScript deterministically for N render ticks
   --no-opt        disable optional optimizations; semantic validation still runs
   --trace         include algorithm step traces
   --json          structured JSON output
-  -o, --out FILE  write optimized TAC, PCASM with --asm, or JavaScript with --js
+  -o, --out FILE  write TAC, PCASM with --asm, JavaScript with --js, or HTML with --html
   -h, --help      show this help
   -v, --version   show the version
 
-Current gate: G10. Lexer, parser, semantic/type analysis, TAC/CFG, optimization,
-target analysis, PCASM assembly/verifier, reference VM and assembly-derived
-JavaScript generation run for real.`;
+Current gate: G11. Lexer, parser, semantics, TAC/CFG, optimization, target
+analysis, PCASM assembly/verifier, reference VM, assembly-derived JavaScript,
+deterministic execution and offline standalone HTML export run for real.`;
 
 function parseArgs(argv: string[]): Options {
   const options: Options = {
@@ -86,6 +92,8 @@ function parseArgs(argv: string[]): Options {
     registers: 4,
     asm: false,
     js: false,
+    html: false,
+    runTicks: null,
     trace: false,
     json: false,
     help: false,
@@ -140,6 +148,18 @@ function parseArgs(argv: string[]): Options {
       case '--js':
         options.js = true;
         break;
+      case '--html':
+        options.html = true;
+        break;
+      case '--run-ticks': {
+        const value = Number(argv[i + 1]);
+        if (!Number.isInteger(value) || value < 0 || value > 10_000) {
+          throw new Error('--run-ticks expects an integer from 0 to 10000.');
+        }
+        options.runTicks = value;
+        i += 1;
+        break;
+      }
       case '--trace':
         options.trace = true;
         break;
@@ -324,8 +344,13 @@ function main(argv: string[]): number {
   }
   if (input === 'assemble') return runAssembleCommand(target, options);
   if (input === 'translate') return runTranslateCommand(target, options);
-  if (options.asm && options.js) {
-    console.error('error: choose either --asm or --js for text output.');
+  const selectedOutputs = [options.asm, options.js, options.html].filter(Boolean).length;
+  if (selectedOutputs > 1) {
+    console.error('error: choose only one of --asm, --js or --html.');
+    return 2;
+  }
+  if (options.html && !options.output) {
+    console.error('error: --html requires -o FILE so no incomplete artifact is printed.');
     return 2;
   }
 
@@ -420,6 +445,17 @@ function main(argv: string[]): number {
       : null;
   const javascript =
     assembled?.program ? emitJavaScript(assembled.program) : null;
+  const runtime =
+    options.runTicks !== null && javascript && javascript.status === 'ok'
+      ? runGeneratedJavascript(javascript, { ticks: options.runTicks, trace: options.trace })
+      : null;
+  if (runtime) {
+    console.log(`runtime status=${runtime.status} frame=${runtime.frame} time=${runtime.time.toFixed(3)} instructions=${runtime.instructions}`);
+    for (const line of runtime.output) console.log(`output: ${line}`);
+    for (const draw of runtime.draws.slice(0, 50)) console.log(`draw: ${JSON.stringify(draw)}`);
+    if (runtime.draws.length > 50) console.log(`draw: … ${runtime.draws.length - 50} more command(s)`);
+    if (runtime.error) console.error(`runtime error ${runtime.error.code}: ${runtime.error.message}`);
+  }
   if (options.js && javascript) {
     console.log(javascript.source);
     console.error(
@@ -550,6 +586,7 @@ function main(argv: string[]): number {
                       source: javascript.source,
                     }
                   : null,
+                runtime,
                 vm: vm
                   ? {
                       status: vm.status,
@@ -636,7 +673,19 @@ function main(argv: string[]): number {
     console.error('JavaScript generation failed; no artifact was written.');
     return 1;
   }
-  if (options.output && options.js) {
+  if (options.output && options.html) {
+    try {
+      const html = buildStandaloneHtml(javascript, {
+        title: basename(options.output).replace(/\.html$/i, ''),
+        fileName: input ? basename(input) : 'program.pxl',
+      });
+      writeFileSync(resolve(options.output), html, 'utf8');
+      console.error(`wrote ${options.output} (self-contained offline HTML, ${html.length} bytes)`);
+    } catch (error) {
+      console.error(`error: IOF001 cannot write ${options.output} (${(error as Error).message}); no artifact was completed.`);
+      return 2;
+    }
+  } else if (options.output && options.js) {
     try {
       writeFileSync(resolve(options.output), javascript.source, 'utf8');
       console.error(`wrote ${options.output} (generated JavaScript)`);
@@ -687,7 +736,8 @@ function main(argv: string[]): number {
       `${optimization.stats.changes} change(s), equivalence=${optimization.equivalence.status}, ` +
       `target registers=${targetAnalysis.stats.allocatedToRegisters} spills=${targetAnalysis.stats.spilled} slots=${targetAnalysis.stats.totalSlots}, ` +
       `assembly ${assembled.stats.instructions} instruction(s), verifier=${assembled.verifier.status}, referenceVM=${vm?.status ?? 'not-run'}, ` +
-      `js=${javascript.metadata.instructionCount} mapped case(s), jsHash=${javascript.metadata.sourceHash.slice(0, 12)}…`,
+      `js=${javascript.metadata.instructionCount} mapped case(s), jsHash=${javascript.metadata.sourceHash.slice(0, 12)}…` +
+      (runtime ? `, runtime=${runtime.status} frame=${runtime.frame}, output=${runtime.output.length} line(s), draws=${runtime.draws.length}` : ''),
   );
   return 0;
 }

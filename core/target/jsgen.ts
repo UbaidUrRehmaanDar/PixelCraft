@@ -256,13 +256,16 @@ function throwValue(value) {
       current.pending = value;
       current.r = new Array(8).fill(undefined);
       current.pc = catchPc;
+      if (host && typeof host.event === 'function') host.event({type:'throw', value:String(value), caught:true, frame:frameNo});
       return;
     }
     frames.pop();
     current = frames[frames.length - 1];
   }
+  if (host && typeof host.event === 'function') host.event({type:'throw', value:String(value), caught:false, frame:frameNo});
   var thrown = new Error('Uncaught user throw');
   thrown.pcasmThrow = value;
+  thrown.pcasmStack = frames.map(function (frame) { return {functionName: FUNCTIONS[frame.fn].name, pc: frame.pc}; });
   throw thrown;
 }
 function invoke(name, args) {
@@ -274,15 +277,114 @@ function invoke(name, args) {
     fault('RUN004', 'Host ' + name + ' failed: ' + String(error && error.message ? error.message : error));
   }
 }
+function normalizeError(caught) {
+  var stack = frames.map(function (frame) { return {functionName: FUNCTIONS[frame.fn].name, pc: frame.pc}; });
+  if (caught && caught.pcasmStack) stack = caught.pcasmStack;
+  var pcInfo = {functionName: FUNCTIONS[currentFn] ? FUNCTIONS[currentFn].name : '?', pc: currentPc};
+  if (caught && caught.pcasmCode) {
+    return { code: caught.pcasmCode, message: String(caught.message), pc: pcInfo, callStack: stack };
+  }
+  if (caught && Object.prototype.hasOwnProperty.call(caught, 'pcasmThrow')) {
+    return { code: 'RUN001', message: 'Uncaught user throw', value: String(caught.pcasmThrow), pc: pcInfo, callStack: stack };
+  }
+  return { code: 'RUN005', message: 'Invalid generated-program state: ' + String(caught && caught.message ? caught.message : caught), pc: pcInfo, callStack: stack };
+}
+function snapshot() {
+  return {
+    status: lastError ? 'error' : halted ? 'halted' : 'ok',
+    initialized: initialized,
+    halted: halted,
+    instructions: totalInstructions,
+    framesPeak: framesPeak,
+    frame: frameNo,
+    time: time,
+    globals: globals.slice(),
+    canvas: CANVAS,
+    hasRender: RENDER !== null,
+    traceTruncated: traceDropped > 0,
+    error: lastError
+  };
+}
+function capture(thunk) {
+  try {
+    thunk();
+  } catch (caught) {
+    lastError = normalizeError(caught);
+    halted = true;
+  }
+}
+function resetRuntime() {
+  globals = new Array(GLOBAL_TYPES.length).fill(undefined);
+  frames = [];
+  framesPeak = 0;
+  budget = 0;
+  totalInstructions = 0;
+  frameNo = 0;
+  time = 0;
+  finished = false;
+  result = undefined;
+  lastError = null;
+  halted = false;
+  initialized = false;
+  currentFn = 0;
+  currentPc = 0;
+  traceEvents = [];
+  traceDropped = 0;
+}
+function initRuntime() {
+  if (initialized) return snapshot();
+  resetRuntime();
+  initialized = true;
+  capture(function () { execute(ENTRY, []); });
+  return snapshot();
+}
+function tickRuntime() {
+  if (!initialized) initRuntime();
+  if (halted) return snapshot();
+  capture(function () {
+    if (RENDER !== null) execute(RENDER, []);
+    frameNo += 1;
+    time = frameNo / 60;
+  });
+  return snapshot();
+}
+function takeTrace() {
+  var events = traceEvents;
+  var dropped = traceDropped;
+  traceEvents = [];
+  traceDropped = 0;
+  return {events: events, dropped: dropped, truncated: dropped > 0};
+}
 function execute(functionIndex, args) {
   frames.push(makeFrame(functionIndex, args, null));
   framesPeak = Math.max(framesPeak, frames.length);
   finished = false;
   result = undefined;
+  budget = 0;
   while (frames.length > 0) {
     var f = frames[frames.length - 1];
     if (budget >= maxSteps) fault('RUN002', 'Instruction budget ' + maxSteps + ' reached');
     budget += 1;
+    totalInstructions += 1;
+    currentFn = f.fn;
+    currentPc = f.pc;
+    if (traceOn) {
+      if (traceEvents.length < 400) {
+        var meta = FUNCTIONS[f.fn];
+        traceEvents.push({
+          frame: frameNo,
+          time: time,
+          functionName: meta.name,
+          pc: f.pc,
+          opcode: meta.opcodes[f.pc] || '?',
+          registers: f.r.slice(),
+          slots: f.s.slice(),
+          handlers: f.h.slice()
+        });
+      } else {
+        traceDropped += 1;
+      }
+    }
     switch (f.fn + ':' + f.pc) {
 `;
 
@@ -290,7 +392,7 @@ function functionSummary(program: AssembledProgram): string {
   return program.functions
     .map(
       (fn) =>
-        `FUNCTIONS.push({name:${jsString(fn.name)},params:${JSON.stringify(fn.params)},slots:${JSON.stringify(fn.slots)},ret:${jsString(fn.returnType)}});`,
+        `FUNCTIONS.push({name:${jsString(fn.name)},params:${JSON.stringify(fn.params)},slots:${JSON.stringify(fn.slots)},ret:${jsString(fn.returnType)},opcodes:${JSON.stringify(fn.instructions.map((instruction) => instruction.opcode))}});`,
     )
     .join('\n');
 }
@@ -335,6 +437,15 @@ function createProgram(host) {
   var result = undefined;
   var maxSteps = ${options.maxSteps ?? 100_000};
   var maxDepth = ${options.callDepth ?? 256};
+  var lastError = null;
+  var halted = false;
+  var initialized = false;
+  var totalInstructions = 0;
+  var currentFn = 0;
+  var currentPc = 0;
+  var traceOn = false;
+  var traceEvents = [];
+  var traceDropped = 0;
 ${RUNTIME_PRELUDE}`);
 
   for (let functionIndex = 0; functionIndex < program.functions.length; functionIndex += 1) {
@@ -378,44 +489,29 @@ ${RUNTIME_PRELUDE}`);
       backend: 'PCASM → JS',
       assemblyHash: ASSEMBLY_HASH,
       canvas: CANVAS,
+      init: initRuntime,
+      tick: tickRuntime,
+      reset: resetRuntime,
+      state: snapshot,
+      setTrace: function (enabled) { traceOn = !!enabled; },
+      takeTrace: takeTrace,
       run: function (runOptions) {
         runOptions = runOptions || {};
         maxSteps = runOptions.maxSteps || maxSteps;
         maxDepth = runOptions.callDepth || maxDepth;
-        globals = new Array(GLOBAL_TYPES.length).fill(undefined);
-        frames = [];
-        framesPeak = 0;
-        budget = 0;
-        frameNo = 0;
-        time = 0;
-        var error = null;
-        try {
-          execute(ENTRY, []);
-          var ticks = runOptions.renderTicks || 0;
-          if (ticks > 0 && RENDER !== null) {
-            for (var tick = 0; tick < ticks; tick += 1) {
-              execute(RENDER, []);
-              frameNo += 1;
-              time = frameNo / 60;
-            }
-          }
-        } catch (caught) {
-          if (caught && caught.pcasmCode) {
-            error = { code: caught.pcasmCode, message: String(caught.message) };
-          } else if (caught && Object.prototype.hasOwnProperty.call(caught, 'pcasmThrow')) {
-            error = { code: 'RUN001', message: 'Uncaught user throw', value: caught.pcasmThrow };
-          } else {
-            error = { code: 'RUN005', message: 'Invalid generated-program state: ' + String(caught && caught.message ? caught.message : caught) };
-          }
-        }
+        resetRuntime();
+        initRuntime();
+        var ticks = runOptions.renderTicks || 0;
+        for (var tick = 0; tick < ticks && !halted; tick += 1) tickRuntime();
+        var finalState = snapshot();
         return {
-          status: error ? 'error' : 'ok',
-          instructions: budget,
-          framesPeak: framesPeak,
-          finalFrame: frameNo,
-          finalTime: time,
-          globals: globals.slice(),
-          error: error
+          status: finalState.error ? 'error' : 'ok',
+          instructions: finalState.instructions,
+          framesPeak: finalState.framesPeak,
+          finalFrame: finalState.frame,
+          finalTime: finalState.time,
+          globals: finalState.globals,
+          error: finalState.error
         };
       }
     };

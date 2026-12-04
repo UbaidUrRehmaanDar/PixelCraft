@@ -276,6 +276,24 @@ generated JS once G11 connects it to Canvas/worker.
 
 ---
 
+## ADR-017 — Generated-JS worker runtime and fixed host — **A**
+
+**Decision.** Browser Run executes only the G10 generated JavaScript inside a
+dedicated Blob worker built from a fixed host prelude plus the generated module.
+The worker exposes a versioned `start`/`tick`/`stop` protocol; the main thread
+validates batches before drawing. Simulation uses fixed 1/60 s ticks, at most
+five ticks per animation callback, and one in-flight tick. Pause stops
+scheduling, Step sends exactly one tick, Stop calls `Worker.terminate()`, and
+Restart creates a fresh worker and frame bank. Canvas drawing is main-thread and
+bounded; console output keeps a bounded tail plus a dropped-line count. The
+Execution trace comes from optional instrumentation in the generated dispatcher
+and is explicitly distinguished from the reference VM. Standalone HTML embeds
+the same generated module and fixed worker runtime with no network asset; it was
+tested from `file://`. Worker failure is reported as `RUN006`; there is no silent
+AST/source fallback.
+
+---
+
 ## Open questions (not ours to close)
 
 | ID | Question | Blocking | Owner |

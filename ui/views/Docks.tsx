@@ -1,5 +1,8 @@
 import type { LexResult, Token } from '../../core/lexer/tokens.ts';
 import type { SemanticResult } from '../../core/semantic/model.ts';
+import type { JsArtifact } from '../../core/target/jsgen.ts';
+import { CanvasSurface } from '../runtime/CanvasSurface.tsx';
+import type { ExecutionState } from '../runtime/useExecution.ts';
 
 export function TokenDock({
   result,
@@ -98,29 +101,115 @@ export function SymbolDock({
   );
 }
 
-export function CanvasDock({ stale }: { stale: boolean }) {
+export function CanvasDock({
+  stale,
+  js,
+  execution,
+  speed,
+  onRun,
+  onPause,
+  onResume,
+  onStep,
+  onStop,
+  onRestart,
+  onSpeed,
+}: {
+  stale: boolean;
+  js: JsArtifact | null;
+  execution: ExecutionState;
+  speed: number;
+  onRun: () => void;
+  onPause: () => void;
+  onResume: () => void;
+  onStep: () => void;
+  onStop: () => void;
+  onRestart: () => void;
+  onSpeed: (value: number) => void;
+}) {
+  const active =
+    execution.status === 'running' ||
+    execution.status === 'paused' ||
+    execution.status === 'starting' ||
+    execution.status === 'error' ||
+    execution.status === 'stopped';
   return (
-    <section className="dock" aria-label="Canvas output">
+    <section className="dock" aria-label="Canvas output" data-testid="canvas-dock">
       <header className="dock-head">
         <h2>Canvas</h2>
-        <span className={stale ? 'badge warning' : 'badge'}>
-          {stale ? 'stale' : 'not run'}
+        <span className={stale ? 'badge warning' : execution.status === 'error' ? 'badge error' : active ? 'badge ok' : 'badge'}>
+          {stale ? 'stale' : execution.status === 'idle' ? 'not run' : execution.status}
         </span>
       </header>
-      <div className="canvas-placeholder">
-        <span>Canvas output appears after a verified compile → assembly → JS run.</span>
-      </div>
+      {js && active && execution.engine ? (
+        <CanvasSurface
+          width={js.metadata.canvas.width}
+          height={js.metadata.canvas.height}
+          draws={execution.draws}
+          stale={stale}
+        />
+      ) : (
+        <div className="canvas-placeholder">
+          <span>Canvas output appears after a verified compile → assembly → JS run.</span>
+        </div>
+      )}
       <div className="dock-controls">
-        <button type="button" className="button small" disabled>
+        <button type="button" className="button small primary" onClick={onRun} data-testid="canvas-run">
           Run
         </button>
-        <button type="button" className="button small" disabled>
+        <button
+          type="button"
+          className="button small"
+          onClick={execution.status === 'paused' ? onResume : onPause}
+          disabled={execution.status !== 'running' && execution.status !== 'paused'}
+        >
+          {execution.status === 'paused' ? 'Resume' : 'Pause'}
+        </button>
+        <button type="button" className="button small" onClick={onStep} disabled={!js || execution.status === 'idle'} data-testid="canvas-step">
           Step
         </button>
-        <button type="button" className="button small" disabled>
+        <button
+          type="button"
+          className="button small"
+          onClick={onStop}
+          disabled={execution.status === 'idle' || execution.status === 'stopped'}
+          data-testid="canvas-stop"
+        >
           Stop
         </button>
       </div>
+      <div className="dock-controls">
+        <label className="dock-inline">
+          Speed{' '}
+          <select
+            aria-label="Playback speed"
+            value={speed}
+            onChange={(event) => onSpeed(Number(event.target.value))}
+          >
+            <option value={1}>1×</option>
+            <option value={2}>2×</option>
+            <option value={4}>4×</option>
+          </select>
+        </label>
+        <button type="button" className="button small" onClick={onRestart} disabled={!js} data-testid="canvas-restart">
+          Restart
+        </button>
+      </div>
+      {active ? (
+        <p className="dock-metadata" data-testid="canvas-status">
+          run {execution.runId ?? '—'} · frame {execution.frame} · t {execution.time.toFixed(3)} s ·{' '}
+          {execution.instructions} instr · {execution.draws.length} draw(s)
+        </p>
+      ) : null}
+      {execution.output.length > 0 ? (
+        <pre className="dock-log" data-testid="canvas-log">
+          {execution.output.slice(-6).join(String.fromCharCode(10))}
+        </pre>
+      ) : null}
+      {execution.error ? (
+        <p className="dock-error">
+          {execution.error.code}: {execution.error.message}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -145,6 +234,7 @@ export function StatusBar({
   targetStatus,
   assemblyStatus,
   jsStatus,
+  executionStatus,
   errorCount,
   symbolCount,
   onOpenErrors,
@@ -161,6 +251,7 @@ export function StatusBar({
   targetStatus: 'not-run' | 'ok' | 'error';
   assemblyStatus: 'not-run' | 'ok' | 'error';
   jsStatus: 'not-run' | 'ok' | 'error';
+  executionStatus: 'not-run' | 'ok' | 'error';
   errorCount: number;
   symbolCount: number;
   onOpenErrors: () => void;
@@ -200,6 +291,10 @@ export function StatusBar({
         <span className="status-item">
           <span className={statusDot(jsStatus)} aria-hidden="true" />
           JS: {statusLabel(jsStatus)}
+        </span>
+        <span className="status-item">
+          <span className={statusDot(executionStatus)} aria-hidden="true" />
+          Execution: {statusLabel(executionStatus)}
         </span>
       </div>
       <div className="status-right">

@@ -54,9 +54,10 @@ is present, otherwise `npm install`.
 
 The production build is a static bundle. Serve it locally with
 `npm run serve`; this works without internet. A double-clickable
-`dist/index.html` is **not** promised until module/worker/CSP behavior is
-tested in the presentation browser. Exported standalone `.html` files will be
-self-contained and are a Phase 11 (G11) deliverable.
+`dist/index.html` is **not** promised; use the local server. Exported standalone
+`.html` files are self-contained and were tested directly from `file://` in
+Chrome with no network (see `doc/evidence/g11-offline-standalone.png`). Safari
+and Firefox `file://` worker behavior is not claimed.
 
 ## Repository map
 
@@ -65,10 +66,10 @@ core/common/     Span, Diagnostic, Step/PhaseResult, limits, ids, keyword regist
 core/lexer/      Tokens + hand-written explicit-state DFA scanner
 core/testing/    Versioned fixture runner (no regenerated goldens)
 ui/              React shell: splash, sidebar, home, editor, docks
-cli/             CLI skeleton (same core APIs)
+cli/             Full-pipeline CLI (same core APIs, deterministic --run-ticks)
 data/            keywords.json — the single 37-word registry
 doc/             Locked spec + master plan + ADRs + contracts + ISA + registry
-tests/           Unit tests now; golden/differential/e2e gates later
+tests/           Unit, differential and Playwright end-to-end tests
 ```
 
 Key documents: `doc/decisions.md` (ADRs, gap closure), `doc/isa.md` (PCASM,
@@ -145,15 +146,26 @@ provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
   synchronized assembly-line → JS-line map. Generated JS is executed in tests
   against the TAC oracle and reference VM; CLI adds `--js` and
   `translate <file.pasm>`. Nothing from AST or TAC is imported by this backend.
+- **G11 Runtime and Canvas:** Run executes generated JavaScript in an isolated
+  Blob worker with the fixed host bridge, explicit init/tick API, fixed 1/60 s
+  simulation time, pause/resume/step/stop/restart and stale-frame labelling.
+  Canvas commands are bounded and rendered on the main thread; console output
+  keeps a bounded tail with a dropped-line count. The Execution pages show
+  instrumented generated-JS samples (function/PC/opcode/registers/slots and
+  assembly/source mapping), runtime errors and caught throw events. Self-
+  contained offline HTML embeds only generated JS and the fixed runtime; it was
+  tested from `file://` with no network. CLI adds `--run-ticks N` and
+  `--html -o out.html`.
 
 ## What is deliberately absent right now
 
-No production runtime worker, Canvas window, Run/Step/Stop controls or offline
-HTML export. The reference VM remains a debugging oracle, not the Run path. The
-generated JavaScript module is real and exported; connecting it to Canvas and
-the worker runtime is the next gate.
+No test-report dashboard, viva bank, demo walkthrough, requirements checklist
+or release evidence bundle. Teacher answers Q1–Q3 remain pending. The Execution
+trace is sampled from the generated dispatcher, not the reference VM oracle;
+the reference VM remains available as separate G9 evidence.
 
 ## Next gate
 
-**G11:** generated-JS worker execution, Canvas rendering, Run/Step/Stop, VM
-trace, persistent globals, render ticks and offline self-contained HTML export.
+**G12:** complete diagnostic/error catalogue, cross-phase origin inspector and
+the evaluation dashboard (requirements matrix, viva bank, self-test, demo
+walkthrough and cheat sheets).
