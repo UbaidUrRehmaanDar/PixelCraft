@@ -61,7 +61,7 @@ must show the last actual test run, commit and date, or "not run".
 | 18 | Constant folding | Spec §16; plan §10 | TAC folding | `10+5*2→20`, `7/2→3.5`, `!true`, `-0`, No-opt equal | D only |
 | 19 | Code generation to a target | Spec §17; plan §11 | PCASM emission → assembler → JS | every construct lowers; text required | D only; **P** for ISA |
 | 20 | Generated code actually executes | Spec §18; plan §11.7/§12 | worker + Canvas + HTML export | D1–D15 logs; offline HTML | D only |
-| 21 | Working lexer | Plan §5 | `core/lexer/lexer.ts` | 17 tests pass; master DFA graph/regex lab still pending | **D, I (partial), T pass** |
+| 21 | Working lexer | Plan §5 | `core/lexer/{lexer,dfa,keywordTrie}.ts`, `core/regex/*` | 78 tests pass incl. DFA conformance, keyword trie, regex differential; evidence in `doc/evidence/` | **D, I, T pass** |
 | 22 | Working parser | Plan §6 | `recursiveDescent.ts` | G3 suite | D only |
 | 23 | Working symbol table | Plan §8 | `symbols.ts` | G5 suite | D only |
 | 24 | Working type checker | Plan §8 | `types.ts`/`analyzer.ts` | G5 suite | D only |

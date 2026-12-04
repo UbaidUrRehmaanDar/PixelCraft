@@ -10,6 +10,9 @@ import type { ViewId } from './navigation.ts';
 import { lex } from '../core/lexer/lexer.ts';
 import type { LexResult, Token } from '../core/lexer/tokens.ts';
 import { LexView, type LexMode } from './views/LexView.tsx';
+import { DfaView } from './views/DfaView.tsx';
+import { KeywordTrieView } from './views/KeywordTrieView.tsx';
+import { RegexLabView } from './views/RegexLabView.tsx';
 import { HomeView, type HomeSection } from './views/HomeView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
 import { CanvasDock, StatusBar, TokenDock } from './views/Docks.tsx';
@@ -196,6 +199,12 @@ export function App() {
                 onBack={() => navigate('home')}
                 onTokenClick={handleTokenClick}
               />
+            ) : view === 'master-dfa' ? (
+              <DfaView onBack={() => navigate('home')} />
+            ) : view === 'keyword-dfa' ? (
+              <KeywordTrieView onBack={() => navigate('home')} />
+            ) : view === 'regex-lab' ? (
+              <RegexLabView onBack={() => navigate('home')} />
             ) : (
               <PhaseView view={view} onBack={() => navigate('home')} />
             )}

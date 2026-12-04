@@ -2,6 +2,7 @@ import { DiagnosticBag } from '../common/diagnostic.ts';
 import { IdFactory } from '../common/ids.ts';
 import { spanFromOffsets, type Span } from '../common/span.ts';
 import { KEYWORD_BY_WORD } from '../common/keywords.ts';
+import { LEX_STATES, classifyChar, type LexState } from './dfa.ts';
 import type {
   LexResult,
   LexStep,
@@ -12,53 +13,15 @@ import type {
 } from './tokens.ts';
 
 /**
- * Hand-written PixelCraft scanner over explicit deterministic states.
+ * Hand-written PixelCraft scanner over the explicit states in `dfa.ts`.
  *
- * States are named and recorded on every transition; the master DFA and the
- * per-line view are projections of the same events. Maximal munch is
- * implemented with committed error states for malformed numbers, so `3.` and
- * `12abc` can never fall back to a valid INT token.
+ * Every consumed character records a transition; the master DFA, the
+ * per-line view and the conformance test read the same event stream. Maximal
+ * munch is implemented with committed error states, so `3.` and `12abc` can
+ * never fall back to a valid INT token.
  */
 
-export const LEX_STATES = {
-  S: 'S',
-  ID: 'ID',
-  INT: 'INT',
-  DOT: 'DOT',
-  FLOAT: 'FLOAT',
-  STR: 'STR',
-  ESC: 'ESC',
-  STR_END: 'STR_END',
-  BAD_NUM: 'BAD_NUM',
-  WS: 'WS',
-  SLASH: 'SLASH',
-  COMMENT: 'COMMENT',
-  EQ: 'EQ',
-  NOT: 'NOT',
-  LT: 'LT',
-  GT: 'GT',
-  PLUS: 'PLUS',
-  MINUS: 'MINUS',
-  AMP: 'AMP',
-  BAR: 'BAR',
-} as const;
-
 const INT_MAX = 2147483647;
-
-function charClass(ch: string): string {
-  if (ch === '') return 'EOF';
-  if (ch === '_' || /[A-Za-z]/.test(ch)) return 'letter';
-  if (/[0-9]/.test(ch)) return 'digit';
-  if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') return 'whitespace';
-  if (ch === '"') return 'quote';
-  if (ch === '\\') return 'backslash';
-  if ('+-*/%'.includes(ch)) return 'arithmetic';
-  if ('=!<>'.includes(ch)) return 'operator';
-  if ('&|'.includes(ch)) return 'logical';
-  if ('(){}[],;:'.includes(ch)) return 'delimiter';
-  if (ch === '.') return 'dot';
-  return 'other';
-}
 
 function decodeEscape(ch: string): string | null {
   switch (ch) {
@@ -89,8 +52,8 @@ export function lex(source: string): LexResult {
   const step = (
     index: number,
     ch: string,
-    from: string,
-    to: string,
+    from: LexState,
+    to: LexState,
     action: LexStep['action'],
     consumed: boolean,
     reason?: string,
@@ -100,7 +63,7 @@ export function lex(source: string): LexResult {
       id: ids.next('ev'),
       index,
       char: ch,
-      charClass: charClass(ch),
+      charClass: classifyChar(ch),
       from,
       to,
       action,
@@ -153,6 +116,10 @@ export function lex(source: string): LexResult {
     });
   };
 
+  const reset = (index: number, ch: string, from: LexState, reason?: string): void => {
+    step(index, ch, from, LEX_STATES.S, 'reset', false, reason);
+  };
+
   while (offset < source.length) {
     const ch = source[offset];
 
@@ -173,22 +140,32 @@ export function lex(source: string): LexResult {
         offset += 1;
       }
       pushTrivia('WS', start, offset);
-      step(offset - 1, source[offset - 1] ?? '', LEX_STATES.WS, LEX_STATES.S, 'skip', false);
+      reset(offset, source[offset] ?? '', LEX_STATES.WS, 'end whitespace');
       continue;
     }
 
-    // Line comment.
-    if (ch === '/' && source[offset + 1] === '/') {
+    // Slash, division or line comment.
+    if (ch === '/') {
       const start = offset;
       step(offset, '/', LEX_STATES.S, LEX_STATES.SLASH, 'consume', true);
-      step(offset + 1, '/', LEX_STATES.SLASH, LEX_STATES.COMMENT, 'consume', true);
-      offset += 2;
-      while (offset < source.length && source[offset] !== '\n' && source[offset] !== '\r') {
-        step(offset, source[offset], LEX_STATES.COMMENT, LEX_STATES.COMMENT, 'consume', true);
+      if (source[offset + 1] === '/') {
+        step(offset + 1, '/', LEX_STATES.SLASH, LEX_STATES.COMMENT, 'consume', true);
+        offset += 2;
+        while (
+          offset < source.length &&
+          source[offset] !== '\n' &&
+          source[offset] !== '\r'
+        ) {
+          step(offset, source[offset], LEX_STATES.COMMENT, LEX_STATES.COMMENT, 'skip', true);
+          offset += 1;
+        }
+        pushTrivia('COMMENT', start, offset);
+        reset(offset, source[offset] ?? '', LEX_STATES.COMMENT, 'end comment');
+      } else {
+        const token = pushToken('SLASH', offset, offset + 1, null);
+        step(offset + 1, source[offset + 1] ?? '', LEX_STATES.SLASH, LEX_STATES.S, 'accept', false, undefined, token.id);
         offset += 1;
       }
-      pushTrivia('COMMENT', start, offset);
-      step(offset, source[offset] ?? '', LEX_STATES.COMMENT, LEX_STATES.S, 'reset', false);
       continue;
     }
 
@@ -227,43 +204,45 @@ export function lex(source: string): LexResult {
         step(offset, '.', LEX_STATES.INT, LEX_STATES.DOT, 'consume', true);
         offset += 1;
         if (/[0-9]/.test(source[offset] ?? '')) {
+          step(offset, source[offset], LEX_STATES.DOT, LEX_STATES.FLOAT, 'consume', true);
+          offset += 1;
           while (offset < source.length && /[0-9]/.test(source[offset])) {
             step(offset, source[offset], LEX_STATES.FLOAT, LEX_STATES.FLOAT, 'consume', true);
             offset += 1;
           }
         } else {
-          // Committed error: INT -> DOT cannot fall back to INT for `3.`.
-          const end = offset;
-          step(offset, source[offset] ?? '', LEX_STATES.FLOAT, LEX_STATES.BAD_NUM, 'error', false, 'trailing decimal point');
-          error('LEX005', 'Trailing decimal point: a float needs digits after "."', start, end);
-          offset = end;
+          // Committed error: DOT cannot fall back to INT for `3.`.
+          step(offset, source[offset] ?? '', LEX_STATES.DOT, LEX_STATES.BAD_NUM, 'error', false, 'trailing decimal point');
+          error('LEX005', 'Trailing decimal point: a float needs digits after "."', start, offset);
+          reset(offset, source[offset] ?? '', LEX_STATES.BAD_NUM);
           continue;
         }
       }
 
       if (/[A-Za-z_]/.test(source[offset] ?? '')) {
+        step(offset, source[offset], LEX_STATES.INT, LEX_STATES.BAD_NUM, 'consume', true);
+        offset += 1;
         while (offset < source.length && /[A-Za-z0-9_]/.test(source[offset])) {
           step(offset, source[offset], LEX_STATES.BAD_NUM, LEX_STATES.BAD_NUM, 'consume', true);
           offset += 1;
         }
         error(
           'LEX006',
-          `Invalid number: unexpected identifier characters after the numeric literal`,
+          'Invalid number: unexpected identifier characters after the numeric literal',
           start,
           offset,
           'Separate the number and the identifier with whitespace or an operator.',
         );
+        reset(offset, source[offset] ?? '', LEX_STATES.BAD_NUM);
         continue;
       }
 
       const text = source.slice(start, offset);
       const value = Number(text);
-      const isFloat = text.includes('.');
-      if (isFloat) {
+      const endState = text.includes('.') ? LEX_STATES.FLOAT : LEX_STATES.INT;
+      if (text.includes('.')) {
         if (!Number.isFinite(value)) {
           error('LEX008', 'Float literal is not finite', start, offset);
-        } else if (!Number.isSafeInteger(value * 1e6) && Math.abs(value) > Number.MAX_SAFE_INTEGER) {
-          error('LEX008', 'Float literal is outside the safe numeric range', start, offset);
         } else {
           pushToken('FLOAT_LIT', start, offset, value);
         }
@@ -272,7 +251,7 @@ export function lex(source: string): LexResult {
       } else {
         pushToken('INT_LIT', start, offset, value);
       }
-      step(offset, source[offset] ?? '', LEX_STATES.S, LEX_STATES.S, 'accept', false);
+      step(offset, source[offset] ?? '', endState, LEX_STATES.S, 'accept', false);
       continue;
     }
 
@@ -297,7 +276,10 @@ export function lex(source: string): LexResult {
           step(offset, '\\', LEX_STATES.STR, LEX_STATES.ESC, 'consume', true);
           offset += 1;
           const esc = source[offset] ?? '';
-          if (esc === '') break;
+          if (esc === '') {
+            reset(offset, '', LEX_STATES.ESC, 'unterminated escape');
+            break;
+          }
           const value = decodeEscape(esc);
           step(offset, esc, LEX_STATES.ESC, LEX_STATES.STR, 'consume', true);
           offset += 1;
@@ -322,6 +304,11 @@ export function lex(source: string): LexResult {
           'Close the string with a double quote before the end of the line.',
         );
         failed = true;
+        if (offset >= source.length) {
+          reset(offset, '', LEX_STATES.STR, 'unterminated string');
+        }
+      } else {
+        reset(offset, source[offset] ?? '', LEX_STATES.STR_END, 'string literal');
       }
       if (!failed && ended) {
         pushToken('STRING_LIT', start, offset, decoded);
@@ -329,38 +316,52 @@ export function lex(source: string): LexResult {
       continue;
     }
 
-    // Two-character operators first, then single-character operators.
-    const two = source.slice(offset, offset + 2);
-    const twoChar: Record<string, [TokenKind, keyof typeof LEX_STATES]> = {
-      '==': ['EQ', 'EQ'],
-      '!=': ['NEQ', 'NOT'],
-      '<=': ['LE', 'LT'],
-      '>=': ['GE', 'GT'],
-      '&&': ['AND', 'AMP'],
-      '||': ['OR', 'BAR'],
-      '+=': ['PLUS_ASSIGN', 'PLUS'],
-      '-=': ['MINUS_ASSIGN', 'MINUS'],
+    // Potential two-character operators. The intermediate state is real; a
+    // reset transition with no consumption is the lookahead fallback.
+    const pairOperators: Record<
+      string,
+      { intermediate: LexState; second: string; single: TokenKind; double?: TokenKind }
+    > = {
+      '=': { intermediate: LEX_STATES.EQ, second: '=', single: 'ASSIGN', double: 'EQ' },
+      '!': { intermediate: LEX_STATES.NOT, second: '=', single: 'NOT', double: 'NEQ' },
+      '<': { intermediate: LEX_STATES.LT, second: '=', single: 'LT', double: 'LE' },
+      '>': { intermediate: LEX_STATES.GT, second: '=', single: 'GT', double: 'GE' },
+      '+': { intermediate: LEX_STATES.PLUS, second: '=', single: 'PLUS', double: 'PLUS_ASSIGN' },
+      '-': { intermediate: LEX_STATES.MINUS, second: '=', single: 'MINUS', double: 'MINUS_ASSIGN' },
+      '&': { intermediate: LEX_STATES.AMP, second: '&', single: 'AND', double: 'AND' },
+      '|': { intermediate: LEX_STATES.BAR, second: '|', single: 'OR', double: 'OR' },
     };
-    if (twoChar[two]) {
-      const [kind, intermediate] = twoChar[two];
-      step(offset, ch, LEX_STATES.S, intermediate, 'consume', true);
-      step(offset + 1, two[1], intermediate, LEX_STATES.S, 'consume', true);
-      const token = pushToken(kind, offset, offset + 2, null);
-      step(offset + 2, source[offset + 2] ?? '', LEX_STATES.S, LEX_STATES.S, 'accept', false, undefined, token.id);
-      offset += 2;
+    const pair = pairOperators[ch];
+    if (pair) {
+      step(offset, ch, LEX_STATES.S, pair.intermediate, 'consume', true);
+      const isDoubled = source[offset + 1] === pair.second;
+      if (isDoubled && pair.double) {
+        step(offset + 1, source[offset + 1], pair.intermediate, LEX_STATES.S, 'consume', true);
+        pushToken(pair.double, offset, offset + 2, null);
+        offset += 2;
+        continue;
+      }
+      if (ch === '&' || ch === '|') {
+        error(
+          'LEX004',
+          `Lone "${ch}" is not a PixelCraft operator`,
+          offset,
+          offset + 1,
+          `Use "${ch}${ch}" for the logical operator.`,
+        );
+        step(offset + 1, source[offset + 1] ?? '', pair.intermediate, LEX_STATES.S, 'error', false);
+        offset += 1;
+        continue;
+      }
+      const token = pushToken(pair.single, offset, offset + 1, null);
+      step(offset + 1, source[offset + 1] ?? '', pair.intermediate, LEX_STATES.S, 'accept', false, undefined, token.id);
+      offset += 1;
       continue;
     }
 
     const single: Record<string, TokenKind> = {
-      '+': 'PLUS',
-      '-': 'MINUS',
       '*': 'STAR',
-      '/': 'SLASH',
       '%': 'PERCENT',
-      '<': 'LT',
-      '>': 'GT',
-      '=': 'ASSIGN',
-      '!': 'NOT',
       '(': 'LPAREN',
       ')': 'RPAREN',
       '{': 'LBRACE',
@@ -371,21 +372,7 @@ export function lex(source: string): LexResult {
     };
     if (single[ch]) {
       step(offset, ch, LEX_STATES.S, LEX_STATES.S, 'consume', true);
-      const token = pushToken(single[ch], offset, offset + 1, null);
-      step(offset + 1, source[offset + 1] ?? '', LEX_STATES.S, LEX_STATES.S, 'accept', false, undefined, token.id);
-      offset += 1;
-      continue;
-    }
-
-    if (ch === '&' || ch === '|') {
-      error(
-        'LEX004',
-        `Lone "${ch}" is not a PixelCraft operator`,
-        offset,
-        offset + 1,
-        `Use "${ch}${ch}" for the logical operator.`,
-      );
-      step(offset, ch, LEX_STATES.S, LEX_STATES.S, 'error', true);
+      pushToken(single[ch], offset, offset + 1, null);
       offset += 1;
       continue;
     }

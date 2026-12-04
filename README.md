@@ -3,15 +3,15 @@
 An offline-capable educational compiler IDE for **PixelCraft**, a small,
 statically typed, C-like DSL for 2D graphics and animation.
 
-> **Current status: P1 foundation + Phase 2 lexer core (honest, not a finished compiler).**
+> **Current status: P1 foundation + Phase 2 lexical analysis (honest, not a finished compiler).**
 > The Studio shell, 37-word registry, contracts, diagnostic registry and
-> fixture runner exist and are tested. A real hand-written DFA scanner now
-> produces tokens, spans, trivia, diagnostics and per-character transition
-> events; the token table, token summary, per-line DFA projection and lexical
-> errors views are live. Parsing and later phases are **not** implemented, and
-> every unbuilt panel says **not run** instead of showing invented data. The
-> JavaScript backend will accept only a verified PCASM assembled program —
-> never the AST directly.
+> fixture runner exist and are tested. A real hand-written DFA scanner produces
+> tokens, spans, trivia, diagnostics and per-character transition events. The
+> token table, token summary, per-line DFA projection, lexical errors, master
+> DFA, keyword trie and regex→NFA→DFA lab are live. Parsing and later phases
+> are **not** implemented, and every unbuilt panel says **not run** instead of
+> showing invented data. The JavaScript backend will accept only a verified
+> PCASM assembled program — never the AST directly.
 
 ## Language target
 
@@ -83,17 +83,21 @@ provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
   unterminated strings and integer overflow.
 - Token table (EOF/trivia toggles), token summary by kind, per-line DFA
   projection from the actual transition events, lexical error cards.
+- Master DFA generated from the same transition registry the scanner is tested
+  against (20 states, 64 transitions), with table and copyable DOT.
+- Keyword trie built from the 37-word registry, with terminal table and search.
+- Restricted regex lab: Thompson NFA, subset-construction DFA, input simulation,
+  tables and diagrams; malformed patterns report GRM001 with a position.
 - Registry/diagnostic/limit contracts and a versioned fixture runner.
 - CLI loads and validates a source file then refuses to emit fake artifacts.
 
 ## What is deliberately absent right now
 
 No parser, semantic analyzer, ICG, optimizer, target code, assembler, JS
-generator, runtime worker or Canvas execution. Master DFA graph, keyword DFA
-view and regex automata lab are still pending inside G2. Unbuilt views say
-"not implemented" and the CLI exits nonzero rather than emitting fake output.
+generator, runtime worker or Canvas execution. Unbuilt views say "not
+implemented" and the CLI exits nonzero rather than emitting fake output.
 
 ## Next gate
 
-**Finish G2:** generated master DFA + keyword trie view and the regex→NFA→DFA
-lab. Then **G3:** recursive-descent parser, CST/AST, syntax recovery.
+**G3:** grammar registry, recursive-descent parser, CST/AST, panic-mode syntax
+recovery, and the grammar/parse-tree views.
