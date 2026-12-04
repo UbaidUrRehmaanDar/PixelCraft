@@ -110,14 +110,20 @@ provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
   completion facts, SDD attribute records, binary-to-decimal SDD lab and
   conceptual activation frames. CLI runs lexer → parser → semantic analysis
   with `--tokens`, `--ast`, `--symbols`, `--trace` and `--json`.
+- **G6 ICG:** typed non-SSA TAC with resolved slots, temps, labels, effects and
+  source origins; quadruples/triples/indirect triples; real makelist/merge/
+  patch backpatching with a mutation log; basic blocks and CFG with normal and
+  exceptional edges, handler-depth and must-definition verification; and an
+  independent TAC interpreter oracle with host/draw logs. CLI `--tac` prints
+  the real IR and CFG summary.
 
 ## What is deliberately absent right now
 
-No typed TAC, CFG, optimizer, target code, assembler, JS generator, runtime
-worker or Canvas execution. Those views say "not implemented" and the CLI
-refuses TAC/assembly/JS output rather than fabricating it.
+No optimizer, target code, assembler, JS generator, runtime worker or Canvas
+execution. Those views say "not implemented" and the CLI refuses
+assembly/JS output rather than fabricating it.
 
 ## Next gate
 
-**G6:** typed three-address code, quadruples/triples/indirect triples,
-backpatching, CFG/basic blocks and an independent TAC interpreter.
+**G7:** constant folding, DAG/CSE, dead-code elimination, loop labs, peephole,
+machine idioms, and before/after change records with equivalence tests.

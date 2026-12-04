@@ -1,6 +1,6 @@
-# Evidence — G2 through G5 (lexer, parser, Grammar Lab, semantics)
+# Evidence — G2 through G6 (lexer, parser, Grammar Lab, semantics, ICG)
 
-Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5 pages at 1440×1300).
+Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5/G6 pages at 1440×1300).
 These are actual screenshots, not mockups.
 
 | File | What it shows |
@@ -18,13 +18,17 @@ These are actual screenshots, not mockups.
 | `g5-symbol-table.png` | Scope tree, stable symbol IDs, uses and symbol entries |
 | `g5-sdd.png` | Real SDD attribute records and the `1011 → 11` binary-to-decimal lab |
 | `g5-activation.png` | Conceptual activation frames with globals and no invented offsets |
+| `g6-tac.png` | Typed TAC listing with spans, effects and origins |
+| `g6-backpatching.png` | Real makelist/merge/patch mutation log |
+| `g6-basic-blocks.png` | Leaders, terminators, predecessors/successors and unreachable blocks |
+| `g6-cfg.png` | CFG graph and normal/exception edge table |
+| `g6-tac-interpreter.png` | Independent TAC oracle output, host log and instruction trace |
 
 **Automated evidence**
 
-- `npm test` — 194 tests pass, including lexer/DFA conformance and differential
-  tests, parser/CST/AST tests, grammar-registry tests, 24 Grammar Lab engine
-  tests, 56 semantic-engine tests covering all SEM/TYP/CTL codes and built-ins,
-  and 7 semantic-view tests.
+- `npm test` — 222 tests pass, including lexer/DFA conformance and differential
+  tests, parser/CST/AST tests, grammar-registry and Grammar Lab tests, semantic
+  tests covering all SEM/TYP/CTL codes, and 22 ICG tests plus 6 ICG-view tests.
 - Conformance test: every scanner transition in the corpus must exist in
   `core/lexer/dfa.ts`; every declared state must be reached.
 - Differential test: DFA acceptance equals independent NFA simulation for all
@@ -47,3 +51,7 @@ These are actual screenshots, not mockups.
   resolved `sym:` ID; all SEM001–016, TYP001–010 and CTL001–014 diagnostics are
   fixture-tested. Activation frames are explicitly conceptual: no offsets or
   spills are claimed before G8/G9.
+- G6 evidence: no unresolved patch remains; short-circuit calls are skipped;
+  recursive throw/catch and return/continue handler unwinding are executed;
+  switch matches once with no fall-through; CFG verifies handler depth and
+  must-defined temps. The interpreter is labelled an oracle, not the Run path.

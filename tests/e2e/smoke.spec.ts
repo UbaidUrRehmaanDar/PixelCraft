@@ -6,7 +6,7 @@ test('studio shell, lexer and keyword registry are real', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'PixelCraft Compiler Studio' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Compile' }).click();
-  await expect(page.getByText(/Lexical analysis OK:/).first()).toBeVisible();
+  await expect(page.getByText(/Lexical OK:/).first()).toBeVisible();
   await expect(page.getByText(/scanned/).first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Reserved words' }).click();

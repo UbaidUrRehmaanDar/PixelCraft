@@ -140,6 +140,7 @@ export function StatusBar({
   lexicalStatus,
   syntaxStatus,
   semanticStatus,
+  icgStatus,
   errorCount,
   symbolCount,
   onOpenErrors,
@@ -151,6 +152,7 @@ export function StatusBar({
   lexicalStatus: 'not-run' | 'ok' | 'error';
   syntaxStatus: 'not-run' | 'ok' | 'error';
   semanticStatus: 'not-run' | 'ok' | 'error';
+  icgStatus: 'not-run' | 'ok' | 'error';
   errorCount: number;
   symbolCount: number;
   onOpenErrors: () => void;
@@ -170,6 +172,10 @@ export function StatusBar({
         <span className="status-item">
           <span className={statusDot(semanticStatus)} aria-hidden="true" />
           Semantic: {statusLabel(semanticStatus)}
+        </span>
+        <span className="status-item">
+          <span className={statusDot(icgStatus)} aria-hidden="true" />
+          ICG: {statusLabel(icgStatus)}
         </span>
         <span className="status-item">
           <span className="status-dot not-run" aria-hidden="true" />

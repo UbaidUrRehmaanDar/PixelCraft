@@ -19,10 +19,13 @@ import { KeywordTrieView } from './views/KeywordTrieView.tsx';
 import { RegexLabView } from './views/RegexLabView.tsx';
 import { GrammarLabView } from './views/GrammarLabView.tsx';
 import { SemanticView, type SemanticMode } from './views/SemanticView.tsx';
+import { IcgView, type IcgArtifacts, type IcgMode } from './views/IcgView.tsx';
 import { HomeView, type HomeSection } from './views/HomeView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
 import { CanvasDock, StatusBar, SymbolDock, TokenDock } from './views/Docks.tsx';
 import { analyze } from '../core/semantic/analyzer.ts';
+import { generateTac } from '../core/icg/generate.ts';
+import { buildCfg } from '../core/icg/cfg.ts';
 import type { SemanticResult } from '../core/semantic/model.ts';
 
 const SPLASH_KEY = 'pixelcraft.splash.skip';
@@ -63,6 +66,8 @@ export function App() {
   const [syntaxStatus, setSyntaxStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [semanticResult, setSemanticResult] = useState<SemanticResult | null>(null);
   const [semanticStatus, setSemanticStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
+  const [icgResult, setIcgResult] = useState<IcgArtifacts | null>(null);
+  const [icgStatus, setIcgStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [splashOpen, setSplashOpen] = useState(() => !safeGetSkip());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -86,6 +91,8 @@ export function App() {
     setSyntaxStatus('not-run');
     setSemanticResult(null);
     setSemanticStatus('not-run');
+    setIcgResult(null);
+    setIcgStatus('not-run');
   }, []);
 
   const handleOpen = () => fileInputRef.current?.click();
@@ -133,6 +140,8 @@ export function App() {
       setParseResult(null);
       setSemanticResult(null);
       setSemanticStatus('not-run');
+      setIcgResult(null);
+      setIcgStatus('not-run');
       setMessage(
         `Lexical analysis found ${result.diagnostics.length} error(s). Later phases are skipped.`,
       );
@@ -145,6 +154,8 @@ export function App() {
       setSyntaxStatus('error');
       setSemanticResult(null);
       setSemanticStatus('not-run');
+      setIcgResult(null);
+      setIcgStatus('not-run');
       setMessage(
         `Lexical analysis OK. Syntax analysis found ${parsed.diagnostics.length} error(s); semantic analysis is skipped.`,
       );
@@ -155,13 +166,28 @@ export function App() {
         setSemanticResult(semantic);
         setSemanticStatus(semantic.status === 'ok' ? 'ok' : 'error');
         if (semantic.stats.errorCount > 0) {
+          setIcgResult(null);
+          setIcgStatus('not-run');
           setMessage(
             `Lexical analysis OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes. Semantic analysis found ${semantic.stats.errorCount} error(s), ${semantic.stats.warningCount} warning(s); later phases are skipped.`,
           );
         } else {
-          setMessage(
-            `Lexical analysis OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes. Semantic OK: ${semantic.stats.symbolCount} symbols, ${semantic.stats.scopeCount} scopes, ${semantic.stats.frameCount} frame(s), ${semantic.stats.warningCount} warning(s).`,
+          const generation = generateTac(semantic);
+          const cfg = buildCfg(generation.program);
+          const artifacts = { generation, cfg };
+          setIcgResult(artifacts);
+          setIcgStatus(
+            generation.status === 'ok' && cfg.status === 'ok' ? 'ok' : 'error',
           );
+          if (generation.status !== 'ok' || cfg.status !== 'ok') {
+            setMessage(
+              `Semantic OK, but ICG/CFG found ${generation.diagnostics.length + cfg.errors.length} error(s); later phases are skipped.`,
+            );
+          } else {
+            setMessage(
+              `Lexical OK: ${result.tokenCount} tokens. Syntax OK: ${parsed.astNodeCount} AST nodes. Semantic OK: ${semantic.stats.symbolCount} symbols, ${semantic.stats.scopeCount} scopes. TAC OK: ${generation.instructions.length} instructions, ${cfg.functions.reduce((sum, fn) => sum + fn.blocks.length, 0)} blocks, ${generation.backpatch.filter((event) => event.kind === 'patch').length} patches.`,
+            );
+          }
         }
       } catch (error) {
         setSemanticResult(null);
@@ -187,6 +213,25 @@ export function App() {
           : view === 'lexical-errors'
             ? 'errors'
             : null;
+
+  const icgMode: IcgMode | null =
+    view === 'tac'
+      ? 'tac'
+      : view === 'quadruples'
+        ? 'quadruples'
+        : view === 'triples'
+          ? 'triples'
+          : view === 'indirect-triples'
+            ? 'indirect-triples'
+            : view === 'backpatching'
+              ? 'backpatching'
+              : view === 'basic-blocks'
+                ? 'basic-blocks'
+                : view === 'cfg'
+                  ? 'cfg'
+                  : view === 'tac-interpreter'
+                    ? 'tac-interpreter'
+                    : null;
 
   const semanticMode: SemanticMode | null =
     view === 'sdd'
@@ -284,6 +329,12 @@ export function App() {
               <GrammarView onNavigate={(destination) => navigate(destination)} />
             ) : view === 'grammar-lab' ? (
               <GrammarLabView onBack={() => navigate('home')} />
+            ) : icgMode ? (
+              <IcgView
+                mode={icgMode}
+                artifacts={icgResult}
+                onBack={() => navigate('home')}
+              />
             ) : semanticMode ? (
               <SemanticView
                 mode={semanticMode}
@@ -312,8 +363,8 @@ export function App() {
               <h2>Build</h2>
             </header>
             <p className="dock-empty">
-              Phase 5: symbols/scopes, typed AST, const/read-only checks, completion facts,
-              SDD attributes and conceptual activation frames. Next gate: typed TAC and CFG (G6).
+              Phase 6: typed TAC, quadruples/triples, real backpatching, basic blocks, CFG
+              and an independent TAC interpreter. Next gate: optimization and change records (G7).
             </p>
             <button
               type="button"
@@ -333,10 +384,12 @@ export function App() {
         lexicalStatus={lexStatus}
         syntaxStatus={syntaxStatus}
         semanticStatus={semanticStatus}
+        icgStatus={icgStatus}
         errorCount={
           (lexResult?.diagnostics.length ?? 0) +
           (parseResult?.diagnostics.length ?? 0) +
-          (semanticResult?.stats.errorCount ?? 0)
+          (semanticResult?.stats.errorCount ?? 0) +
+          (icgResult ? icgResult.generation.diagnostics.length + icgResult.cfg.errors.length : 0)
         }
         symbolCount={semanticResult?.stats.symbolCount ?? 0}
         onOpenErrors={() =>

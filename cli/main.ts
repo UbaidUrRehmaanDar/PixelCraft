@@ -2,9 +2,9 @@
 /**
  * PixelCraft CLI — same core APIs as the browser Studio.
  *
- * Current gate: G5. Lexical, syntax and semantic/type analysis are real.
- * ICG, target, assembly and JavaScript stages are still absent, so requesting
- * those artifacts exits nonzero instead of writing fabricated output.
+ * Current gate: G6. Lexical, syntax, semantic/type and typed TAC/CFG are real.
+ * Target, assembly and JavaScript stages are still absent, so requesting those
+ * artifacts exits nonzero instead of writing fabricated output.
  */
 import { readFileSync, statSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
@@ -14,6 +14,9 @@ import { lex } from '../core/lexer/lexer.ts';
 import { parse } from '../core/parsers/recursiveDescent.ts';
 import { analyze } from '../core/semantic/analyzer.ts';
 import type { SemanticResult } from '../core/semantic/model.ts';
+import { generateTac } from '../core/icg/generate.ts';
+import { buildCfg } from '../core/icg/cfg.ts';
+import { formatTac } from '../core/icg/tac.ts';
 
 const VERSION = '0.1.0';
 
@@ -44,7 +47,7 @@ Options:
   --tokens        print the token table
   --ast           print the AST as JSON
   --symbols       print the scoped symbol table
-  --tac           print three-address code (not implemented before G6)
+  --tac           print typed three-address code and CFG summary
   --asm           print PCASM assembly text (not implemented before G9)
   --js            print generated JavaScript (not implemented before G10)
   --no-opt        disable optional optimizations; semantic validation still runs
@@ -54,8 +57,8 @@ Options:
   -h, --help      show this help
   -v, --version   show the version
 
-Current gate: G5. Lexer, parser and semantic/type analysis run for real.
-Later artifacts are refused rather than fabricated.`;
+Current gate: G6. Lexer, parser, semantic/type analysis and typed TAC/CFG run
+for real. Later artifacts are refused rather than fabricated.`;
 
 function parseArgs(argv: string[]): Options {
   const options: Options = {
@@ -197,10 +200,10 @@ function main(argv: string[]): number {
     console.error('error: artifact file output is not implemented before G6; no file was written.');
     return 2;
   }
-  if (options.tac || options.asm || options.js || isAssembly) {
-    const stage = options.tac ? 'TAC' : options.asm || isAssembly ? 'assembly' : 'JavaScript';
+  if (options.asm || options.js || isAssembly) {
+    const stage = options.asm || isAssembly ? 'assembly' : 'JavaScript';
     console.error(
-      `error: ${stage} generation is not implemented at G5; no artifact was fabricated.`,
+      `error: ${stage} generation is not implemented at G6; no artifact was fabricated.`,
     );
     return 2;
   }
@@ -260,6 +263,31 @@ function main(argv: string[]): number {
     }
   }
 
+  if (semantic.diagnostics.length > 0) printDiagnostics(semantic.diagnostics);
+  if (semantic.status === 'error') {
+    console.error(
+      `semantic analysis failed: ${semantic.stats.errorCount} error(s), ${semantic.stats.warningCount} warning(s).`,
+    );
+    return 1;
+  }
+
+  const generation = generateTac(semantic);
+  const cfg = buildCfg(generation.program);
+  if (options.tac) {
+    console.log(formatTac(generation.program));
+    console.log(
+      `CFG: ${cfg.functions.length} function(s), ${cfg.functions.reduce((sum, fn) => sum + fn.blocks.length, 0)} block(s), ` +
+        `${cfg.functions.reduce((sum, fn) => sum + fn.edges.length, 0)} edge(s), status=${cfg.status}.`,
+    );
+  }
+  if (options.trace) {
+    for (const step of generation.steps) {
+      console.log(`${step.event} ${step.title} — ${step.detail}`);
+    }
+    for (const event of generation.backpatch) {
+      console.log(`tac.backpatch ${event.kind} L${event.listId} — ${event.detail}`);
+    }
+  }
   if (options.json) {
     console.log(
       JSON.stringify(
@@ -277,19 +305,27 @@ function main(argv: string[]): number {
             diagnostics: semantic.diagnostics,
             steps: semantic.steps,
           },
+          tac: {
+            status: generation.status,
+            program: generation.program,
+            backpatch: generation.backpatch,
+            diagnostics: generation.diagnostics,
+            steps: generation.steps,
+          },
+          cfg,
         },
         null,
         2,
       ),
     );
   }
-
-  if (semantic.diagnostics.length > 0) {
-    printDiagnostics(semantic.diagnostics);
+  if (generation.diagnostics.length > 0) printDiagnostics(generation.diagnostics);
+  for (const error of cfg.errors) {
+    console.error(`${error.code} [icg/cfg] ${error.message}`);
   }
-  if (semantic.status === 'error') {
+  if (generation.status === 'error' || cfg.status === 'error') {
     console.error(
-      `semantic analysis failed: ${semantic.stats.errorCount} error(s), ${semantic.stats.warningCount} warning(s).`,
+      `ICG/CFG failed: ${generation.diagnostics.length + cfg.errors.length} error(s).`,
     );
     return 1;
   }
@@ -297,7 +333,9 @@ function main(argv: string[]): number {
   console.error(
     `OK: ${lexed.tokenCount} tokens, ${parsed.astNodeCount} AST nodes, ` +
       `${semantic.stats.symbolCount} symbols, ${semantic.stats.scopeCount} scopes, ` +
-      `${semantic.stats.frameCount} frame(s), ${semantic.stats.warningCount} warning(s).`,
+      `${semantic.stats.frameCount} frame(s), ${generation.instructions.length} TAC instruction(s), ` +
+      `${cfg.functions.reduce((sum, fn) => sum + fn.blocks.length, 0)} block(s), ` +
+      `${generation.backpatch.filter((event) => event.kind === 'patch').length} patch(es).`,
   );
   return 0;
 }
