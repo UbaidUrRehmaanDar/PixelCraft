@@ -262,6 +262,20 @@ semantics.
 
 ---
 
+## ADR-016 — Assembly-only JavaScript backend — **A**
+
+**Decision.** `emitJavaScript` accepts only a verified `AssembledProgram` whose
+text was parsed by the G9 assembler. It emits explicit dispatcher cases for
+decoded instructions, never AST or TAC. The generated module exposes
+`createProgram(host)`, contains a trampoline frame stack, and carries
+`assemblyTextHash`, `sourceHash` and per-instruction JS line ranges. Generated
+constants use safe JS literals including `-0`; no source text is interpolated
+as code. Invalid assembly produces no program and therefore no JavaScript.
+The reference VM remains a debugging oracle; production execution uses the
+generated JS once G11 connects it to Canvas/worker.
+
+---
+
 ## Open questions (not ours to close)
 
 | ID | Question | Blocking | Owner |

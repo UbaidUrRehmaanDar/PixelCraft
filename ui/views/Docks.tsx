@@ -144,6 +144,7 @@ export function StatusBar({
   optimizeStatus,
   targetStatus,
   assemblyStatus,
+  jsStatus,
   errorCount,
   symbolCount,
   onOpenErrors,
@@ -159,6 +160,7 @@ export function StatusBar({
   optimizeStatus: 'not-run' | 'ok' | 'error';
   targetStatus: 'not-run' | 'ok' | 'error';
   assemblyStatus: 'not-run' | 'ok' | 'error';
+  jsStatus: 'not-run' | 'ok' | 'error';
   errorCount: number;
   symbolCount: number;
   onOpenErrors: () => void;
@@ -194,6 +196,10 @@ export function StatusBar({
         <span className="status-item">
           <span className={statusDot(assemblyStatus)} aria-hidden="true" />
           Assembly: {statusLabel(assemblyStatus)}
+        </span>
+        <span className="status-item">
+          <span className={statusDot(jsStatus)} aria-hidden="true" />
+          JS: {statusLabel(jsStatus)}
         </span>
       </div>
       <div className="status-right">

@@ -1,6 +1,6 @@
-# Evidence — G2 through G9 (lexer, parser, Grammar Lab, semantics, ICG, optimization, target, assembly)
+# Evidence — G2 through G10 (… target, assembly, assembly-to-JS)
 
-Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5–G9 pages at 1440×1300).
+Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5–G10 pages at 1440×1300).
 These are actual screenshots, not mockups.
 
 | File | What it shows |
@@ -37,12 +37,14 @@ These are actual screenshots, not mockups.
 | `g9-verifier.png` | Twelve verifier rules and decoded program evidence |
 | `g9-mutation.png` | Legal constant mutation reassembled into different output |
 | `g9-invalid-opcode.png` | Invalid opcode rejected with no program and no execution |
+| `g10-asm-js-map.png` | Synchronized assembly instruction → generated JS line mapping |
+| `g10-generated-js.png` | Real generated JavaScript dispatcher module |
 
 **Automated evidence**
 
-- `npm test` — 278 tests pass across 28 files, including lexer/DFA conformance,
+- `npm test` — 287 tests pass across 30 files, including lexer/DFA conformance,
   parser/CST/AST, Grammar Lab, semantics, ICG, optimization, target analysis,
-  13 assembly/assembler/VM tests and 3 assembly-view tests.
+  assembly/assembler/VM tests, 7 assembly-to-JS tests and 2 JS-view tests.
 - Conformance test: every scanner transition in the corpus must exist in
   `core/lexer/dfa.ts`; every declared state must be reached.
 - Differential test: DFA acceptance equals independent NFA simulation for all
@@ -83,3 +85,8 @@ These are actual screenshots, not mockups.
   switch, exceptions and forced spills; mutating a legal constant changes
   observable output; an invalid opcode yields ASM002 and no program. PCASM is
   explicitly virtual, not native machine code.
+- G10 evidence: generated JS comes only from verified assembly, executes
+  through `new Function` in tests to matching output/draws, and carries hashes
+  plus real JS line ranges. Mutating assembly then translating changes output;
+  invalid assembly never produces JS. The module is downloadable as a real
+  `.js` file.

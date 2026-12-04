@@ -23,6 +23,7 @@ import { IcgView, type IcgArtifacts, type IcgMode } from './views/IcgView.tsx';
 import { OptimizeView, type OptimizeMode } from './views/OptimizeView.tsx';
 import { TargetView, type TargetMode } from './views/TargetView.tsx';
 import { AssemblyView, type AssemblyMode } from './views/AssemblyView.tsx';
+import { JsView, type JsMode } from './views/JsView.tsx';
 import { HomeView, type HomeSection } from './views/HomeView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
 import { CanvasDock, StatusBar, SymbolDock, TokenDock } from './views/Docks.tsx';
@@ -34,8 +35,8 @@ import { optimize, resolveEnabled } from '../core/optimize/index.ts';
 import type { OptimizeResult, PassId, SafePassId } from '../core/optimize/index.ts';
 import { analyzeTarget } from '../core/target/analyze.ts';
 import type { TargetAnalysisResult } from '../core/target/model.ts';
-import { assemble, emitAssembly, runAssembly } from '../core/target/index.ts';
-import type { AsmEmitResult, AssemblerResult, VmRunResult } from '../core/target/index.ts';
+import { assemble, emitAssembly, emitJavaScript, runAssembly } from '../core/target/index.ts';
+import type { AsmEmitResult, AssemblerResult, JsArtifact, VmRunResult } from '../core/target/index.ts';
 
 const SPLASH_KEY = 'pixelcraft.splash.skip';
 
@@ -59,6 +60,7 @@ interface AssemblyArtifacts {
   emit: AsmEmitResult;
   assembled: AssemblerResult;
   vm: VmRunResult | null;
+  js: JsArtifact | null;
 }
 
 const HOME_SECTIONS: Partial<Record<ViewId, HomeSection>> = {
@@ -91,6 +93,7 @@ export function App() {
   const [allocatableCount, setAllocatableCount] = useState(4);
   const [assemblyArtifacts, setAssemblyArtifacts] = useState<AssemblyArtifacts | null>(null);
   const [assemblyStatus, setAssemblyStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
+  const [jsStatus, setJsStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [splashOpen, setSplashOpen] = useState(() => !safeGetSkip());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -122,6 +125,7 @@ export function App() {
     setTargetStatus('not-run');
     setAssemblyArtifacts(null);
     setAssemblyStatus('not-run');
+    setJsStatus('not-run');
   }, []);
 
   const runOptimize = useCallback(
@@ -156,6 +160,7 @@ export function App() {
       if (!target || target.status === 'error') {
         setAssemblyArtifacts(null);
         setAssemblyStatus('not-run');
+        setJsStatus('not-run');
         return null;
       }
       const emit = emitAssembly(target.program, target);
@@ -163,9 +168,11 @@ export function App() {
       const vm = assembled.program
         ? runAssembly(assembled.program, { renderTicks: 2, maxSteps: 20_000 })
         : null;
-      const artifacts = { emit, assembled, vm };
+      const js = assembled.program ? emitJavaScript(assembled.program) : null;
+      const artifacts = { emit, assembled, vm, js };
       setAssemblyArtifacts(artifacts);
       setAssemblyStatus(emit.status === 'ok' && assembled.status === 'ok' ? 'ok' : 'error');
+      setJsStatus(js?.status === 'ok' ? 'ok' : js?.status === 'error' ? 'error' : 'not-run');
       return artifacts;
     },
     [],
@@ -379,6 +386,9 @@ export function App() {
   const assemblyMode: AssemblyMode | null =
     view === 'assembly' ? 'assembly' : view === 'assembler' ? 'assembler' : null;
 
+  const jsMode: JsMode | null =
+    view === 'asm-js-map' ? 'asm-js-map' : view === 'generated-js' ? 'generated-js' : null;
+
   const optimizeMode: OptimizeMode | null =
     view === 'constant-folding'
       ? 'constant-folding'
@@ -500,6 +510,16 @@ export function App() {
                 artifacts={icgResult}
                 onBack={() => navigate('home')}
               />
+            ) : jsMode ? (
+              assemblyArtifacts?.js && assemblyArtifacts.assembled.program ? (
+                <JsView
+                  mode={jsMode}
+                  js={assemblyArtifacts.js}
+                  program={assemblyArtifacts.assembled.program}
+                />
+              ) : (
+                <PhaseView view={view} onBack={() => navigate('home')} />
+              )
             ) : assemblyMode ? (
               assemblyArtifacts ? (
                 <AssemblyView
@@ -567,9 +587,9 @@ export function App() {
               <h2>Build</h2>
             </header>
             <p className="dock-empty">
-              Phase 9: PCASM text emitted from allocated TAC, a string-aware two-pass assembler,
-              label resolution, the mandatory verifier and a reference VM.
-              Next gate: assembly-to-JavaScript backend and synchronized mapping (G10).
+              Phase 10: verified decoded PCASM generated into explicit JavaScript dispatcher cases,
+              with synchronized assembly-to-JS line mapping and deterministic provenance hashes.
+              Next gate: Canvas runtime, worker execution, pause/stop and offline HTML export (G11).
             </p>
             <button
               type="button"
@@ -593,6 +613,7 @@ export function App() {
         optimizeStatus={optimizeStatus}
         targetStatus={targetStatus}
         assemblyStatus={assemblyStatus}
+        jsStatus={jsStatus}
         errorCount={
           (lexResult?.diagnostics.length ?? 0) +
           (parseResult?.diagnostics.length ?? 0) +
@@ -605,7 +626,9 @@ export function App() {
             ? targetResult.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length
             : 0) +
           (assemblyArtifacts
-            ? assemblyArtifacts.emit.diagnostics.length + assemblyArtifacts.assembled.diagnostics.length
+            ? assemblyArtifacts.emit.diagnostics.length +
+              assemblyArtifacts.assembled.diagnostics.length +
+              (assemblyArtifacts.js?.diagnostics.length ?? 0)
             : 0)
         }
         symbolCount={semanticResult?.stats.symbolCount ?? 0}

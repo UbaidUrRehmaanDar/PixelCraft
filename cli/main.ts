@@ -22,6 +22,7 @@ import { analyzeTarget } from '../core/target/analyze.ts';
 import { emitAssembly } from '../core/target/asm.ts';
 import { assemble } from '../core/target/assembler.ts';
 import { runAssembly } from '../core/target/vm.ts';
+import { emitJavaScript } from '../core/target/jsgen.ts';
 
 const VERSION = '0.1.0';
 
@@ -49,7 +50,7 @@ const HELP = `PixelCraft Compiler Studio CLI ${VERSION}
 Usage:
   npm run compile -- <file.pxl> [options]
   npm run compile -- assemble <file.pasm>
-  npm run compile -- translate <file.pasm>
+  npm run compile -- translate <file.pasm> [-o out.js]
 
 Options:
   --tokens        print the token table
@@ -59,17 +60,17 @@ Options:
   --target        print liveness/allocation/frame summary
   --registers N   allocatable target registers (1-4, default 4)
   --asm           print emitted PCASM assembly and assembler status
-  --js            print generated JavaScript (not implemented before G10)
+  --js            print generated JavaScript from verified assembly
   --no-opt        disable optional optimizations; semantic validation still runs
   --trace         include algorithm step traces
   --json          structured JSON output
-  -o, --out FILE  write optimized TAC, or PCASM when --asm is selected
+  -o, --out FILE  write optimized TAC, PCASM with --asm, or JavaScript with --js
   -h, --help      show this help
   -v, --version   show the version
 
-Current gate: G9. Lexer, parser, semantic/type analysis, typed TAC/CFG, safe
-optimization, target analysis, PCASM emission, assembler/verifier and the
-reference VM run for real. JavaScript generation is refused until G10.`;
+Current gate: G10. Lexer, parser, semantic/type analysis, TAC/CFG, optimization,
+target analysis, PCASM assembly/verifier, reference VM and assembly-derived
+JavaScript generation run for real.`;
 
 function parseArgs(argv: string[]): Options {
   const options: Options = {
@@ -245,6 +246,56 @@ function runAssembleCommand(target: string, options: Options): number {
   return 0;
 }
 
+
+function runTranslateCommand(target: string, options: Options): number {
+  const path = resolve(target);
+  let text: string;
+  try {
+    const stats = statSync(path);
+    if (!stats.isFile()) {
+      console.error(`error: not a file: ${target}`);
+      return 2;
+    }
+    if (stats.size > DEFAULT_LIMITS.sourceBytes) {
+      console.error(`error: IOF003 assembly is ${stats.size} bytes; limit is ${DEFAULT_LIMITS.sourceBytes}.`);
+      return 2;
+    }
+    text = readFileSync(path, 'utf8');
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    console.error(`error: IOF001 cannot read ${target}${code ? ` (${code})` : ''}`);
+    return 2;
+  }
+  const assembled = assemble(text);
+  if (assembled.status !== 'ok' || !assembled.program) {
+    printDiagnostics(assembled.diagnostics);
+    console.error('assembly verification failed; no JavaScript was generated.');
+    return 1;
+  }
+  const javascript = emitJavaScript(assembled.program);
+  if (javascript.status !== 'ok') {
+    printDiagnostics(javascript.diagnostics);
+    console.error('JavaScript generation failed; no artifact was written.');
+    return 1;
+  }
+  if (options.output) {
+    try {
+      writeFileSync(resolve(options.output), javascript.source, 'utf8');
+      console.error(`wrote ${options.output} (${javascript.metadata.instructionCount} mapped instruction(s))`);
+    } catch (error) {
+      console.error(`error: IOF001 cannot write ${options.output} (${(error as Error).message}); no artifact was completed.`);
+      return 2;
+    }
+  } else {
+    console.log(javascript.source);
+  }
+  console.error(
+    `translate: status=ok, backend=${javascript.metadata.backend}, instructions=${javascript.metadata.instructionCount}, ` +
+      `assemblyHash=${javascript.metadata.assemblyTextHash.slice(0, 12)}…, jsHash=${javascript.metadata.sourceHash.slice(0, 12)}…`,
+  );
+  return 0;
+}
+
 function main(argv: string[]): number {
   let options: Options;
   try {
@@ -272,12 +323,9 @@ function main(argv: string[]): number {
     return 2;
   }
   if (input === 'assemble') return runAssembleCommand(target, options);
-  if (input === 'translate') {
-    console.error('error: assembly-to-JavaScript generation is not implemented at G9; no artifact was fabricated.');
-    return 2;
-  }
-  if (options.js) {
-    console.error('error: JavaScript generation is not implemented at G9; no artifact was fabricated.');
+  if (input === 'translate') return runTranslateCommand(target, options);
+  if (options.asm && options.js) {
+    console.error('error: choose either --asm or --js for text output.');
     return 2;
   }
 
@@ -370,6 +418,16 @@ function main(argv: string[]): number {
     assembled?.program
       ? runAssembly(assembled.program, { renderTicks: 2, maxSteps: 20_000 })
       : null;
+  const javascript =
+    assembled?.program ? emitJavaScript(assembled.program) : null;
+  if (options.js && javascript) {
+    console.log(javascript.source);
+    console.error(
+      `JS: status=${javascript.status}, backend=${javascript.metadata.backend}, ` +
+        `instructions=${javascript.metadata.instructionCount}, assemblyHash=${javascript.metadata.assemblyTextHash.slice(0, 12)}…, ` +
+        `jsHash=${javascript.metadata.sourceHash.slice(0, 12)}…`,
+    );
+  }
   if (options.asm && emittedAssembly && assembled) {
     console.log(emittedAssembly.text);
     console.log(
@@ -483,6 +541,15 @@ function main(argv: string[]): number {
                   diagnostics: assembled.diagnostics,
                   program: assembled.program,
                 },
+                js: javascript
+                  ? {
+                      status: javascript.status,
+                      metadata: javascript.metadata,
+                      diagnostics: javascript.diagnostics,
+                      debugMap: javascript.debugMap,
+                      source: javascript.source,
+                    }
+                  : null,
                 vm: vm
                   ? {
                       status: vm.status,
@@ -564,7 +631,20 @@ function main(argv: string[]): number {
     console.error('assembly or verifier failed; no artifact was written.');
     return 1;
   }
-  if (options.output && options.asm) {
+  if (!javascript || javascript.status === 'error') {
+    if (javascript) printDiagnostics(javascript.diagnostics);
+    console.error('JavaScript generation failed; no artifact was written.');
+    return 1;
+  }
+  if (options.output && options.js) {
+    try {
+      writeFileSync(resolve(options.output), javascript.source, 'utf8');
+      console.error(`wrote ${options.output} (generated JavaScript)`);
+    } catch (error) {
+      console.error(`error: IOF001 cannot write ${options.output} (${(error as Error).message}); no artifact was completed.`);
+      return 2;
+    }
+  } else if (options.output && options.asm) {
     try {
       writeFileSync(resolve(options.output), emittedAssembly.text, 'utf8');
       console.error(`wrote ${options.output} (PCASM assembly)`);
@@ -606,7 +686,8 @@ function main(argv: string[]): number {
       `optimization ${optimization.stats.inputInstructions} -> ${optimization.stats.outputInstructions} instruction(s), ` +
       `${optimization.stats.changes} change(s), equivalence=${optimization.equivalence.status}, ` +
       `target registers=${targetAnalysis.stats.allocatedToRegisters} spills=${targetAnalysis.stats.spilled} slots=${targetAnalysis.stats.totalSlots}, ` +
-      `assembly ${assembled.stats.instructions} instruction(s), verifier=${assembled.verifier.status}, referenceVM=${vm?.status ?? 'not-run'}.`,
+      `assembly ${assembled.stats.instructions} instruction(s), verifier=${assembled.verifier.status}, referenceVM=${vm?.status ?? 'not-run'}, ` +
+      `js=${javascript.metadata.instructionCount} mapped case(s), jsHash=${javascript.metadata.sourceHash.slice(0, 12)}…`,
   );
   return 0;
 }

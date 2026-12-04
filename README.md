@@ -138,16 +138,22 @@ provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
   and return/terminator correctness. A reference VM executes the decoded
   program for differential evidence. CLI adds `--asm` and `assemble`. PCASM is
   a virtual ISA, **not** native machine code.
+- **G10 Assembly → JS:** the JavaScript backend consumes only a verified
+  `AssembledProgram`, emits a deterministic module with a dispatcher case for
+  every assembly instruction, explicit PC/frame/register/slot code, a
+  trampoline frame stack, safe constant serialization, provenance hashes and a
+  synchronized assembly-line → JS-line map. Generated JS is executed in tests
+  against the TAC oracle and reference VM; CLI adds `--js` and
+  `translate <file.pasm>`. Nothing from AST or TAC is imported by this backend.
 
 ## What is deliberately absent right now
 
-No assembly-derived JavaScript, production runtime worker, Canvas execution or
-offline export. The reference VM is a G9 debugging/verification oracle, not the
-production Run path. The CLI refuses JavaScript output rather than fabricating
-it.
+No production runtime worker, Canvas window, Run/Step/Stop controls or offline
+HTML export. The reference VM remains a debugging oracle, not the Run path. The
+generated JavaScript module is real and exported; connecting it to Canvas and
+the worker runtime is the next gate.
 
 ## Next gate
 
-**G10:** assembly-to-JavaScript backend that consumes only decoded assembly,
-with synchronized assembly → JS mapping, invalid-assembly blocking and
-reference-matching integration tests.
+**G11:** generated-JS worker execution, Canvas rendering, Run/Step/Stop, VM
+trace, persistent globals, render ticks and offline self-contained HTML export.
