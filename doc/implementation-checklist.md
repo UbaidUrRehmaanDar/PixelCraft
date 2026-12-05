@@ -64,7 +64,7 @@ across a call keeps its value in both the VM and the generated JavaScript.
 |---|---|---|
 | B1 | `switch` labels: int/string, negatives, `default` last, no fall-through, duplicates rejected | VERIFIED |
 | B2 | `throw` strings only; uncaught terminates with `RUN001` | DONE |
-| B3 | Runtime **faults** (`RUN002`, `RUN005`) stay terminal and never enter `catch` | **Open decision** — recommendation: keep terminal (the budget fault protects the Studio) and state it in the report |
+| B3 | Runtime **faults** (`RUN002`, `RUN005`) stay terminal and never enter `catch` | RESOLVED — documented in `doc/isa.md` §5 and report §9; the budget fault must remain terminal to protect the Studio |
 | B4 | Dynamic division → IEEE `Infinity`/`NaN`; dynamic modulo → `NaN` | VERIFIED (+ explicit `%` case in runtime tests) |
 | B5 | Colour normalisation, 3/6/8 digits, alpha order | DONE |
 | B6 | `canvas` literal 1–4096, top-level once; `on_render` optional | DONE |
@@ -80,11 +80,11 @@ across a call keeps its value in both the VM and the generated JavaScript.
 | D3 | ADR-004/005/006 updated; ADR-019 records the ruling | DONE |
 | D4 | 31 = minimum, 37-word extras = extensions, W1–W16 = milestones, impl + test per row | DONE |
 | D5 | No wording presents the ruling as the real lecturer's approval | DONE |
-| RPT-1 | Restructure `doc/report.md` into the mandated twelve sections | TODO (largest remaining doc task) |
-| RPT-2 | Report §8 reflects the new register table and spill examples | DONE (prose updated); re-render pending with RPT-1 |
-| RPT-3 | Regenerate `doc/report.pdf` and the bundle | TODO (after RPT-1) |
-| SUB-1 | `npm run release:zip` for the portal (full bundle; minimal as fallback) | TODO |
-| VIVA-1 | Viva entries on `R0` returns, `R1–R3` callee-saved, `R7` reserved and "why JS comes from assembly" | TODO |
+| RPT-1 | Restructure `doc/report.md` into the mandated twelve sections | DONE — §1–§12 in the mandated order, references and appendix |
+| RPT-2 | Report §7 states the approved register table and return path | DONE |
+| RPT-3 | Regenerate `doc/report.pdf` and the bundle | DONE (regenerated from the restructured source) |
+| SUB-1 | `npm run release:zip` for the portal (full bundle; minimal as fallback) | DONE — ~9.4 MB archive + `SUBMISSION.md` |
+| VIVA-1 | Viva entries on `R0` returns, `R1–R3` callee-saved and "why JS comes from assembly" | DONE — V56–V58 (58 questions) |
 
 ## F. Explicitly out of scope
 

@@ -197,9 +197,9 @@ export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
     id: 'REL18',
     requirement: 'Report follows the mandated twelve-section structure',
     command: 'manual review',
-    status: 'partial',
-    evidence: 'doc/report.md; doc/instructor-rulings.md',
-    note: 'The mandated sections exist in substance (introduction, language, architecture, phases, IR, PCASM, assembler/VM, JS, optimization, testing, conclusion, references); the reordering/merging into the exact twelve headings is RPT-1.',
+    status: 'passed',
+    evidence: 'doc/report.md §1–§12 + references, doc/report.pdf',
+    note: 'Sections are the twelve mandated headings in order, with references [1]–[8] and a reproduction appendix; PDF rendered from the same source.',
   },
   {
     id: 'REL15',

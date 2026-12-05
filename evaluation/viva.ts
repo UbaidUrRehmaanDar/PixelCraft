@@ -563,4 +563,34 @@ export const VIVA_QUESTIONS: readonly VivaQuestion[] = [
     route: 'diagnostics',
     followUp: 'Which phase is skipped after a semantic error?',
   },
+  {
+    id: 'V56',
+    phase: 'Target analysis',
+    difficulty: 'intermediate',
+    question: 'Why is R0 excluded from allocation, and where does the return value live?',
+    answer:
+      'The approved ABI reserves R0 for return values, so the allocator only colours temps into R1–R3 (R4–R6 are scratch, R7 is the reserved frame pointer). A callee places its result in R0: the emitter moves a value living in R1–R3 or a spill slot into R0 first (MOV R0, src; RET R0), and the caller\'s CALL copies R0 into the destination. The verifier rejects any instruction that uses R7 as data, any RET that does not name R0 and any CALL/HOST that would write R0.',
+    route: 'regalloc',
+    followUp: 'What would break if the allocator used R0 for a temp that is live across a call?',
+  },
+  {
+    id: 'V57',
+    phase: 'Target analysis',
+    difficulty: 'advanced',
+    question: 'R1–R3 are callee-saved here. What makes that true, and how do you prove it?',
+    answer:
+      'Every activation gets its own register bank (makeFrame allocates a fresh r[8]), so a callee physically cannot overwrite the caller\'s R1–R3; the VM keeps one bank per frame on its explicit frame stack. The proof is tests/unit/abi.test.ts: a value computed before a call is still correct afterwards in both the reference VM and the generated JavaScript, and the generated module is asserted to create a per-frame bank.',
+    route: 'regalloc',
+    followUp: 'Which registers are caller-clobbered, and what does that mean for the emitter?',
+  },
+  {
+    id: 'V58',
+    phase: 'Code generation',
+    difficulty: 'intermediate',
+    question: 'How do you prove the JavaScript really comes from the assembly and not from the AST?',
+    answer:
+      'Three ways. Structurally, core/target/jsgen.ts imports only the assembled-program model, the hash helper and diagnostics - a unit test asserts it imports nothing from the AST, TAC or semantic layers. Behaviourally, changing a legal constant in the .pasm text and reassembling changes the generated program output while the source is untouched. And invalid assembly produces no JavaScript at all, because the verifier must pass first.',
+    route: 'asm-js-map',
+    followUp: 'What does the generated module contain instead of a tree walk?',
+  },
 ] as const;

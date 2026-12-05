@@ -20,7 +20,7 @@ test('evaluation dashboard: checklist, viva, demo, self-test and cheat sheets', 
 
   await page.locator('.nav-item', { hasText: 'Viva bank' }).click();
   await expect(page.getByTestId('viva-view')).toBeVisible();
-  await expect(page.getByText('55 questions')).toBeVisible();
+  await expect(page.getByText('58 questions')).toBeVisible();
   await page.getByLabel('Search viva questions').fill('liveness');
   await page.getByRole('button', { name: /liveness analysis/i }).click();
   await expect(page.getByRole('heading', { name: 'What is liveness analysis?' })).toBeVisible();

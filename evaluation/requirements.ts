@@ -211,7 +211,7 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
     topic: 'Viva question bank (≥50, non-duplicate)',
     route: 'viva',
     evidence: 'evaluation/viva.ts',
-    fixture: '55 questions across all compiler phases',
+    fixture: '58 questions across all compiler phases',
     status: 'passed',
     note: 'Answers are checked against current engine behaviour; no model-generated claims.',
   },

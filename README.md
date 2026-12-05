@@ -188,7 +188,7 @@ Key documents: `doc/report.md` (release report and limitations),
 - **G12 Evaluation dashboard:** a global diagnostic catalogue with source caret
   excerpts and phase-stop status; a cross-phase origin inspector joining TAC →
   assembly PC → generated-JS line → sampled runtime; a 33-row requirement matrix
-  with passed/partial/not-tested/pending-teacher states; 55 viva questions; a
+  with passed/partial/not-tested/pending-teacher states; 58 viva questions; a
   12-question self-test with rationales; a 12-step demo walkthrough; and
   printable cheat sheets. Every sidebar destination resolves to a real page.
 - **G13 Release hardening:** `evaluation/release.ts` records 14 acceptance

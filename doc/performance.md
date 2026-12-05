@@ -67,6 +67,13 @@ links still decide visibility, so shadowing semantics are unchanged.
 | semantic analysis | 1 608.7 ms | 96.4 ms |
 | whole pipeline (to generated JS) | ~2.6 s | ~1.33 s |
 
+**After the register-convention change** the same 149 kB source takes **~3.1 s**
+end to end: with three allocatable registers instead of four, far more temps
+spill, and the spill loads/stores lengthen selection, assembly and translation.
+It is still inside the 10 s `compileMs` budget, but the headroom is now ~3×
+rather than ~7×. The presentation corpus is unaffected (6–8 ms), and the demo
+sources are two orders of magnitude smaller than this probe.
+
 Remaining time at that size is dominated by the optimizer (~856 ms), which
 clones the program per pass; it is linear-ish with a large constant and is the
 next candidate if larger inputs ever matter.

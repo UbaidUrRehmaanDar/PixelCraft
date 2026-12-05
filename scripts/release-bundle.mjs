@@ -43,6 +43,7 @@ const copy = (from, to) => {
 };
 
 copy('dist', 'studio');
+if (existsSync('SUBMISSION.md')) copy('SUBMISSION.md', 'SUBMISSION.md');
 copy('public/release', 'samples');
 mkdirSync(join(outRoot, 'docs'), { recursive: true });
 for (const file of ['doc/report.md', 'doc/test-manifest.json', 'doc/accessibility.md', 'doc/performance.md']) {

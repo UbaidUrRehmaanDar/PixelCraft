@@ -26,7 +26,8 @@
     "serve:dist": "node scripts/serve-dist.mjs",
     "release:report-pdf": "node scripts/report-pdf.mjs",
     "release:verify-bundle": "node scripts/verify-bundle.mjs",
-    "release:rehearse": "node scripts/rehearse-demo.mjs"
+    "release:rehearse": "node scripts/rehearse-demo.mjs",
+    "release:zip": "node scripts/release-zip.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
