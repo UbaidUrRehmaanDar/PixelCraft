@@ -121,7 +121,9 @@ validation, TAC, assembly or JavaScript translation.
 
 Liveness is a fixed-point may-analysis over normal and exception edges.
 Interference is conservative (simultaneously live and read-together values).
-Greedy colouring assigns R0–R3; R4–R6 are scratch and R7 is reserved. Forced
+Greedy colouring assigns R1–R3; R0 carries return values, R4–R6 are scratch and
+R7 is the reserved frame pointer. A value returned from `R1–R3` or a spill slot
+is moved into `R0` before `RET`, so every return path names `R0`. Forced
 spills receive distinct frame slots.
 
 PCASM is a **custom virtual educational ISA** — a register machine with its own
@@ -289,7 +291,10 @@ not-tested and pending-teacher items. Known limitations include:
 
 These limitations are shown in the app rather than hidden in a release note.
 
-## 12. Pending teacher questions
+## 12. Teacher questions and recorded rulings
+
+**Status:** Q1–Q5 are answered in a *simulated* ruling (see below); the real
+lecturer's written reply is still outstanding, and these were the questions:
 
 1. **Q1 ISA:** Is virtual PCASM acceptable, or is a native/conventional ISA
    required? If required, the target and assembly-to-JS backend must change.
@@ -304,6 +309,23 @@ These limitations are shown in the app rather than hidden in a release note.
    unknown. This project therefore does **not** assume those three carry equal
    weight, and nothing here is prioritised on that guess; the rubric or
    assignment sheet would settle it.
+
+### Recorded rulings (simulated)
+
+Q1–Q5 were answered by the project owner writing in the instructor's role and
+are recorded in `doc/instructor-rulings.md`: PCASM approved (conditional on the
+real five-stage pipeline), LLR read as LALR(1) with the mandated merge witness,
+the 31-item checklist as the minimum baseline with the 37-word additions treated
+as extensions, W1–W16 as milestones, the six behaviour defaults approved with
+clarifications, and grading at 50 % implementation / 30 % demo-viva / 20 %
+report.
+
+Those answers are **not** the real lecturer's approval and they establish no real
+deadline, portal or rubric; they are labelled simulated wherever they appear. The
+one implementation change they force is the register convention (`R0` reserved
+for returns, `R1–R3` allocatable and callee-saved), tracked as `RC-1` in
+`doc/implementation-checklist.md` together with the twelve-section report
+restructure (`RPT-1`).
 
 No teacher approval is inferred from passing tests, and no mark weighting is
 inferred from the absence of a rubric.
