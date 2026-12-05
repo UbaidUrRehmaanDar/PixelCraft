@@ -19,7 +19,9 @@
     "test:e2e": "playwright test",
     "compile": "tsx cli/main.ts",
     "release:check": "npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e",
-    "release:manifest": "node scripts/release-manifest.mjs"
+    "release:manifest": "node scripts/release-manifest.mjs",
+    "release:bench": "tsx scripts/benchmark.ts",
+    "release:bundle": "node scripts/release-bundle.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

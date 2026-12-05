@@ -124,10 +124,10 @@ export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
   {
     id: 'REL09',
     requirement: 'Performance on the presentation-sized corpus',
-    command: 'manual timing',
-    status: 'partial',
-    evidence: 'bounded limits; demo timings',
-    note: 'Compile/run are responsive on the demo corpus; no formal benchmark against arbitrary large inputs.',
+    command: 'npm run release:bench',
+    status: 'passed',
+    evidence: 'doc/performance.md',
+    note: 'Demo corpus compiles in 5–6 ms end to end; a 149 kB source takes ~1.3 s after fixing two quadratic defects. No claim is made for arbitrary inputs.',
   },
   {
     id: 'REL10',
@@ -142,8 +142,8 @@ export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
     requirement: 'Full demo rehearsed on the teacher presentation machine',
     command: 'manual rehearsal',
     status: 'not-tested',
-    evidence: 'evaluation/demo.ts',
-    note: 'Playwright is not a substitute for the actual presentation browser/machine.',
+    evidence: 'evaluation/demo.ts; doc/evidence/g13-demo-rehearsal.json',
+    note: 'All twelve steps open real pages in an automated walkthrough; the presentation browser/machine rehearsal is still manual.',
   },
   {
     id: 'REL12',
@@ -168,6 +168,14 @@ export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
     status: 'pending-teacher',
     evidence: 'doc/teacher-questions.md',
     note: 'The W1–W16 map is inherited from the supplied plan, not verified against the missing syllabus.',
+  },
+  {
+    id: 'REL15',
+    requirement: 'Packaged offline build with verifiable hashes',
+    command: 'npm run release:bundle',
+    status: 'passed',
+    evidence: 'release/pixelcraft-studio-<version>/ (git-ignored)',
+    note: 'Studio build, samples, report, performance and accessibility notes plus evidence; SHA256SUMS.txt verified after packing.',
   },
 ] as const;
 

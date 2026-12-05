@@ -49,14 +49,15 @@ These are actual screenshots, not mockups.
 | `g12-diagnostics.png` | Diagnostic catalogue phase statuses and honest empty current-diagnostics state |
 | `g12-diagnostic-codes.png` | Locked primary-code registry grouped by phase |
 | `g12-origin.png` | TAC row linked to assembly PC, JS line and sampled runtime registers |
-| `g13-release.png` | Release evidence page: manifest counts, 14 acceptance checks and visible limitations |
+| `g13-release.png` | Release evidence page: manifest counts, 15 acceptance checks and visible limitations |
+| `g13-demo-rehearsal.json` | Automated walkthrough of all twelve demo steps: destination heading and open time per step |
 
 **Automated evidence**
 
-- `npm test` — 312 tests pass across 35 files, including lexer/DFA conformance,
+- `npm test` — 315 tests pass across 36 files, including lexer/DFA conformance,
   parser/CST/AST, Grammar Lab, semantics, ICG, optimization, target analysis,
   assembly/assembler/VM tests, runtime, execution and evaluation-data/view tests.
-- `npx playwright test` — 19 end-to-end tests pass, including canvas pixels,
+- `npx playwright test` — 20 end-to-end tests pass, including canvas pixels,
   pause/frame stability, single-tick step, Stop, `RUN001`, bounded infinite loop,
   standalone download, offline `file://` execution, evaluation views, real
   diagnostic excerpts and every sidebar destination.

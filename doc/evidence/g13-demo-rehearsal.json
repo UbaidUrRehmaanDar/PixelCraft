@@ -1,0 +1,103 @@
+{
+  "recordedAt": "2026-12-05T15:01:20.464Z",
+  "kind": "automated walkthrough (Playwright, local dev server)",
+  "notCovered": "presentation-machine rehearsal, projector/resolution checks and spoken cues are still manual",
+  "steps": [
+    {
+      "id": "D01",
+      "title": "Start with the pipeline",
+      "route": "home",
+      "heading": "PixelCraft Compiler Studio",
+      "ms": 239,
+      "status": "opened"
+    },
+    {
+      "id": "D02",
+      "title": "Compile the D5 animation",
+      "route": "tokens",
+      "heading": "Token table",
+      "ms": 252,
+      "status": "opened"
+    },
+    {
+      "id": "D03",
+      "title": "Inspect the CST and AST",
+      "route": "parse-tree",
+      "heading": "CST / AST",
+      "ms": 311,
+      "status": "opened"
+    },
+    {
+      "id": "D04",
+      "title": "Show typed semantics",
+      "route": "annotated-tree",
+      "heading": "Annotated tree",
+      "ms": 243,
+      "status": "opened"
+    },
+    {
+      "id": "D05",
+      "title": "Demonstrate FIRST/FOLLOW live",
+      "route": "first-follow",
+      "heading": "Nullable, FIRST and FOLLOW",
+      "ms": 304,
+      "status": "opened"
+    },
+    {
+      "id": "D06",
+      "title": "Show LALR conflict evidence",
+      "route": "lalr",
+      "heading": "LALR(1) table",
+      "ms": 218,
+      "status": "opened"
+    },
+    {
+      "id": "D07",
+      "title": "Trace a typed expression into TAC",
+      "route": "tac",
+      "heading": "Three-address code",
+      "ms": 214,
+      "status": "opened"
+    },
+    {
+      "id": "D08",
+      "title": "Prove optimization is guarded",
+      "route": "constant-folding",
+      "heading": "Constant folding",
+      "ms": 355,
+      "status": "opened"
+    },
+    {
+      "id": "D09",
+      "title": "Show a spill and its assembly",
+      "route": "regalloc",
+      "heading": "Register allocation",
+      "ms": 266,
+      "status": "opened"
+    },
+    {
+      "id": "D10",
+      "title": "Prove assembly drives JavaScript",
+      "route": "asm-js-map",
+      "heading": "Assembly → JavaScript map",
+      "ms": 581,
+      "status": "opened"
+    },
+    {
+      "id": "D11",
+      "title": "Run the animation in the worker",
+      "route": "canvas",
+      "heading": "Canvas execution",
+      "ms": 284,
+      "status": "opened"
+    },
+    {
+      "id": "D12",
+      "title": "Close with evidence and honest limits",
+      "route": "checklist",
+      "heading": "Requirement checklist",
+      "ms": 191,
+      "status": "opened"
+    }
+  ]
+}

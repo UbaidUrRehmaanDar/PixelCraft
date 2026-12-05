@@ -197,7 +197,27 @@ fail merely because it lost a click race with the 1.6 s timer.
 
 `npm run release:check` chains typecheck → lint → unit → build → e2e;
 `npm run release:manifest` rewrites the manifest from a real run and refuses to
-run without explicit counts.
+run without explicit counts; `npm run release:bundle` packs the build, samples,
+report and evidence with a SHA-256 manifest.
+
+### 10.1 Performance
+
+`doc/performance.md` records stage-by-stage timings from
+`npm run release:bench`: the demo corpus compiles end to end in 5–6 ms, and
+growth is roughly linear (a 4× larger synthetic source costs ~3.5× the time).
+That pass found and fixed two genuine quadratic defects — the line-start table
+was rebuilt per span, and symbol lookup scanned the whole scope — which cut a
+149 kB source from ~2.6 s to ~1.33 s, with semantic analysis dropping from
+1 609 ms to 96 ms. `tests/unit/performance.test.ts` guards both the corrected
+scope resolution and the scaling behaviour.
+
+### 10.2 Demo rehearsal
+
+`tests/e2e/rehearsal.spec.ts` selects each of the twelve demo steps, presses its
+“Open <route>” button and asserts the destination page renders a real heading
+and no placeholder, writing `doc/evidence/g13-demo-rehearsal.json`. This proves
+the script matches the shipped UI; it does not replace the rehearsal on the
+presentation machine, which stays `not tested` in the release checklist.
 
 Evidence screenshots in `doc/evidence/` are captured by Playwright from the
 actual app. They are not mockups.
@@ -215,7 +235,11 @@ not-tested and pending-teacher items. Known limitations include:
 - only Chrome `file://` offline export is verified;
 - the full Studio static build is served locally, not double-clicked;
 - accessibility has labels/focus/reduced-motion but no full screen-reader audit;
-- the presentation machine has not been tested.
+- the presentation machine has not been tested (only an automated walkthrough of
+  the twelve demo steps is recorded);
+- performance is measured on one developer machine (see `doc/performance.md`);
+- the packaged bundle is served locally, not double-clicked, and is git-ignored
+  because it contains build output.
 
 These limitations are shown in the app rather than hidden in a release note.
 
@@ -241,6 +265,13 @@ npm test
 npm run build
 npx playwright test
 npm run dev -- --port 5189
+```
+
+Optional release artifacts:
+
+```bash
+npm run release:bench    # stage timings → doc/performance.md table
+npm run release:bundle   # release/pixelcraft-studio-<version>/ + SHA256SUMS.txt
 ```
 
 CLI examples:

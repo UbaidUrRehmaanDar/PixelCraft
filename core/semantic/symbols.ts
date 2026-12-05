@@ -151,20 +151,31 @@ export class SymbolTable {
 
   /** A declaration in the current scope, used for duplicate diagnostics. */
   local(name: string): SymbolInfo | undefined {
-    for (const id of this.current.symbols) {
+    const candidates = this.#byName.get(name);
+    if (!candidates) return undefined;
+    const scopeId = this.current.id;
+    for (const id of candidates) {
       const symbol = this.#symbols.get(id);
-      if (symbol?.name === name) return symbol;
+      if (symbol?.scopeId === scopeId) return symbol;
     }
     return undefined;
   }
 
-  /** Nearest visible declaration, walking parent links. */
+  /**
+   * Nearest visible declaration, walking parent links. Uses the name index
+   * instead of scanning every symbol in the scope: the previous linear scan
+   * made each declaration O(scope size), so a 150 kB file spent seconds in
+   * symbol lookup alone. Scope links still decide visibility, so shadowing
+   * behaves exactly as before.
+   */
   lookup(name: string): SymbolInfo | undefined {
+    const candidates = this.#byName.get(name);
+    if (!candidates) return undefined;
     for (let index = this.#stack.length - 1; index >= 0; index -= 1) {
-      const scope = this.#stack[index];
-      for (const id of scope.symbols) {
+      const scopeId = this.#stack[index].id;
+      for (const id of candidates) {
         const symbol = this.#symbols.get(id);
-        if (symbol?.name === name) return symbol;
+        if (symbol?.scopeId === scopeId) return symbol;
       }
     }
     return undefined;

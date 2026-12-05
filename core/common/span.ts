@@ -46,10 +46,29 @@ function normalizeOffset(source: string, offset: number): number {
   return Math.max(0, Math.min(source.length, Math.trunc(offset)));
 }
 
+/**
+ * One-entry cache of the line-start table. `positionAt` is called once per
+ * token *and* once per scanner transition, so recomputing the table each time
+ * made scanning quadratic in source length (2.5 kB took ~90 ms; the 256 kB
+ * limit was effectively unreachable). The cache is single-slot on purpose: it
+ * only ever holds the source currently being compiled, so nothing is retained
+ * after a compile finishes.
+ */
+let cachedSource: string | null = null;
+let cachedLineStarts: number[] | null = null;
+
+function lineStartsFor(source: string): number[] {
+  if (cachedLineStarts !== null && cachedSource === source) return cachedLineStarts;
+  const starts = computeLineStarts(source);
+  cachedSource = source;
+  cachedLineStarts = starts;
+  return starts;
+}
+
 /** Line/column (1-based) for a UTF-16 offset. */
 export function positionAt(source: string, offset: number): Position {
   const clamped = normalizeOffset(source, offset);
-  const starts = computeLineStarts(source);
+  const starts = lineStartsFor(source);
   let low = 0;
   let high = starts.length - 1;
   while (low <= high) {

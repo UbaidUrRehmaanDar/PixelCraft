@@ -48,6 +48,8 @@ acceptance**; it is not native x86/MIPS/RISC-V/WAT.
 | `npm run test:e2e` | Playwright against the local dev server (uses system Chrome) |
 | `npm run release:check` | typecheck → lint → unit → build → e2e in one command |
 | `npm run release:manifest` | rewrite `doc/test-manifest.json` from a real run |
+| `npm run release:bench` | stage timings for the demo corpus → `doc/performance.md` |
+| `npm run release:bundle` | pack build + samples + docs + `SHA256SUMS.txt` under `release/` |
 | `npm run compile -- <file.pxl> [flags]` | CLI; flags are documented in `--help` |
 
 `release:manifest` refuses to run without `UNIT_TESTS`, `UNIT_FILES` and
@@ -186,6 +188,17 @@ Key documents: `doc/report.md` (release report and limitations),
   `.js` and standalone `.html` samples under `public/release/` are produced by
   the current CLI. `doc/report.md` and `doc/accessibility.md` state what is
   verified and what is not.
+- **G13 performance pass:** `doc/performance.md` records measured stage timings
+  (demo corpus 5–6 ms end to end). The pass found and fixed two real quadratic
+  defects — the line-start table was rebuilt for every span and symbol lookup
+  scanned the whole scope — cutting a 149 kB source from ~2.6 s to ~1.33 s.
+  `tests/unit/performance.test.ts` guards the corrected scope resolution and
+  the scaling behaviour.
+- **G13 demo rehearsal and packaging:** `tests/e2e/rehearsal.spec.ts` walks all
+  twelve demo steps through the real UI and writes
+  `doc/evidence/g13-demo-rehearsal.json`; `npm run release:bundle` produces a
+  hash-verified offline bundle (Studio build, D1/D5 samples, report, timings,
+  evidence) that is served locally, not double-clicked.
 
 ## What is deliberately absent right now
 
