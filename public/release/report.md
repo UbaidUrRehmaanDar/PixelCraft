@@ -240,7 +240,7 @@ npm run lint
 npm test
 npm run build
 npx playwright test
-npm run dev -- --port 5180
+npm run dev -- --port 5189
 ```
 
 CLI examples:
