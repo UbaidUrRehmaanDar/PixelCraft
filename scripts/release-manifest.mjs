@@ -6,7 +6,7 @@
  * Usage:
  *   UNIT_TESTS=310 UNIT_FILES=35 E2E_TESTS=19 npm run release:manifest
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { copyFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -18,6 +18,11 @@ if (![unit, files, e2e].every((value) => Number.isInteger(value) && value > 0)) 
   process.exit(1);
 }
 const commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+// npm is a .cmd shim on Windows, so it has to run through the shell there.
+const npmVersion =
+  process.platform === 'win32'
+    ? execSync('npm --version', { encoding: 'utf8' }).trim()
+    : execFileSync('npm', ['--version'], { encoding: 'utf8' }).trim();
 const manifest = {
   schemaVersion: 1,
   recordedAt: new Date().toISOString().slice(0, 10),
@@ -25,7 +30,7 @@ const manifest = {
   environment: {
     os: process.platform === 'win32' ? 'Windows' : process.platform,
     node: process.version,
-    npm: execFileSync('npm', ['--version'], { encoding: 'utf8' }).trim(),
+    npm: npmVersion,
     browser: 'Chrome (system channel)',
   },
   commands: [

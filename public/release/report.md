@@ -1,0 +1,255 @@
+# PixelCraft Compiler Studio — Release Report
+
+**Scope:** implementation through G13 (release hardening). This report describes
+code that is present in this repository. It does not claim teacher approval of
+the virtual ISA, terminology or course materials; those questions remain
+pending and are listed in §12.
+
+**Repository:** single npm package. Node 20+ (verified on Node v26.13.1, npm
+11.20.0), React 19, Vite, TypeScript strict, Vitest and Playwright/Chrome.
+
+---
+
+## 1. Objectives
+
+PixelCraft is an offline educational compiler studio for a small statically
+typed C-like graphics language. The artefact chain is deliberately vertical:
+
+```text
+.pxl source
+  → explicit lexical DFA
+  → recursive-descent parser (CST + AST)
+  → typed AST / symbol tables / SDD traces
+  → typed TAC + CFG + backpatching
+  → verified optimization
+  → liveness / interference / register allocation / frames
+  → PCASM assembly text
+  → two-pass assembler + verifier
+  → generated JavaScript
+  → isolated worker + Canvas
+```
+
+The studio does not stop at diagrams. Each production stage consumes the
+previous stage's real output and blocks downstream stages when it fails.
+
+## 2. Language
+
+- Exactly **37 reserved words**, frozen in `data/keywords.json`; the registry is
+  the single source of truth for the scanner, UI and tests.
+- Static types: `int`, `float`, `string`, `bool`, `color`; `void` only for
+  function returns. `int` widens to `float`; there is no implicit narrowing.
+- Statements: declarations, assignment/compound assignment, `if`/`else`,
+  `while`, `for`, `switch` without fall-through, `break`/`continue`, `return`,
+  `try`/`catch`/`throw`, `canvas(...)`, `on_render`, function declarations and
+  built-in graphics calls.
+- JavaScript numeric semantics are used for generated code: `/` produces float,
+  `%` requires integers, negative zero is preserved, and a statically known zero
+  divisor is a type error.
+
+## 3. Lexical analysis
+
+`core/lexer/dfa.ts` declares an explicit 20-state DFA with 64 transitions.
+`core/lexer/lexer.ts` scans characters through that table with maximal munch and
+the last accepting state. Tokens carry kind, raw lexeme, decoded value and a
+UTF-16 span with 1-based line/column positions. CRLF and tab handling are
+tested. A keyword trie is built from the 37-word registry rather than a second
+hard-coded list. Recovery diagnostics are bounded.
+
+The UI exposes the token table, token summary, line-by-line DFA events, the
+complete DFA, the keyword trie and a regex → NFA → DFA lab. The lab is a real
+Thompson construction and subset construction, not a static illustration.
+
+## 4. Syntax analysis
+
+`core/grammar/grammar.ts` is the production grammar registry (61 productions).
+`core/parsers/recursiveDescent.ts` builds both a CST and an AST with bounded
+panic recovery (SYN001–SYN006). The Grammar Lab separately parses arbitrary BNF,
+then computes:
+
+- nullable/FIRST/FOLLOW fixed points;
+- LL(1) tables and a real predictive driver;
+- LR(0), SLR(1), CLR(1) and LALR(1) item sets/tables, including merge evidence;
+- operator-precedence relations and parsing;
+- left-recursion elimination and left factoring;
+- bounded ambiguity witnesses.
+
+A parser conflict is not reported as an ambiguity proof. A bounded search that
+finds no witness says “no witness found”, never “unambiguous”.
+
+## 5. Semantics and SDD
+
+`core/semantic/analyzer.ts` performs name resolution, scope checking, constant
+checking, type checking, return/control-flow checks and canvas validation. The
+AST is not mutated: annotations live in side tables keyed by node ID, with a
+typed projection for views. Symbol IDs are stable within a compilation.
+
+The studio displays synthesized/inherited attributes, an annotated tree, AST,
+scope tree, type derivation, lookup traces, activation records and diagnostic
+cards. The binary-to-decimal SDD lab is a separate conceptual demo, not a fake
+production trace.
+
+## 6. Intermediate code, CFG and backpatching
+
+`core/icg/generate.ts` lowers typed AST to non-SSA typed TAC with resolved
+slots/temps/labels, effects and origin IDs. Backpatching uses real
+`makelist`/`merge`/`patch` operations; unresolved targets block later phases.
+The CFG builder creates basic blocks and normal/exception edges. Handler depth
+is path-sensitive, and normal control flow may not enter a catch.
+
+Representations include TAC, quadruples, triples and indirect triples. An
+independent TAC interpreter serves as an oracle for differential tests; it is
+not the production Run path.
+
+## 7. Optimization
+
+`core/optimize/` applies guarded passes:
+
+- constant folding with JavaScript semantics, unsafe-integer rejection,
+  non-finite rejection and negative-zero preservation;
+- local value-numbering CSE with store/call invalidation;
+- backward-liveness DCE that preserves calls, stores and throws;
+- conservative loop analysis, preheader proof and invariant motion; unrolling
+  is canonical and jamming is rejected without an independence proof;
+- peephole rewrites and target-idiom classification.
+
+Every pass returns new IR, records changes, rebuilds the CFG and is checked
+against the TAC oracle for observable equivalence. A failed transformation is
+reported and rolled back; `--no-opt` disables optional rewrites but never
+validation, TAC, assembly or JavaScript translation.
+
+## 8. Target analysis and PCASM assembly
+
+Liveness is a fixed-point may-analysis over normal and exception edges.
+Interference is conservative (simultaneously live and read-together values).
+Greedy colouring assigns R0–R3; R4–R6 are scratch and R7 is reserved. Forced
+spills receive distinct frame slots.
+
+PCASM is a **virtual register ISA**, not x86/MIPS/RISC-V/ARM/WAT. The emitter
+produces versioned `.pcasm` text with typed constants, globals, slots, labels,
+real `LDS`/`STS` spill accesses and origin comments. The two-pass assembler
+parses text into decoded instructions, resolves labels to PCs and computes a
+SHA-256 text hash.
+
+The 12-rule verifier checks header/order, canvas/globals, entry/render
+signatures, parameter/slot metadata, label/register/global/slot/constant
+references, definite register definition and type dataflow, handler balance,
+return/terminator correctness, call/type checks, reachability and resource
+limits. Invalid assembly produces no program and never executes. A reference VM
+provides independent execution evidence.
+
+## 9. Assembly → JavaScript and runtime
+
+`core/target/jsgen.ts` accepts only a verified `AssembledProgram`. It emits one
+dispatcher case per decoded instruction with explicit registers, slots,
+globals, PC transitions, a trampoline frame stack, handler stacks and host
+calls. Constants are serialized safely, including `-0`, escaped strings,
+`<`, U+2028 and U+2029. The generated module exposes `init`, `tick`, `reset`,
+`state`, trace instrumentation and a standalone `run` convenience method.
+Assembly and generated-JS hashes tie the versions together.
+
+`core/runtime/workerSource.ts` builds a fixed execution worker around that
+generated module. The main thread validates versioned batches and draws bounded
+canvas commands. Run, Pause, Resume, Step, Stop and Restart are wired to the
+worker. Stop terminates it immediately. An uncaught throw stops animation with
+`RUN001`; budgets, depth and host faults use RUN002–RUN007. Execution traces are
+sampled and visibly bounded.
+
+Standalone HTML embeds only the generated module and fixed runtime. It has no
+network asset and was tested from `file://` in Chrome. It reports `RUN006` when a
+worker cannot start; there is no silent AST/source fallback.
+
+## 10. Testing and results
+
+Commands:
+
+```text
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npx playwright test
+```
+
+The recorded release manifest is `doc/test-manifest.json`; the live in-app
+status is in **Evaluate → Release evidence** and **Evaluate → Requirement
+checklist**. Test categories include:
+
+- lexer/DFA conformance, maximal munch, numbers, strings, spans;
+- parser/CST/AST and recovery;
+- Grammar Lab FIRST/FOLLOW, LL(1), LR variants, ambiguity and transforms;
+- semantics/types/scopes/SDD/activation;
+- TAC/backpatching/CFG/interpreter;
+- optimization passes and differential equivalence;
+- liveness, interference, allocation, spills and frames;
+- assembler/verifier/VM and assembly mutation bypass;
+- generated-JS parity with VM/TAC and forced spills;
+- worker runtime, Canvas pixels, pause/step/stop, `RUN001`, infinite-loop
+  budget, offline `file://` export;
+- evaluation pages, diagnostics with caret excerpts, origin links and every
+  sidebar destination;
+- release evidence: the shipped manifest is asserted equal to the counts the
+  Release page renders, so a stale number fails `npm test` instead of shipping;
+- checked-in D1/D5 `.pxl`/`.pasm`/`.js`/`.html` samples exist and are non-empty.
+
+The browser suite dismisses the splash through one shared helper
+(`tests/e2e/studio.ts`) that tolerates the splash auto-closing, so a test cannot
+fail merely because it lost a click race with the 1.6 s timer.
+
+`npm run release:check` chains typecheck → lint → unit → build → e2e;
+`npm run release:manifest` rewrites the manifest from a real run and refuses to
+run without explicit counts.
+
+Evidence screenshots in `doc/evidence/` are captured by Playwright from the
+actual app. They are not mockups.
+
+## 11. Release and limitations
+
+The release checklist in `evaluation/release.ts` separates passed, partial,
+not-tested and pending-teacher items. Known limitations include:
+
+- PCASM approval is pending (Q1);
+- the execution trace is sampled, not a full debugger;
+- the origin inspector does not yet join token/CST IDs;
+- ambiguity search and execution are bounded;
+- optimized speedups are not claimed from instruction counts;
+- only Chrome `file://` offline export is verified;
+- the full Studio static build is served locally, not double-clicked;
+- accessibility has labels/focus/reduced-motion but no full screen-reader audit;
+- the presentation machine has not been tested.
+
+These limitations are shown in the app rather than hidden in a release note.
+
+## 12. Pending teacher questions
+
+1. **Q1 ISA:** Is virtual PCASM acceptable, or is a native/conventional ISA
+   required? If required, the target and assembly-to-JS backend must change.
+2. **Q2 terminology:** What does “LLR” mean in the course? The implementation is
+   LALR(1) and is named accurately; “LLR” is recorded only as an alias.
+3. **Q3 materials:** Course slides, solved examples, official 30-requirement
+   list and the exact W1–W16 mapping are missing. The current coverage map is
+   inherited from the supplied plan and is not independently verified.
+
+No teacher approval is inferred from passing tests.
+
+## 13. Reproduction
+
+```bash
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npx playwright test
+npm run dev -- --port 5180
+```
+
+CLI examples:
+
+```bash
+npx tsx cli/main.ts public/release/d5-animation.pxl --asm -o out.pasm
+npx tsx cli/main.ts public/release/d5-animation.pxl --js -o out.js
+npx tsx cli/main.ts public/release/d5-animation.pxl --html -o out.html
+npx tsx cli/main.ts public/release/d5-animation.pxl --run-ticks 3
+```
+
+The checked-in samples under `public/release/` were generated by these paths.
