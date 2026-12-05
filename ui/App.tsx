@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { createRunId } from '../core/common/ids.ts';
+import type { Diagnostic } from '../core/common/diagnostic.ts';
 import { CodeEditor } from './editor/CodeEditor.tsx';
 import { DEMO_SOURCE, EXAMPLES } from './editor/samples.ts';
 import { Sidebar } from './shell/Sidebar.tsx';
@@ -28,6 +29,16 @@ import { ExecutionView, type ExecutionMode } from './views/ExecutionView.tsx';
 import { useExecution } from './runtime/useExecution.ts';
 import { buildStandaloneHtml } from '../core/runtime/standalone.ts';
 import { HomeView, type HomeSection } from './views/HomeView.tsx';
+import { ChecklistView } from './views/ChecklistView.tsx';
+import { VivaView } from './views/VivaView.tsx';
+import { DemoView } from './views/DemoView.tsx';
+import { SelfTestView } from './views/SelfTestView.tsx';
+import { CheatSheetsView } from './views/CheatSheetsView.tsx';
+import { DiagnosticsView } from './views/DiagnosticsView.tsx';
+import { OriginInspectorView } from './views/OriginInspectorView.tsx';
+import { ExportView } from './views/ExportView.tsx';
+import { ParserComparisonView } from './views/ParserComparisonView.tsx';
+import type { PhaseStatusRow } from './views/DiagnosticsView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
 import { CanvasDock, StatusBar, SymbolDock, TokenDock } from './views/Docks.tsx';
 import { analyze } from '../core/semantic/analyzer.ts';
@@ -109,6 +120,11 @@ export function App() {
   const lineCount = useMemo(() => source.split(/\r\n|\r|\n/).length, [source]);
 
   const navigate = useCallback((next: ViewId) => {
+    if (next === 'splash') {
+      setView('home');
+      setSplashOpen(true);
+      return;
+    }
     setView(next);
   }, []);
 
@@ -404,6 +420,114 @@ export function App() {
     execution.state.runId !== null &&
     (execution.state.runId !== runId || source !== compiledSource);
 
+  const allDiagnostics = useMemo(() => {
+    const diagnostics: Diagnostic[] = [
+      ...(lexResult?.diagnostics ?? []),
+      ...(parseResult?.diagnostics ?? []),
+      ...(semanticResult?.diagnostics ?? []),
+      ...(icgResult?.generation.diagnostics ?? []),
+      ...(icgResult?.cfg.errors ?? []).map((error) => ({
+        id: `cfg:${error.code}:${error.message}`,
+        code: error.code,
+        phase: 'icg' as const,
+        severity: 'error' as const,
+        message: error.message,
+        ...(error.span ? { span: error.span } : {}),
+      })),
+      ...(optimizeResult?.diagnostics ?? []),
+      ...(targetResult?.diagnostics ?? []),
+      ...(assemblyArtifacts?.emit.diagnostics ?? []),
+      ...(assemblyArtifacts?.assembled.diagnostics ?? []),
+      ...(assemblyArtifacts?.js?.diagnostics ?? []),
+    ];
+    if (execution.state.error) {
+      const error = execution.state.error;
+      const mapping =
+        error.pc && assemblyArtifacts?.js
+          ? assemblyArtifacts.js.debugMap.find(
+              (entry) => entry.functionName === error.pc?.functionName && entry.pc === error.pc?.pc,
+            )
+          : undefined;
+      diagnostics.push({
+        id: `runtime:${error.code}`,
+        code: error.code,
+        phase: 'runtime',
+        severity: 'error',
+        message: error.message,
+        ...(mapping?.sourceLine
+          ? {
+              span: {
+                start: 0,
+                end: 0,
+                line: mapping.sourceLine,
+                col: mapping.sourceColumn ?? 1,
+                endLine: mapping.sourceLine,
+                endCol: (mapping.sourceColumn ?? 1) + 1,
+              },
+            }
+          : {}),
+      });
+    }
+    return diagnostics;
+  }, [
+    assemblyArtifacts,
+    execution.state.error,
+    icgResult,
+    lexResult,
+    optimizeResult,
+    parseResult,
+    semanticResult,
+    targetResult,
+  ]);
+
+  const phaseStatusRows: PhaseStatusRow[] = [
+    { label: 'Lexical', status: lexStatus, detail: lexResult ? `${lexResult.tokenCount} token(s)` : 'no scanner result' },
+    { label: 'Syntax', status: syntaxStatus, detail: parseResult ? `${parseResult.astNodeCount} AST node(s)` : 'no parse result' },
+    {
+      label: 'Semantic',
+      status: semanticStatus,
+      detail: semanticResult ? `${semanticResult.stats.symbolCount} symbol(s)` : 'no typed AST',
+    },
+    { label: 'ICG', status: icgStatus, detail: icgResult ? `${icgResult.generation.instructions.length} TAC instruction(s)` : 'no TAC' },
+    { label: 'Optimize', status: optimizeStatus, detail: optimizeResult ? `${optimizeResult.stats.outputInstructions} instruction(s)` : 'not run' },
+    { label: 'Target', status: targetStatus, detail: targetResult ? `${targetResult.stats.spilled} spill(s)` : 'not run' },
+    { label: 'Assembly', status: assemblyStatus, detail: assemblyArtifacts ? `${assemblyArtifacts.assembled.stats.instructions} instruction(s)` : 'not run' },
+    { label: 'JS', status: jsStatus, detail: assemblyArtifacts?.js ? `${assemblyArtifacts.js.metadata.instructionCount} mapped case(s)` : 'not run' },
+    {
+      label: 'Execution',
+      status:
+        execution.state.status === 'error'
+          ? 'error'
+          : execution.state.status === 'idle'
+            ? 'not-run'
+            : 'ok',
+      detail: execution.state.runId ?? 'not run',
+    },
+  ];
+
+  const grammarLabConfig =
+    view === 'grammar-lab'
+      ? { heading: 'Paste any grammar', analysis: 'll1' as const, preset: undefined }
+      : view === 'ambiguity'
+        ? { heading: 'Ambiguity witness', analysis: 'ambiguity' as const, preset: 'ambiguous-expression' }
+        : view === 'first-follow'
+          ? { heading: 'Nullable, FIRST and FOLLOW', analysis: 'first-follow' as const, preset: 'nullable-chain' }
+          : view === 'll1'
+            ? { heading: 'LL(1) table and driver', analysis: 'll1' as const, preset: 'll-expression' }
+            : view === 'lr0'
+              ? { heading: 'LR(0) items', analysis: 'lr0' as const, preset: 'lr0' }
+              : view === 'slr'
+                ? { heading: 'SLR(1) table', analysis: 'slr' as const, preset: 'slr-not-lr0' }
+                : view === 'clr'
+                  ? { heading: 'CLR(1) table', analysis: 'clr' as const, preset: 'clr-not-slr' }
+                  : view === 'lalr'
+                    ? { heading: 'LALR(1) table', analysis: 'lalr' as const, preset: 'clr-not-lalr' }
+                    : view === 'operator-precedence'
+                      ? { heading: 'Operator precedence', analysis: 'operator' as const, preset: 'operator-grammar' }
+                      : view === 'recursion'
+                        ? { heading: 'Left recursion and factoring', analysis: 'first-follow' as const, preset: 'direct-recursion' }
+                        : null;
+
   const optimizeMode: OptimizeMode | null =
     view === 'constant-folding'
       ? 'constant-folding'
@@ -579,10 +703,18 @@ export function App() {
               <KeywordTrieView onBack={() => navigate('home')} />
             ) : view === 'regex-lab' ? (
               <RegexLabView onBack={() => navigate('home')} />
-            ) : view === 'grammar' ? (
+            ) : view === 'grammar' || view === 'syntax' ? (
               <GrammarView onNavigate={(destination) => navigate(destination)} />
-            ) : view === 'grammar-lab' ? (
-              <GrammarLabView onBack={() => navigate('home')} />
+            ) : grammarLabConfig ? (
+              <GrammarLabView
+                key={view}
+                onBack={() => navigate('home')}
+                heading={grammarLabConfig.heading}
+                initialAnalysis={grammarLabConfig.analysis}
+                initialPreset={grammarLabConfig.preset}
+              />
+            ) : view === 'parser-comparison' ? (
+              <ParserComparisonView onNavigate={(destination) => navigate(destination)} />
             ) : icgMode ? (
               <IcgView
                 mode={icgMode}
@@ -657,6 +789,47 @@ export function App() {
               <ParseView
                 mode={parseMode}
                 result={parseResult}
+                onBack={() => navigate('home')}
+              />
+            ) : view === 'checklist' ? (
+              <ChecklistView onNavigate={(destination) => navigate(destination)} />
+            ) : view === 'viva' ? (
+              <VivaView onNavigate={(destination) => navigate(destination)} />
+            ) : view === 'demo' ? (
+              <DemoView onNavigate={(destination) => navigate(destination)} />
+            ) : view === 'self-test' ? (
+              <SelfTestView onNavigate={(destination) => navigate(destination)} />
+            ) : view === 'cheat-sheets' ? (
+              <CheatSheetsView onNavigate={(destination) => navigate(destination)} />
+            ) : view === 'origin-inspector' ? (
+              <OriginInspectorView
+                icg={icgResult}
+                optimize={optimizeResult}
+                target={targetResult}
+                assembler={assemblyArtifacts?.assembled ?? null}
+                js={assemblyArtifacts?.js ?? null}
+                execution={execution.state}
+              />
+            ) : view === 'diagnostics' ? (
+              <DiagnosticsView
+                diagnostics={allDiagnostics}
+                source={source}
+                phases={phaseStatusRows}
+                onNavigate={(destination) => navigate(destination)}
+              />
+            ) : view === 'target-errors' ? (
+              <DiagnosticsView
+                diagnostics={allDiagnostics}
+                source={source}
+                phases={phaseStatusRows}
+                initialPrefixes={['TGT', 'ASM', 'JSG']}
+                onNavigate={(destination) => navigate(destination)}
+              />
+            ) : view === 'html-export' ? (
+              <ExportView
+                js={assemblyArtifacts?.js ?? null}
+                artifactReady={jsStatus === 'ok'}
+                onExport={handleExportHtml}
                 onBack={() => navigate('home')}
               />
             ) : (

@@ -1,6 +1,6 @@
-# Evidence — G2 through G11 (… assembly, assembly-to-JS, runtime)
+# Evidence — G2 through G12 (… runtime and evaluation dashboard)
 
-Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5–G11 pages at 1440×1300).
+Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5–G12 pages at 1440×1300).
 These are actual screenshots, not mockups.
 
 | File | What it shows |
@@ -43,16 +43,22 @@ These are actual screenshots, not mockups.
 | `g11-vm-trace.png` | Instrumented dispatcher samples with registers, slots and asm/source mapping |
 | `g11-runtime-error.png` | Uncaught `RUN001` throw with PC, message, thrown value and event row |
 | `g11-offline-standalone.png` | Exported standalone HTML running from `file://` with no network |
+| `g12-checklist.png` | Requirement matrix with passed/partial/not-tested/pending-teacher counts |
+| `g12-viva.png` | Viva question bank with search, answer and in-app evidence link |
+| `g12-self-test.png` | Self-test with unanswered count and revealed rationales |
+| `g12-diagnostics.png` | Diagnostic catalogue phase statuses and honest empty current-diagnostics state |
+| `g12-diagnostic-codes.png` | Locked primary-code registry grouped by phase |
+| `g12-origin.png` | TAC row linked to assembly PC, JS line and sampled runtime registers |
 
 **Automated evidence**
 
-- `npm test` — 297 tests pass across 32 files, including lexer/DFA conformance,
+- `npm test` — 307 tests pass across 34 files, including lexer/DFA conformance,
   parser/CST/AST, Grammar Lab, semantics, ICG, optimization, target analysis,
-  assembly/assembler/VM tests, 7 assembly-to-JS tests, 2 JS-view tests, 7 runtime
-  tests and 3 execution-view tests.
-- `npx playwright test` — 12 end-to-end tests pass, including canvas pixels,
+  assembly/assembler/VM tests, runtime, execution and evaluation-data/view tests.
+- `npx playwright test` — 17 end-to-end tests pass, including canvas pixels,
   pause/frame stability, single-tick step, Stop, `RUN001`, bounded infinite loop,
-  standalone download and offline `file://` execution.
+  standalone download, offline `file://` execution, evaluation views, real
+  diagnostic excerpts and every sidebar destination.
 - Conformance test: every scanner transition in the corpus must exist in
   `core/lexer/dfa.ts`; every declared state must be reached.
 - Differential test: DFA acceptance equals independent NFA simulation for all
@@ -108,3 +114,13 @@ These are actual screenshots, not mockups.
   retained) and labels truncation; it is not a full single-step debugger and is
   not the reference VM. Worker availability depends on Blob-worker support;
   failure is reported as `RUN006`, never replaced by a silent AST backend.
+- G12 evidence: the checklist reports 27 passed, 2 partial, 1 not tested and 3
+  pending teacher; those states are computed from the matrix, not a manual
+  badge. The diagnostic catalogue shows actual `LEX001` with a caret excerpt and
+  a skipped syntax phase. The origin inspector joins live TAC → assembly PC →
+  JS line → sampled runtime registers. All 70 sidebar destinations were clicked
+  in Playwright without a placeholder page.
+- G12 honest limits: the origin inspector is partial because token/CST IDs are
+  not yet joined into the graph. The W1–W16 map is inherited from the supplied
+  plan, not verified against the unavailable syllabus. Teacher approval remains
+  pending.

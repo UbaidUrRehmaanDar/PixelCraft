@@ -294,6 +294,22 @@ AST/source fallback.
 
 ---
 
+## ADR-018 — Evaluation dashboard is evidence, not approval — **A**
+
+**Decision.** The requirement matrix in `evaluation/requirements.ts` is the live
+status record; its `passed` value means implementation plus a repository test or
+fixture exists. `partial`, `not-tested` and `pending-teacher` are first-class
+states and are never folded into green. Teacher decisions Q1–Q3 stay pending
+until written answers exist. The dashboard also provides a viva bank, a
+deterministic self-test with rationales, a demo walkthrough and printable cheat
+sheets. The global diagnostics view shows actual current diagnostics, source
+carets and a separate phase-stop panel; the origin inspector joins only IDs
+that were actually recorded (TAC → assembly PC → JS line → runtime sample). It
+labels itself partial where token/CST IDs are not yet joined, rather than
+inventing links.
+
+---
+
 ## Open questions (not ours to close)
 
 | ID | Question | Blocking | Owner |

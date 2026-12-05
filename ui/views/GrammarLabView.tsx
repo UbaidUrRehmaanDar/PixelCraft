@@ -44,7 +44,7 @@ import {
 import { GRAMMAR_PRESETS, getPreset } from '../../core/grammar/presets.ts';
 import { AutomatonGraph, type GraphEdge, type GraphNode } from '../diagrams/AutomatonGraph.tsx';
 
-type AnalysisKind =
+export type AnalysisKind =
   | 'first-follow'
   | 'll1'
   | 'lr0'
@@ -100,11 +100,22 @@ function lrGraph(result: LrResult): { nodes: GraphNode[]; edges: GraphEdge[] } {
   };
 }
 
-export function GrammarLabView({ onBack }: { onBack: () => void }) {
-  const [presetId, setPresetId] = useState(GRAMMAR_PRESETS[0].id);
-  const [grammarText, setGrammarText] = useState(GRAMMAR_PRESETS[0].grammar);
+export function GrammarLabView({
+  onBack,
+  initialAnalysis = 'll1',
+  initialPreset,
+  heading = 'Paste any grammar',
+}: {
+  onBack: () => void;
+  initialAnalysis?: AnalysisKind;
+  initialPreset?: string;
+  heading?: string;
+}) {
+  const initial = getPreset(initialPreset ?? '') ?? GRAMMAR_PRESETS[0];
+  const [presetId, setPresetId] = useState(initial.id);
+  const [grammarText, setGrammarText] = useState(initial.grammar);
   const [inputText, setInputText] = useState('id + id * id');
-  const [analysis, setAnalysis] = useState<AnalysisKind>('ll1');
+  const [analysis, setAnalysis] = useState<AnalysisKind>(initialAnalysis);
   const [state, setState] = useState<LabState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -179,7 +190,7 @@ export function GrammarLabView({ onBack }: { onBack: () => void }) {
       <div className="phase-head">
         <div>
           <p className="eyebrow">Grammar Lab · Phase 4</p>
-          <h1>Paste any grammar</h1>
+          <h1>{heading}</h1>
         </div>
         <button type="button" className="button small" onClick={onBack}>
           Back to overview

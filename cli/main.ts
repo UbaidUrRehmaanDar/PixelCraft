@@ -2,7 +2,7 @@
 /**
  * PixelCraft CLI — same core APIs as the browser Studio.
  *
- * Current gate: G11. The full pipeline through verified assembly-derived
+ * Current gate: G12. The full pipeline through verified assembly-derived
  * JavaScript, deterministic Node execution (--run-ticks) and offline HTML
  * export is real. Browser execution uses the isolated worker runtime.
  */
@@ -74,9 +74,10 @@ Options:
   -h, --help      show this help
   -v, --version   show the version
 
-Current gate: G11. Lexer, parser, semantics, TAC/CFG, optimization, target
+Current gate: G12. Lexer, parser, semantics, TAC/CFG, optimization, target
 analysis, PCASM assembly/verifier, reference VM, assembly-derived JavaScript,
-deterministic execution and offline standalone HTML export run for real.`;
+deterministic execution and offline standalone HTML export run for real, with
+the diagnostic/evidence dashboard in the Studio.`;
 
 function parseArgs(argv: string[]): Options {
   const options: Options = {

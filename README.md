@@ -156,16 +156,22 @@ provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
   contained offline HTML embeds only generated JS and the fixed runtime; it was
   tested from `file://` with no network. CLI adds `--run-ticks N` and
   `--html -o out.html`.
+- **G12 Evaluation dashboard:** a global diagnostic catalogue with source caret
+  excerpts and phase-stop status; a cross-phase origin inspector joining TAC →
+  assembly PC → generated-JS line → sampled runtime; a 33-row requirement matrix
+  with passed/partial/not-tested/pending-teacher states; 55 viva questions; a
+  12-question self-test with rationales; a 12-step demo walkthrough; and
+  printable cheat sheets. Every sidebar destination resolves to a real page.
 
 ## What is deliberately absent right now
 
-No test-report dashboard, viva bank, demo walkthrough, requirements checklist
-or release evidence bundle. Teacher answers Q1–Q3 remain pending. The Execution
-trace is sampled from the generated dispatcher, not the reference VM oracle;
-the reference VM remains available as separate G9 evidence.
+No final release report, packaged evidence bundle or teacher approval. Q1–Q3
+remain pending. The Execution trace is sampled from the generated dispatcher,
+not the reference VM oracle; the reference VM remains separate G9 evidence.
+The origin inspector does not yet join token/CST IDs into the same graph.
 
 ## Next gate
 
-**G12:** complete diagnostic/error catalogue, cross-phase origin inspector and
-the evaluation dashboard (requirements matrix, viva bank, self-test, demo
-walkthrough and cheat sheets).
+**G13:** release hardening — full test manifest, final report/demo bundle,
+performance and accessibility pass, and an honest release checklist that keeps
+teacher-pending items separate from implementation evidence.

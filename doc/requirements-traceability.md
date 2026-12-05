@@ -1,10 +1,11 @@
 # PixelCraft — Requirements Traceability Matrix v1
 
-**Status:** design coverage complete for this document set; **implementation
-and tests are 0% because the repository is greenfield** (GitHub API: "Git
-Repository is empty", checked 4 Dec 2026). No row is green. Teacher-dependent
-rows are marked **P** (pending) and stay pending until
-`docs/teacher-questions.md` is answered.
+**Status (G12):** implementation through the runtime and evaluation dashboard is
+complete and tested. **Use `evaluation/requirements.ts` and Studio → Evaluate →
+Requirement checklist for the live matrix.** The tables below preserve the
+original design traceability; their old “D only” cells are historical and must
+not be read as the current test result. Teacher-dependent rows remain **P**
+until `doc/teacher-questions.md` is answered.
 
 **Legend**
 
@@ -143,10 +144,13 @@ must show the last actual test run, commit and date, or "not run".
 
 - **Design: ready.** Language, grammar, gates, schemas, error registry, limits
   and ISA contract exist and are consistent.
-- **Implementation: not started (0%).** No source, package manifest or tests.
-- **Release: not ready.** Blockers remaining: build the whole pipeline (G0–G13)
-  and obtain teacher answers Q1–Q3 (ISA, LLR meaning, materials/requirement
-  list). Q4 confirmations are defaults, not blockers.
+- **Implementation: through G12.** Lexer → parser → semantics → TAC/CFG →
+  optimization → target → PCASM/verifier → generated JS → worker runtime →
+  offline export → evaluation dashboard. Current count and evidence are in
+  `doc/evidence/README.md` and the in-app checklist.
+- **Release: not ready.** G13 hardening, final report/evidence bundle and teacher
+  answers Q1–Q3 (ISA, LLR meaning, materials/requirement list) remain. Q4
+  confirmations are defaults, not blockers.
 
 Update this file only with actual evidence: on each gate completion, fill
 **I**/**T** with commit, command and test counts, and flip **P** only when the

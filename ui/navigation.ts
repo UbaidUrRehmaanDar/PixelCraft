@@ -67,7 +67,9 @@ export type ViewId =
   | 'demo'
   | 'checklist'
   | 'self-test'
-  | 'cheat-sheets';
+  | 'cheat-sheets'
+  | 'origin-inspector'
+  | 'diagnostics';
 
 export interface NavItem {
   id: ViewId;
@@ -206,6 +208,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'checklist', label: 'Requirement checklist' },
       { id: 'self-test', label: 'Self-test' },
       { id: 'cheat-sheets', label: 'Cheat sheets' },
+      { id: 'origin-inspector', label: 'Origin inspector' },
+      { id: 'diagnostics', label: 'Diagnostic catalogue' },
     ],
   },
 ];
