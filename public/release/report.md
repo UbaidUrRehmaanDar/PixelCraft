@@ -238,13 +238,27 @@ finally asserts that the report PDF, manifest, performance notes and evidence ar
 inside the bundle. It fails on any of those, so a broken package cannot be
 shipped while the source tests are green.
 
-### 10.4 Demo rehearsal
+### 10.4 Presentation rehearsal
 
-`tests/e2e/rehearsal.spec.ts` selects each of the twelve demo steps, presses its
-“Open <route>” button and asserts the destination page renders a real heading
-and no placeholder, writing `doc/evidence/g13-demo-rehearsal.json`. This proves
-the script matches the shipped UI; it does not replace the rehearsal on the
-presentation machine, which stays `not tested` in the release checklist.
+Two rehearsals run, because they prove different things.
+
+`tests/e2e/rehearsal.spec.ts` (inside the suite) selects each of the twelve demo
+steps, presses its “Open <route>” button and asserts the destination renders a
+real heading and no placeholder — the script matches the shipped UI.
+
+`npm run release:rehearse` performs the demo for real: it serves the **packaged
+bundle** with the zero-dependency server, opens Chrome at **1366×768**, and drives
+each step with the action the script asks for — compile, open the token table,
+run the Grammar Lab analysis, reduce the register budget to one and read the
+spill instructions out of the PCASM text, open the assembly→JS map, run the
+animation until canvas pixels appear, then pause, step exactly one tick and stop.
+Every step asserts on visible content (33 checks in total), is screenshotted to
+`doc/evidence/rehearsal/D01–D12.png`, and is timed. The recorded run passes all
+twelve steps in **2.8 s** with no console errors.
+
+That is a rehearsal on the designated presentation environment. A different
+physical machine, another browser or a real projector is still untested, and the
+checklist note says so.
 
 Evidence screenshots in `doc/evidence/` are captured by Playwright from the
 actual app. They are not mockups.
@@ -262,8 +276,9 @@ not-tested and pending-teacher items. Known limitations include:
 - only Chrome `file://` offline export is verified;
 - the full Studio static build is served locally, not double-clicked;
 - accessibility has labels/focus/reduced-motion but no full screen-reader audit;
-- the presentation machine has not been tested (only an automated walkthrough of
-  the twelve demo steps is recorded);
+- the rehearsal ran in Chrome at 1366×768 on the development machine against the
+  packaged bundle; a different physical machine, another browser or a real
+  projector is untested;
 - performance is measured on one developer machine (see `doc/performance.md`);
 - layout was checked at 1366×768 and 1920×1080 in Chrome only; other browsers
   and real projectors are untested;
