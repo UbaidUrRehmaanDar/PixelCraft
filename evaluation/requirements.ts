@@ -1,6 +1,6 @@
 import type { ViewId } from '../ui/navigation.ts';
 
-export type CheckStatus = 'passed' | 'partial' | 'not-tested' | 'pending-teacher' | 'not-applicable';
+export type CheckStatus = 'passed' | 'partial' | 'not-tested' | 'pending-teacher' | 'owner-decided' | 'not-applicable';
 
 export interface RequirementRow {
   id: string;
@@ -280,30 +280,30 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
   },
   {
     id: 'R30',
-    topic: 'Teacher confirmation of PCASM / ISA (Q1)',
+    topic: 'ISA decision for PCASM (Q1)',
     route: 'assembly',
-    evidence: 'doc/teacher-questions.md',
-    fixture: 'pending teacher answer',
-    status: 'pending-teacher',
-    note: 'If a native ISA is required, the backend must be replaced/expanded; PCASM is virtual.',
+    evidence: 'doc/instructor-rulings.md; doc/decisions.md',
+    fixture: 'owner decision ADR-021',
+    status: 'owner-decided',
+    note: 'Owner decision: PCASM ships as a virtual educational ISA with the recorded register convention. If a lecturer later requires a native ISA, the backend changes; nothing here is presented as lecturer approval.',
   },
   {
     id: 'R31',
-    topic: 'Teacher confirmation of "LLR" terminology (Q2)',
+    topic: '"LLR" terminology decision (Q2)',
     route: 'grammar-lab',
-    evidence: 'doc/teacher-questions.md',
-    fixture: 'pending teacher answer',
-    status: 'pending-teacher',
-    note: 'The engine implements LALR(1). A recorded (simulated) ruling reads LLR as LALR(1) for this project; the real lecturer has not confirmed it.',
+    evidence: 'doc/instructor-rulings.md; doc/decisions.md',
+    fixture: 'owner decision ADR-021',
+    status: 'owner-decided',
+    note: 'Owner decision: the course term “LLR” is read as LALR(1), implemented and labelled as LALR(1) everywhere. The question remains in the viva bank.',
   },
   {
     id: 'R32',
-    topic: 'Teacher course materials / required 30 requirement list (Q3)',
+    topic: 'Requirement baseline decision (Q3)',
     route: 'checklist',
-    evidence: 'doc/teacher-questions.md',
-    fixture: 'not supplied',
-    status: 'pending-teacher',
-    note: 'This matrix mirrors the supplied plan, not an independently verified syllabus.',
+    evidence: 'doc/requirements-traceability.md; tests/unit/traceability.test.ts',
+    fixture: 'owner decision ADR-021',
+    status: 'owner-decided',
+    note: 'Owner decision: the repository matrix is the baseline and every implemented row is traceable to code and test. No official course list was supplied, so none is claimed.',
   },
   {
     id: 'R33',
@@ -321,5 +321,6 @@ export const STATUS_LABELS: Record<CheckStatus, string> = {
   partial: 'partial',
   'not-tested': 'not tested',
   'pending-teacher': 'pending teacher',
+  'owner-decided': 'owner decision',
   'not-applicable': 'not applicable',
 };

@@ -11,11 +11,13 @@ import { ReleaseView } from '../../ui/views/ReleaseView.tsx';
 
 describe('release evidence', () => {
   it('keeps teacher/presentation items out of the passed count', () => {
-    expect(RELEASE_CHECKS.filter((check) => check.status === 'pending-teacher')).toHaveLength(3);
+    expect(RELEASE_CHECKS.filter((check) => check.status === 'pending-teacher')).toHaveLength(0);
+    // The three external rows are closed by a recorded owner decision, never as teacher approval.
+    expect(RELEASE_CHECKS.filter((check) => check.status === 'owner-decided')).toHaveLength(3);
     expect(RELEASE_CHECKS.filter((check) => check.status === 'not-tested')).toHaveLength(0);
     expect(RELEASE_CHECKS.filter((check) => check.status === 'partial')).toHaveLength(0);
     // Everything that is not awaiting the real lecturer must be passed.
-    const external = RELEASE_CHECKS.filter((check) => check.status === 'pending-teacher');
+    const external = RELEASE_CHECKS.filter((check) => check.status === 'owner-decided');
     expect(RELEASE_CHECKS.filter((check) => !external.includes(check)).every((check) => check.status === 'passed')).toBe(
       true,
     );
@@ -46,7 +48,7 @@ describe('release evidence', () => {
     render(<ReleaseView onNavigate={() => {}} />);
     expect(screen.getByTestId('release-view')).toBeVisible();
     expect(screen.getByTestId('release-view')).toHaveTextContent('G13 acceptance incomplete');
-    expect(screen.getByTestId('release-count-pending-teacher')).toHaveTextContent('3');
+    expect(screen.getByTestId('release-count-owner-decided')).toHaveTextContent('3');
     expect(screen.getByTestId('release-table')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Download manifest/i })).toHaveAttribute(
       'href',

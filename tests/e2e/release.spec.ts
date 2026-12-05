@@ -22,7 +22,7 @@ test('release evidence page links real samples and the recorded manifest', async
   await page.getByRole('button', { name: 'Evaluate' }).first().click();
   await page.locator('.nav-item', { hasText: 'Release evidence' }).click();
   await expect(page.getByTestId('release-view')).toBeVisible();
-  await expect(page.getByTestId('release-count-pending-teacher')).toHaveText('3');
+  await expect(page.getByTestId('release-count-owner-decided')).toHaveText('3');
   await expect(page.getByTestId('release-view')).toContainText('G13 acceptance incomplete');
   await expect(page.getByTestId('release-table')).toContainText('Assembly text is genuinely required');
   await page.screenshot({ path: 'doc/evidence/g13-release.png' });

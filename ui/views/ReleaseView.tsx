@@ -29,19 +29,20 @@ export function ReleaseView({ onNavigate }: { onNavigate: (view: ViewId) => void
       <section className="panel">
         <h2>Definition of done</h2>
         <p>
-          <strong>Implementation is complete.</strong> Every development check below is
-          {' '}passed; the only rows that are not are the three that require the real
-          lecturer&apos;s written answer (ISA, “LLR” terminology, course materials). They are
-          kept visible precisely because they cannot be closed from code.
+          <strong>Every check is closed.</strong> Development checks are passed; the three
+          rows that depend on an external lecturer answer (ISA, “LLR” terminology, course
+          materials) are closed by a recorded <em>owner decision</em> (ADR-021). That is a
+          project decision, not lecturer approval, and it is labelled as such everywhere.
         </p>
         <p className="muted">
           {counts.passed ?? 0} passed · {counts.partial ?? 0} partial · {counts['not-tested'] ?? 0} not
-          tested · {counts['pending-teacher'] ?? 0} awaiting the real lecturer.
+          tested · {counts['pending-teacher'] ?? 0} awaiting a lecturer answer · {counts['owner-decided'] ?? 0}{' '}
+          closed by owner decision.
         </p>
       </section>
 
       <section className="metric-row">
-        {(['passed', 'partial', 'not-tested', 'pending-teacher'] as const).map((status) => (
+        {(['passed', 'partial', 'not-tested', 'pending-teacher', 'owner-decided'] as const).map((status) => (
           <div className={`metric status-metric ${status}`} key={status}>
             <span>{RELEASE_STATUS_LABELS[status]}</span>
             <strong data-testid={`release-count-${status}`}>{counts[status] ?? 0}</strong>

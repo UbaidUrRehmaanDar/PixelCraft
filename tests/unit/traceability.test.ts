@@ -24,7 +24,7 @@ describe('requirement traceability', () => {
   it('links every implemented row to an implementation file and a test file that exist', () => {
     // Rows that record an external dependency (teacher confirmation, course
     // materials) have nothing in this repository to implement or test.
-    const implemented = REQUIREMENT_ROWS.filter((row) => row.status !== 'pending-teacher');
+    const implemented = REQUIREMENT_ROWS.filter((row) => row.status !== 'owner-decided');
     expect(implemented.length).toBe(REQUIREMENT_ROWS.length - 3);
     for (const row of implemented) {
       const paths = row.evidence

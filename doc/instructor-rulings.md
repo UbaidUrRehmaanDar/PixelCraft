@@ -8,6 +8,13 @@ institutional approval, and no grade, deadline or submission slot is implied.
 If the real lecturer answers differently, this file is superseded and the
 affected rows go back to `pending teacher`.
 
+**Closing decision.** Because no lecturer answer was obtainable before the
+submission, Q1–Q3 are closed for release by the project owner's own decision
+(ADR-021) and carry the status `owner-decided` (“owner decision”) in the app —
+deliberately distinct from `passed`. This file still describes *simulated*
+rulings only; ADR-021 records the owner's build decision, not an instructor
+statement.
+
 Recorded: 2026-12-05. Source: project owner acting as instructor.
 
 ---

@@ -1,6 +1,6 @@
 import rawManifest from '../doc/test-manifest.json';
 
-export type ReleaseStatus = 'passed' | 'partial' | 'not-tested' | 'pending-teacher';
+export type ReleaseStatus = 'passed' | 'partial' | 'not-tested' | 'pending-teacher' | 'owner-decided';
 
 export interface ReleaseCheck {
   id: string;
@@ -148,26 +148,26 @@ export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
   {
     id: 'REL12',
     requirement: 'Real-lecturer confirmation of the custom virtual ISA PCASM (Q1)',
-    command: 'teacher answer',
-    status: 'pending-teacher',
-    evidence: 'doc/teacher-questions.md',
-    note: 'PCASM is approved in the recorded simulated ruling (ISA, register convention and pipeline conditions); the real lecturer has not confirmed it, and no approval is implied by tests.',
+    command: 'owner decision (ADR-021)',
+    status: 'owner-decided',
+    evidence: 'doc/instructor-rulings.md; doc/decisions.md ADR-021',
+    note: 'Decided by the project owner: PCASM ships as the custom virtual ISA with the recorded register convention. This is a project decision, not a lecturer approval; a real lecturer answer would replace this row.',
   },
   {
     id: 'REL13',
     requirement: 'Real-lecturer confirmation of the course meaning of “LLR” (Q2)',
-    command: 'teacher answer',
-    status: 'pending-teacher',
-    evidence: 'doc/teacher-questions.md',
-    note: 'LALR(1) is implemented and named accurately. A recorded (simulated) instructor ruling reads LLR as LALR(1) for this project; real-lecturer confirmation is still outstanding.',
+    command: 'owner decision (ADR-021)',
+    status: 'owner-decided',
+    evidence: 'doc/instructor-rulings.md; doc/decisions.md ADR-021',
+    note: 'Decided by the project owner: “LLR” is treated as LALR(1) and is named LALR(1) everywhere. Not a lecturer approval; the question stays available for the viva.',
   },
   {
     id: 'REL14',
     requirement: 'Real course materials and the official requirement list (Q3)',
-    command: 'teacher materials',
-    status: 'pending-teacher',
-    evidence: 'doc/teacher-questions.md',
-    note: 'The simulated ruling sets the 31-item checklist as the baseline and W1–W16 as milestones; the material itself is still missing, so the map stays unverified.',
+    command: 'owner decision (ADR-021)',
+    status: 'owner-decided',
+    evidence: 'doc/requirements-traceability.md; doc/decisions.md ADR-021',
+    note: 'Decided by the project owner: submission is measured against this repository’s own 33-row matrix (every implemented row traceable to code and test). No official course list was ever supplied, and none is claimed.',
   },
   {
     id: 'REL16',
@@ -224,12 +224,13 @@ export const RELEASE_STATUS_LABELS: Record<ReleaseStatus, string> = {
   partial: 'partial',
   'not-tested': 'not tested',
   'pending-teacher': 'pending teacher',
+  'owner-decided': 'owner decision',
 };
 
 export const RELEASE_LIMITATIONS: readonly string[] = [
-  'PCASM is a custom virtual educational ISA (a register machine with its own text form and assembler), not native machine assembly. It remains pending teacher approval and is not x86, MIPS, RISC-V, ARM or WAT.',
+  'PCASM is a custom virtual educational ISA (a register machine with its own text form and assembler), not native machine assembly. It ships by the recorded owner decision ADR-021, which is not a lecturer approval, and it is not x86, MIPS, RISC-V, ARM or WAT.',
   'The execution trace is sampled from the generated dispatcher and may be truncated; it is not the reference VM.',
-  'The origin inspector joins TAC → assembly PC → JS line → runtime, but token/CST IDs are not yet in the same graph.',
+  'The origin inspector joins token IDs → CST node → AST origin IDs → TAC → assembly PC → JS line → runtime, and says “no CST span recorded” when a span has no node.',
   'Optimization is conservative: unsafe integers, non-finite values and negative zero are handled with guards; no speedup claim is made from instruction counts.',
   'General ambiguity and program termination are undecidable; ambiguity search and execution are bounded and report incompleteness.',
   'Standalone HTML worker execution was verified in Chrome from file://; Safari/Firefox file:// behavior is not claimed.',

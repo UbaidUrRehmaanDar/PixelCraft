@@ -22,7 +22,8 @@ describe('evaluation views', () => {
     expect(screen.getByTestId('checklist-count-passed').textContent).toBe(
       String(REQUIREMENT_ROWS.filter((row) => row.status === 'passed').length),
     );
-    expect(screen.getByTestId('checklist-count-pending-teacher').textContent).toBe('3');
+    expect(screen.getByTestId('checklist-count-pending-teacher').textContent).toBe('0');
+    expect(screen.getByTestId('checklist-count-owner-decided').textContent).toBe('3');
     expect(document.body.textContent).toContain('not teacher acceptance');
     expect(screen.getAllByRole('button', { name: 'Open' }).length).toBeGreaterThan(10);
   });

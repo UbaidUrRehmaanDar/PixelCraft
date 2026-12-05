@@ -3,7 +3,10 @@
 An offline-capable educational compiler IDE for **PixelCraft**, a small,
 statically typed, C-like DSL for 2D graphics and animation.
 
-> **Current status: implementation through G13 (release hardening); release acceptance still pending teacher answers Q1–Q3.**
+> **Current status: complete and submitted.** Every implementation, evidence and
+> release check is closed; the three external questions (ISA, “LLR”, course
+> materials) are closed by a recorded owner decision (ADR-021), which is a
+> project decision and never claimed as lecturer approval.
 > Every pipeline stage is real and consumes the previous stage's actual output:
 > hand-written DFA scanner → recursive-descent parser (CST + AST) → typed AST,
 > symbols and SDD traces → typed TAC/CFG with backpatching → verified
@@ -236,8 +239,9 @@ Key documents: `doc/report.md` (release report and limitations),
 
 ## What is deliberately absent right now
 
-No teacher approval of the virtual ISA, terminology or course materials: Q1–Q3
-remain pending. The execution trace is sampled from the generated dispatcher
+No teacher approval of the virtual ISA, terminology or course materials is
+claimed: those three rows are closed by owner decision ADR-021, labelled
+“owner decision” in the app. The execution trace is sampled from the generated dispatcher
 rather than the reference VM oracle, accessibility is audited automatically
 (axe-core, zero WCAG A/AA violations on all 73 screens) but not with a
 screen-reader user, and no speedup is claimed from instruction counts. All of
@@ -245,6 +249,6 @@ this is listed in the app and in `doc/report.md` §11 instead of being hidden.
 
 ## Next gate
 
-**G13 acceptance:** record the presentation-machine rehearsal, then close Q1–Q3
-with the teacher. Implementation work is tracked as complete; the remaining
-items are acceptance evidence, not missing features.
+**None blocking.** Ship `release/pixelcraft-studio-0.1.0.zip`; if the real
+lecturer answers Q1–Q3 later, replace the three owner-decision rows with that
+answer in one commit.

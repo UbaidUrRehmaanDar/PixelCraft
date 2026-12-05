@@ -14,8 +14,9 @@ describe('evaluation content', () => {
     expect(new Set(REQUIREMENT_ROWS.map((row) => row.id)).size).toBe(REQUIREMENT_ROWS.length);
     // Every implemented row is passed; the only exceptions are the three rows
     // that need the real lecturer's written answer. Nothing is left partial.
-    const external = REQUIREMENT_ROWS.filter((row) => row.status === 'pending-teacher');
+    const external = REQUIREMENT_ROWS.filter((row) => row.status === 'owner-decided');
     expect(external).toHaveLength(3);
+    expect(REQUIREMENT_ROWS.some((row) => row.status === 'pending-teacher')).toBe(false);
     const implemented = REQUIREMENT_ROWS.filter((row) => !external.includes(row));
     expect(implemented.every((row) => row.status === 'passed')).toBe(true);
     expect(REQUIREMENT_ROWS.some((row) => row.status === 'partial')).toBe(false);

@@ -5,6 +5,8 @@ the PixelCraft 2D-graphics DSL.
 **Repository:** https://github.com/UbaidUrRehmaanDar/PixelCraft (public)
 **Recorded suite:** see `doc/test-manifest.json` (unit, browser and the commit
 the counts were measured at).
+**Status:** complete. 329 unit tests, 23 browser tests, axe-core audit with zero
+WCAG A/AA violations, 12/12 rehearsal steps, verified bundle and ZIP.
 
 ## What is in the submission
 

@@ -3,7 +3,14 @@ import type { ViewId } from '../navigation.ts';
 import { REQUIREMENT_ROWS, STATUS_LABELS } from '../../evaluation/requirements.ts';
 import type { CheckStatus } from '../../evaluation/requirements.ts';
 
-const STATUS_ORDER: CheckStatus[] = ['passed', 'partial', 'not-tested', 'pending-teacher', 'not-applicable'];
+const STATUS_ORDER: CheckStatus[] = [
+  'passed',
+  'partial',
+  'not-tested',
+  'pending-teacher',
+  'owner-decided',
+  'not-applicable',
+];
 
 export function ChecklistView({
   onNavigate,
@@ -56,7 +63,7 @@ export function ChecklistView({
           <p className="eyebrow">Evaluate · requirements traceability</p>
           <h1>Requirement checklist</h1>
           <p className="phase-summary">
-            Status here means implementation and repository evidence, not teacher acceptance. Pending,
+            Status here means implementation and repository evidence, not teacher acceptance. “Owner decision” rows are project decisions (ADR-021), not lecturer approval. Pending,
             partial and untested items stay visible.
           </p>
         </div>

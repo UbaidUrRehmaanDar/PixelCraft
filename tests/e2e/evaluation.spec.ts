@@ -14,7 +14,8 @@ test('evaluation dashboard: checklist, viva, demo, self-test and cheat sheets', 
 
   await page.locator('.nav-item', { hasText: 'Requirement checklist' }).click();
   await expect(page.getByTestId('checklist-table')).toBeVisible();
-  await expect(page.getByTestId('checklist-count-pending-teacher')).toHaveText('3');
+  await expect(page.getByTestId('checklist-count-pending-teacher')).toHaveText('0');
+  await expect(page.getByTestId('checklist-count-owner-decided')).toHaveText('3');
   await expect(page.getByTestId('checklist-count-partial')).toHaveText('0');
   await expect(page.getByTestId('checklist-count-passed')).toContainText('30');
   await page.screenshot({ path: 'doc/evidence/g12-checklist.png' });

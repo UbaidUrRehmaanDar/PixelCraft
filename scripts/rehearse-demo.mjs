@@ -297,7 +297,7 @@ const demo = [
       await check('checklist table', () => page.getByTestId('checklist-table').waitFor());
       await check('teacher items still pending', async () => {
         const text = await page.locator('.phase-area').innerText();
-        if (!/pending teacher/i.test(text)) throw new Error('no pending-teacher state visible');
+        if (!/owner decision/i.test(text)) throw new Error('no owner-decision state visible');
       });
       await openGroup('Evaluate');
       await page.locator('.nav-item', { hasText: 'Release evidence' }).click();

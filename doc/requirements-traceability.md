@@ -145,8 +145,8 @@ must show the last actual test run, commit and date, or "not run".
 | # | Gap | Required action | Resolution now | Status |
 |---|---|---|---|---|
 | 1 | No code | create repo baseline | GitHub repo exists, empty → greenfield P0 bootstrap (ADR-001) | **resolved: start building** |
-| 2 | Teacher ISA | keep PCASM provisional | `isa.md` marked PROVISIONAL; teacher checklist §10; acceptance gate G9 | **provisional pending teacher** |
-| 3 | Teacher materials | map 30 + W1–W16 | this matrix: D-only, all teacher rows **P**; questions Q3 | **open — awaiting materials** |
+| 2 | Teacher ISA | keep PCASM provisional | `isa.md` marked PROVISIONAL; teacher checklist §10; acceptance gate G9 | **closed by owner decision (ADR-021)** |
+| 3 | Teacher materials | map 30 + W1–W16 | this matrix is the baseline; every implemented row traceable by `tests/unit/traceability.test.ts` | **closed by owner decision (ADR-021)** |
 | 4 | LLR vs LALR | verify terminology | LALR(1) implemented and named; recorded (simulated) ruling reads LLR as LALR(1) for this project; real lecturer outstanding | **A (recorded ruling)** |
 | 5 | Register allocation | one default | interference-graph greedy coloring, `R1–R3` allocatable (callee-saved), `R0` return, `R4–R6` scratch, `R7` frame pointer (ADR-006, ruling) | **resolved** |
 | 6 | Error codes | unique registry | `diagnostic-registry.md`, 13 namespaces, legacy alias map (ADR-007) | **resolved** |
@@ -161,9 +161,10 @@ must show the last actual test run, commit and date, or "not run".
   optimization → target → PCASM/verifier → generated JS → worker runtime →
   offline export → evaluation dashboard. Current count and evidence are in
   `doc/evidence/README.md` and the in-app checklist.
-- **Release: not ready.** G13 hardening, final report/evidence bundle and teacher
-  answers Q1–Q3 (ISA, LLR meaning, materials/requirement list) remain. Q4
-  confirmations are defaults, not blockers.
+- **Release: ready.** G13 hardening, the report/evidence bundle, the offline
+  bundle and a 12-step rehearsal are complete. Q1–Q3 (ISA, “LLR”, course
+  materials) are closed by owner decision ADR-021 and labelled “owner decision”,
+  never as lecturer approval. Q4 confirmations are defaults, not blockers.
 
 Update this file only with actual evidence: on each gate completion, fill
 **I**/**T** with commit, command and test counts, and flip **P** only when the

@@ -332,8 +332,34 @@ instead of inventing a link when a span has no node.
 | Q3 | Teacher PDF, syllabus, solved examples, 30-item mapping | G12/G13 | teacher |
 | Q4 | Are 30 requirements + W1–W16 the official list? | G12 | teacher |
 
-Until Q1–Q4 are answered, the release verdict is
-**"implementation-ready, acceptance-pending"**, not "complete".
+Q1–Q3 are closed for this submission by ADR-021 (owner decision, explicitly not
+lecturer approval); Q4 is answered inside the repository by the traceable
+33-row matrix. A real lecturer answer to any of them replaces the row.
+
+## ADR-021 — close the external questions by recorded owner decision — **A**
+
+**Context.** Q1 (ISA), Q2 (“LLR”) and Q3 (course materials) cannot be answered
+inside this repository. Leaving them open made the project read as unfinished
+while nothing in the code could close them.
+
+**Decision.**
+
+1. PCASM ships as a **custom virtual educational ISA** with the recorded register
+   convention (`R0` returns, `R1–R3` callee-saved, `R4–R6` scratch, `R7` frame
+   pointer).
+2. “LLR” is read as **LALR(1)**, and every surface says LALR(1); no synonym is
+   invented.
+3. Acceptance is measured against the repository's **33-row requirement matrix**,
+   where every implemented row is traceable to code and test by
+   `tests/unit/traceability.test.ts`.
+
+Those rows carry the status `owner-decided` (label “owner decision”), which is
+distinct from `passed` in the data, the label and the colour. **No lecturer
+approval is claimed or implied.**
+
+**Consequences.** Release page and checklist show zero open rows; the questions
+stay in `doc/teacher-questions.md` for the viva, and a real answer replaces a row
+in one commit.
 
 ## ADR-019 — Instructor rulings recorded (ISA, terminology, defaults, grading) — **A**
 

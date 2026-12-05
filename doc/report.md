@@ -397,11 +397,14 @@ errors.
 ### 11.5 Release status and limitations
 
 The in-app release checklist (`evaluation/release.ts`) separates states and keeps
-them visible: **14 passed, 2 partial, 3 pending teacher** (19 rows). Known
-limitations, shown in the product rather than hidden:
+them visible: **17 passed, 0 partial, 0 not tested, 3 closed by owner decision**
+(20 rows). The owner-decision rows are ADR-021 project decisions, styled and
+labelled differently from `passed`, and are never presented as lecturer approval.
+Known limitations, shown in the product rather than hidden:
 
-- PCASM is a custom virtual ISA and is approved only in the simulated ruling; the
-  real lecturer has not confirmed it, and no approval is implied by the test suite;
+- PCASM is a custom virtual ISA that ships by the recorded owner decision
+  (ADR-021); no lecturer approval is claimed, and a native-ISA requirement would
+  change the backend;
 - the execution trace is sampled from the generated dispatcher, not a debugger;
 - the origin inspector joins token IDs → CST node → AST origin IDs → TAC →
   assembly PC → JS line → runtime PC, and says "no CST span recorded" rather than
@@ -446,9 +449,12 @@ programs, unreachable code that produced an out-of-range label, a pause that
 applied up to five frames after the click, and a register convention that
 disagreed with the approved ABI. Each is fixed and guarded by a regression test.
 
-What remains is acceptance, not implementation — the real lecturer's confirmation
-and the real administrative details. Those are recorded as pending everywhere
-they appear, including in the application itself.
+Nothing in the implementation is open. The three questions that only an external
+lecturer can answer (ISA, the course term “LLR”, the official requirement list)
+are closed for this submission by a recorded owner decision (ADR-021) and are
+marked “owner decision”, not “passed”, everywhere they appear — in the
+application, the checklist export and this report. A real answer would replace
+each row in one commit.
 
 **References**
 
