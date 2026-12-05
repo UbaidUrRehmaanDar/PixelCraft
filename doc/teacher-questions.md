@@ -5,7 +5,11 @@ readiness B2–B4). Until they are answered, PCASM stays *provisional*, "LLR"
 stays an alias, and no report text may claim native or teacher-matched
 assembly. Everything else is decided and can proceed in parallel.
 
-Status box to fill in: `[ ] answered` / `[ ] not answered` — date: __________
+**Status: answered — 2026-12-05, in a simulation.** The answers were given by
+the project owner writing in the instructor's role and are recorded in
+`doc/instructor-rulings.md`. They are **not** the real lecturer's approval and
+they set no real deadline, portal or rubric; the real lecturer's written reply is
+still outstanding and supersedes them if it differs.
 
 ---
 
@@ -40,7 +44,7 @@ The requirement text says **LLR**; the course plan says **LALR(1)**. There is
 no standard parsing algorithm named "LLR". We implement LALR(1): build CLR(1)
 states, merge states with identical LR(0) cores, union lookaheads, rebuild the
 table, and show conflicts created by the merge. The UI label is
-`LALR(1) — course term: LLR (equivalence unconfirmed)`.
+`LALR(1) — course term: LLR` (read as LALR(1) for this project by the recorded ruling).
 
 1. Did "LLR" mean **LALR(1)**?
 2. If not, which exact algorithm/notation is intended (a specific LL variant,

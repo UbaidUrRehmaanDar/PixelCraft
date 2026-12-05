@@ -1,5 +1,14 @@
 # PixelCraft — Requirements Traceability Matrix v1
 
+**Baseline rule (recorded instructor ruling, simulated —
+`doc/instructor-rulings.md`).** The **31-item checklist is the minimum required
+feature set**; everything beyond it in the 37-word language (`switch`/`case`,
+`try`/`catch`/`throw`) is an **extension** — documented and tested, but not
+claimed as a mandatory requirement. **W1–W16 are development milestones**, not
+sixteen extra features. A requirement counts as complete only when its
+implementation **and** its test are both linked here; appearing in a document
+proves nothing.
+
 **Status (G12):** implementation through the runtime and evaluation dashboard is
 complete and tested. **Use `evaluation/requirements.ts` and Studio → Evaluate →
 Requirement checklist for the live matrix.** The tables below preserve the
@@ -134,7 +143,7 @@ must show the last actual test run, commit and date, or "not run".
 | 1 | No code | create repo baseline | GitHub repo exists, empty → greenfield P0 bootstrap (ADR-001) | **resolved: start building** |
 | 2 | Teacher ISA | keep PCASM provisional | `isa.md` marked PROVISIONAL; teacher checklist §10; acceptance gate G9 | **provisional pending teacher** |
 | 3 | Teacher materials | map 30 + W1–W16 | this matrix: D-only, all teacher rows **P**; questions Q3 | **open — awaiting materials** |
-| 4 | LLR vs LALR | verify terminology | LALR(1) implemented and named; "LLR" recorded as course term, equivalence unverified; Q2 | **provisional pending teacher** |
+| 4 | LLR vs LALR | verify terminology | LALR(1) implemented and named; recorded (simulated) ruling reads LLR as LALR(1) for this project; real lecturer outstanding | **A (recorded ruling)** |
 | 5 | Register allocation | one default | interference-graph greedy coloring, `R0–R3`, `R4–R6` scratch, `R7` reserved (ADR-006) | **resolved** |
 | 6 | Error codes | unique registry | `diagnostic-registry.md`, 13 namespaces, legacy alias map (ADR-007) | **resolved** |
 | 7 | Missing schemas | assembly grammar, worker, OriginMap | `isa.md` §2; `contracts.md` §2–§4; AssembledProgram/JsArtifact | **resolved** |

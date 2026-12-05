@@ -11,9 +11,13 @@ statically typed, C-like DSL for 2D graphics and animation.
 > PCASM assembly text → two-pass assembler + verifier → generated JavaScript →
 > isolated worker + Canvas. A failed stage blocks the ones after it, and any
 > panel without real data says **not run** instead of showing invented output.
-> What remains open is release acceptance, not implementation: PCASM approval
-> (Q1), “LLR” terminology (Q2), the missing course materials (Q3) and the
-> presentation-machine rehearsal.
+> **PCASM, the LALR(1) terminology and the behaviour defaults are approved in a
+> recorded instructor ruling** (`doc/instructor-rulings.md`) — a *simulated*
+> ruling by the project owner acting as instructor, not the real lecturer's
+> approval. It also fixes the register convention, so one real code change is
+> outstanding (`RC-1`: `R1–R3` allocatable, `R0` reserved for returns); see
+> `doc/implementation-checklist.md`. Real-lecturer confirmation, the real
+> deadline and the real submission portal remain open.
 
 ## Language target
 

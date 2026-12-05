@@ -1,11 +1,19 @@
 # PCASM v1.0 — PixelCraft Virtual Assembly
 ### Text format, instruction semantics, ABI, assembler and verifier contract
 
-**Status: PROVISIONAL — teacher acceptance pending (ADR-004, teacher question Q1).**
-PCASM is a documented *virtual register machine*. It is **not** x86, MIPS,
-RISC-V, ARM or WAT and must never be presented as such. If the teacher mandates
-a different ISA, this file is replaced behind the same `TargetBackend`
-interface; the front and middle end do not change.
+**Status: APPROVED in principle** by the recorded instructor ruling
+(`doc/instructor-rulings.md`, **simulated** — not the real lecturer), and still
+carrying a documented implementation mismatch: the emitter continues to allocate
+`R0`, which the approved convention reserves for return values. The
+`PROVISIONAL` label is removed once `RC-1`–`RC-4` in
+`doc/implementation-checklist.md` are green, at which point this file is
+authoritative.
+
+PCASM is a documented *virtual register machine* — a custom virtual educational
+ISA. It is **not** x86, MIPS, RISC-V, ARM or WAT and must never be presented as
+native machine assembly. If a real ISA is ever mandated, this file is replaced
+behind the same `TargetBackend` interface; the front and middle end do not
+change.
 
 **Version string:** `.pcasm 1` — the assembler rejects any other version.
 **Producer:** `core/target/asm.ts` from allocated TAC.
@@ -20,7 +28,7 @@ interface; the front and middle end do not change.
 |---|---|
 | Values | Typed, tagged: `int`, `float`, `string`, `bool`, `color`. `void` is never stored. |
 | Numerics | IEEE-754 double, same rules as ADR-008 (`/`→float, `%` int, `-0` preserved). |
-| Registers | `R0–R7`, one typed value each. `R0–R3` are allocatable to temps; `R4–R6` are scratch; `R7` is reserved/unused. |
+| Registers | `R0–R7`, one typed value each. **Approved convention:** `R0` carries return values (caller-clobbered); `R1–R3` are allocatable and callee-saved; `R4–R6` are scratch (caller-clobbered); `R7` is the reserved frame pointer. Implemented today: `R0–R3` allocatable — see `RC-1` in `doc/implementation-checklist.md`. |
 | Globals | `G0…G(n-1)`, typed, persist for the whole run. |
 | Frame slots | `S0…S(n-1)`, typed, per activation. Indices `0..params-1` are parameters, then user locals, then spill slots. |
 | Frames | One per call, held on an explicit frame stack (heap-allocated, no host recursion). |
@@ -167,9 +175,15 @@ frame = {
 - `S(params)…S(params+locals-1)` = user locals/constants in declaration order
   **by resolved SymbolId**, not by name.
 - Remaining slots = spill slots created by the allocator.
-- The register bank is per frame, so a live temp survives a call with no
-  caller-save/callee-save protocol. There are no parallel moves and no static
-  link (functions are top-level only).
+- **Approved calling convention.** `R0` carries the return value and is
+  caller-clobbered; `R1–R3` are allocatable and **callee-saved**, so a function
+  must preserve them if it uses them; `R4–R6` are scratch and caller-clobbered;
+  `R7` is the reserved frame pointer and may not be used as a data register.
+  `CALL Rd` means "call, then copy the callee's `R0` into `Rd`"; values in `R0`
+  and `R4–R6` must not be expected to survive a call.
+- The register bank is per frame, which is what makes `R1–R3` callee-saved
+  structurally: a callee has its own bank and cannot clobber the caller's.
+  There are no parallel moves and no static link (functions are top-level only).
 - **Activation record table in the UI shows slot indices**, optionally with an
   illustrative `slot × 8` byte offset only if a real byte layout is also
   implemented. Never call it native memory.
@@ -355,10 +369,11 @@ contains real `STS`/`LDS` pairs and `.slot` rows for the spill slots.
 
 ## 10. Teacher acceptance checklist (fill in when answered)
 
-- [ ] ISA may be PCASM (virtual register machine) — or mandated ISA: ______
+- [x] PCASM approved as the target ISA, conditional on the real five-stage pipeline (simulated ruling)
 - [ ] Text syntax accepted as shown — or corrections: ______
-- [ ] Register convention accepted: `R0–R3` allocatable, `R4–R6` scratch,
-      `R7` reserved — or corrections: ______
+- [x] Register convention: `R0` return/caller-clobbered, `R1–R3` allocatable
+      and callee-saved, `R4–R6` scratch caller-clobbered, `R7` reserved frame
+      pointer — **approved** (simulated ruling; implementation alignment: `RC-1`)
 - [ ] Frame/slot model (slot indices, no byte addresses) accepted — or: ______
 - [ ] Sample lecture tables received and compared: ______
 - [ ] Terminology: is "LLR" intended to mean LALR(1)? ______ ← ADR-005 / Q2

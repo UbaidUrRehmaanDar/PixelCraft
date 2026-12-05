@@ -63,7 +63,7 @@ can join all stages without string matching.
 
 ---
 
-## ADR-004 — Pipeline and target ISA — **P (teacher gate)**
+## ADR-004 — Pipeline and target ISA — **A (approved by recorded ruling)**
 
 **Decision.**
 - Production path is strictly:
@@ -78,13 +78,17 @@ can join all stages without string matching.
 - If the teacher mandates another ISA, keep the front/middle end and replace
   only the target contract behind the existing interface (master plan §11.10).
 
-**Status.** Provisional until the teacher confirms ISA, syntax, register
-convention and sample tables. Owner: user → teacher. Questions in
-`docs/teacher-questions.md` Q1–Q4.
+**Status.** Approved by the recorded instructor ruling
+(`doc/instructor-rulings.md`, **simulated** — the project owner answering as the
+instructor, not the real lecturer). The ruling keeps every condition this ADR
+already enforced (real assembler, verifier, reference VM, JS from assembly only)
+and fixes the register convention, which the implementation must still align with
+(`RC-1` in `doc/implementation-checklist.md`). Real-lecturer confirmation remains
+outstanding and is tracked in `doc/report.md` §12.
 
 ---
 
-## ADR-005 — Parser terminology: LALR(1); "LLR" recorded as an unverified course term — **P**
+## ADR-005 — Parser terminology: LALR(1); "LLR" is the course term — **A (recorded ruling)**
 
 **Context.** The requirement text says "LLR"; the course plan says LALR(1).
 There is no parsing algorithm named LLR in standard literature.
@@ -92,14 +96,20 @@ There is no parsing algorithm named LLR in standard literature.
 **Decision.**
 - Implement **LALR(1)** (merge CLR(1) states with identical LR(0) cores, union
   lookaheads, rebuild the table) as the seventh parser engine.
-- UI label: `LALR(1)` with subtitle `course term: LLR (equivalence unconfirmed)`.
+- UI label: `LALR(1)` throughout, with the subtitle `course term: LLR`.
+- The recorded instructor ruling (ADR-019) reads LLR as LALR(1) **for this
+  project**. That is an instructional decision, not a claim of literary
+  equivalence, so the documentation never says "LLR = LALR(1)" without it.
 - The viva bank and report include an explicit note: "the requirement says
   LLR; the standard algorithm implemented is LALR(1); no standard LLR parser
   exists."
 - No engine is ever silently relabelled.
 
-**Consequence.** If the teacher means something else (e.g. a hand-written LL
-variant), it is added as a separate named engine, not by renaming LALR.
+**Consequence.** If the real lecturer means something else (e.g. a hand-written
+LL variant), it is added as a separate named engine, not by renaming LALR. The
+mandated merge witness grammar
+`S → aAd | bAe | aBe | bBd; A → c; B → c` is already the
+`CLR(1) but not LALR(1)` preset.
 
 ---
 
@@ -110,8 +120,10 @@ interference graph is the default. This ADR fixes one answer.
 
 **Decision.** **Interference-graph allocation with greedy coloring is the
 single default.**
-- Allocatable registers: `R0–R3`.
-- Scratch/reserved: `R4, R5, R6` (never assigned to temps), `R7` reserved.
+- Allocatable registers: `R1–R3` (approved convention; `R0` is reserved for
+  return values). **Implemented today as `R0–R3`; aligning is `RC-1`.**
+- Scratch/reserved: `R4, R5, R6` (never assigned to temps), `R7` reserved as the
+  frame pointer and forbidden as a data register (`RC-2`).
 - Only **temps** are allocated; user locals/params are canonical frame slots;
   globals are global slots.
 - Build the graph conservatively on the non-SSA CFG: edge for temps
@@ -321,3 +333,26 @@ inventing links.
 
 Until Q1–Q4 are answered, the release verdict is
 **"implementation-ready, acceptance-pending"**, not "complete".
+
+## ADR-019 — Instructor rulings recorded (ISA, terminology, defaults, grading) — **A**
+
+**Context.** Five questions (Q1–Q5) blocked ISA sign-off, terminology, the
+requirement baseline, behaviour defaults and prioritisation.
+
+**Decision.** The answers were supplied by the project owner writing as the
+instructor and are recorded in `doc/instructor-rulings.md`: PCASM approved
+conditional on the real five-stage pipeline; `LLR` read as LALR(1) with the
+mandated witness grammar; 31-item checklist as the minimum with the 37-word
+additions treated as documented extensions; W1–W16 as milestones; the six
+behaviour defaults approved with clarifications; grading 50 % implementation,
+30 % demo/viva, 20 % report.
+
+**Provenance and limits.** These are **simulated** rulings. They are not the
+real lecturer's approval, they set no actual deadline or portal, and they are
+superseded if the real lecturer answers differently. The repository labels them
+as such everywhere they appear.
+
+**Consequences.** `doc/isa.md` becomes authoritative with the approved register
+table; `RC-1`–`RC-5` (register convention alignment) and `RPT-1`–`RPT-3` (report
+restructure) are the follow-on work, tracked in
+`doc/implementation-checklist.md`.

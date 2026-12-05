@@ -294,7 +294,7 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
     evidence: 'doc/teacher-questions.md',
     fixture: 'pending teacher answer',
     status: 'pending-teacher',
-    note: 'The engine implements LALR(1); "LLR" is recorded as the course term with its equivalence unconfirmed.',
+    note: 'The engine implements LALR(1). A recorded (simulated) ruling reads LLR as LALR(1) for this project; the real lecturer has not confirmed it.',
   },
   {
     id: 'R32',
