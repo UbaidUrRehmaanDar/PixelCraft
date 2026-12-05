@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-05T17:21:26.026Z",
+  "recordedAt": "2026-12-05T17:28:04.386Z",
   "environment": {
     "browser": "Chrome (system channel)",
     "viewport": "1366x768",
@@ -9,7 +9,7 @@
   "result": "passed",
   "stepsCompleted": 12,
   "stepsExpected": 12,
-  "totalMs": 2799,
+  "totalMs": 2941,
   "consoleErrors": [],
   "steps": [
     {
@@ -21,7 +21,7 @@
         "no placeholder text"
       ],
       "screenshot": "doc/evidence/rehearsal/D01-home.png",
-      "ms": 73
+      "ms": 23
     },
     {
       "id": "D02",
@@ -32,7 +32,7 @@
         "token rows exist"
       ],
       "screenshot": "doc/evidence/rehearsal/D02-tokens.png",
-      "ms": 198
+      "ms": 250
     },
     {
       "id": "D03",
@@ -42,7 +42,7 @@
         "both trees listed"
       ],
       "screenshot": "doc/evidence/rehearsal/D03-cst-ast.png",
-      "ms": 122
+      "ms": 117
     },
     {
       "id": "D04",
@@ -52,7 +52,7 @@
         "symbol ids present"
       ],
       "screenshot": "doc/evidence/rehearsal/D04-annotated-tree.png",
-      "ms": 127
+      "ms": 141
     },
     {
       "id": "D05",
@@ -61,7 +61,7 @@
         "fixed-point sets computed"
       ],
       "screenshot": "doc/evidence/rehearsal/D05-first-follow.png",
-      "ms": 105
+      "ms": 118
     },
     {
       "id": "D06",
@@ -71,7 +71,7 @@
         "conflict is not claimed as ambiguity"
       ],
       "screenshot": "doc/evidence/rehearsal/D06-lalr.png",
-      "ms": 136
+      "ms": 142
     },
     {
       "id": "D07",
@@ -82,7 +82,7 @@
         "patch log"
       ],
       "screenshot": "doc/evidence/rehearsal/D07-tac.png",
-      "ms": 165
+      "ms": 162
     },
     {
       "id": "D08",
@@ -92,7 +92,7 @@
         "equivalence evidence"
       ],
       "screenshot": "doc/evidence/rehearsal/D08-folding.png",
-      "ms": 134
+      "ms": 160
     },
     {
       "id": "D09",
@@ -114,7 +114,7 @@
         "dispatcher module"
       ],
       "screenshot": "doc/evidence/rehearsal/D10-asm-js.png",
-      "ms": 136
+      "ms": 186
     },
     {
       "id": "D11",
@@ -127,7 +127,7 @@
         "stop is reported"
       ],
       "screenshot": "doc/evidence/rehearsal/D11-canvas.png",
-      "ms": 1232
+      "ms": 1238
     },
     {
       "id": "D12",
@@ -139,7 +139,7 @@
         "incomplete-acceptance warned"
       ],
       "screenshot": "doc/evidence/rehearsal/D12-checklist.png",
-      "ms": 177
+      "ms": 210
     }
   ]
 }
