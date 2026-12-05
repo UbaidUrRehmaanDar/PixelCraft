@@ -54,6 +54,7 @@ acceptance**. It is not native machine assembly and not x86/MIPS/RISC-V/ARM/WAT.
 | `npm run release:failures` | run the D14 failure corpus → `doc/evidence/d14-failure-log.md` |
 | `npm run release:report-pdf` | render `doc/report.md` → `doc/report.pdf` with Chrome |
 | `npm run serve:dist` | zero-dependency static server for `dist/` (no `npx` download) |
+| `npm run release:verify-bundle` | drive the packaged bundle in Chrome (studio + standalone samples) |
 | `npm run compile -- <file.pxl> [flags]` | CLI; flags are documented in `--help` |
 
 `release:manifest` refuses to run without `UNIT_TESTS`, `UNIT_FILES` and
@@ -206,7 +207,9 @@ Key documents: `doc/report.md` (release report and limitations),
   `doc/evidence/g13-demo-rehearsal.json`; `npm run release:bundle` produces a
   hash-verified offline bundle (Studio build, samples, report, timings,
   evidence) that is served locally, not double-clicked, with a `--minimal`
-  variant for size-limited submissions.
+  variant for size-limited submissions. `npm run release:verify-bundle` then drives
+  the packaged build and three bundled standalone samples in Chrome and fails if
+  any of them does not compile, run and paint.
 - **G13 demo corpus and failure corpus:** beyond D1/D5, the checked-in samples
   now include **D2** (folding/typing), **D3** (loop), **D4** (checkerboard),
   **D12** (forced spills), **D13** (`</script>` string safety) and **D15**

@@ -24,7 +24,8 @@
     "release:bundle": "node scripts/release-bundle.mjs",
     "release:failures": "node scripts/failure-corpus.mjs",
     "serve:dist": "node scripts/serve-dist.mjs",
-    "release:report-pdf": "node scripts/report-pdf.mjs"
+    "release:report-pdf": "node scripts/report-pdf.mjs",
+    "release:verify-bundle": "node scripts/verify-bundle.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

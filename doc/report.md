@@ -228,7 +228,17 @@ release:failures` runs all fourteen cases through the real CLI and writes the
 captured output and exit codes to `doc/evidence/d14-failure-log.md`. The script
 fails if a case unexpectedly succeeds.
 
-### 10.3 Demo rehearsal
+### 10.3 Packaged bundle verification
+
+`npm run release:verify-bundle` serves the packaged `studio/` folder with the
+zero-dependency server, compiles and runs the default program in Chrome and
+requires painted canvas pixels; it then opens three bundled standalone samples
+from `file://` and checks their log output (D2 must print `20` and `3.5`), and
+finally asserts that the report PDF, manifest, performance notes and evidence are
+inside the bundle. It fails on any of those, so a broken package cannot be
+shipped while the source tests are green.
+
+### 10.4 Demo rehearsal
 
 `tests/e2e/rehearsal.spec.ts` selects each of the twelve demo steps, presses its
 “Open <route>” button and asserts the destination page renders a real heading
@@ -302,6 +312,7 @@ npm run release:bench      # stage timings → doc/performance.md table
 npm run release:failures   # D14 failure corpus → doc/evidence/d14-failure-log.md
 npm run release:report-pdf # doc/report.md → doc/report.pdf (Chrome print)
 npm run release:bundle     # release/pixelcraft-studio-<version>/ + SHA256SUMS.txt
+npm run release:verify-bundle  # drive the packaged bundle + samples in Chrome
 npm run serve:dist         # zero-dependency static server for the build
 ```
 
