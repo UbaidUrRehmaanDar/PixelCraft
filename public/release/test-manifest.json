@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "recordedAt": "2026-12-05",
-  "commit": "63068c4",
+  "commit": "399dacf",
   "environment": {
     "os": "Windows",
     "node": "v26.13.1",
@@ -30,9 +30,9 @@
       "status": "passed"
     }
   ],
-  "unitTests": 312,
-  "unitFiles": 35,
-  "e2eTests": 19,
+  "unitTests": 315,
+  "unitFiles": 36,
+  "e2eTests": 20,
   "skipped": 0,
   "notes": "Counts are from the recorded run. Update this manifest after a new run; do not edit counts to claim a gate."
 }
