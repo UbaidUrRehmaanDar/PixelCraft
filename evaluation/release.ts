@@ -186,6 +186,14 @@ export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
     note: 'No horizontal overflow at 1366×768 or 1920×1080 across every sidebar destination.',
   },
   {
+    id: 'REL19',
+    requirement: 'Register and calling convention match the approved ABI',
+    command: 'npm test -- tests/unit/abi.test.ts',
+    status: 'passed',
+    evidence: 'tests/unit/abi.test.ts; doc/isa.md §1/§4',
+    note: 'Only R1–R3 are allocated, every RET names R0, no instruction writes R0 as a temp, R7 is rejected by the verifier, and a value live across a call keeps its value in both the VM and the generated JavaScript.',
+  },
+  {
     id: 'REL18',
     requirement: 'Report follows the mandated twelve-section structure',
     command: 'manual review',

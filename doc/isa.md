@@ -1,13 +1,13 @@
 # PCASM v1.0 — PixelCraft Virtual Assembly
 ### Text format, instruction semantics, ABI, assembler and verifier contract
 
-**Status: APPROVED in principle** by the recorded instructor ruling
-(`doc/instructor-rulings.md`, **simulated** — not the real lecturer), and still
-carrying a documented implementation mismatch: the emitter continues to allocate
-`R0`, which the approved convention reserves for return values. The
-`PROVISIONAL` label is removed once `RC-1`–`RC-4` in
-`doc/implementation-checklist.md` are green, at which point this file is
-authoritative.
+**Status: FINAL for this project** — the `PROVISIONAL` label is removed.
+The recorded instructor ruling (`doc/instructor-rulings.md`, **simulated** — not
+the real lecturer) approved PCASM, and the implementation now matches the
+approved convention: only `R1–R3` are allocated, `R0` carries returns, `R4–R6`
+are scratch and `R7` is reserved, with the verifier rejecting misuse
+(`tests/unit/abi.test.ts`). The real lecturer's written confirmation of the ISA
+is still outstanding and is tracked in `doc/report.md` §12.
 
 PCASM is a documented *virtual register machine* — a custom virtual educational
 ISA. It is **not** x86, MIPS, RISC-V, ARM or WAT and must never be presented as
@@ -28,7 +28,7 @@ change.
 |---|---|
 | Values | Typed, tagged: `int`, `float`, `string`, `bool`, `color`. `void` is never stored. |
 | Numerics | IEEE-754 double, same rules as ADR-008 (`/`→float, `%` int, `-0` preserved). |
-| Registers | `R0–R7`, one typed value each. **Approved convention:** `R0` carries return values (caller-clobbered); `R1–R3` are allocatable and callee-saved; `R4–R6` are scratch (caller-clobbered); `R7` is the reserved frame pointer. Implemented today: `R0–R3` allocatable — see `RC-1` in `doc/implementation-checklist.md`. |
+| Registers | `R0–R7`, one typed value each. **Approved convention:** `R0` carries return values (caller-clobbered); `R1–R3` are allocatable and callee-saved; `R4–R6` are scratch (caller-clobbered); `R7` is the reserved frame pointer. **Implemented:** only `R1–R3` are allocated; `RET` always names `R0` and a return value in `R1–R3` or a slot is moved there first. |
 | Globals | `G0…G(n-1)`, typed, persist for the whole run. |
 | Frame slots | `S0…S(n-1)`, typed, per activation. Indices `0..params-1` are parameters, then user locals, then spill slots. |
 | Frames | One per call, held on an explicit frame stack (heap-allocated, no host recursion). |

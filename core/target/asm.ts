@@ -365,7 +365,10 @@ function emitInstruction(
         operandTypeOf(instruction.value),
         functionFor(context, functionId)?.returnType ?? 'int',
       );
-      push(`RET ${value}`);
+      // Approved ABI: R0 carries the return value, so a value living in R1–R3
+      // or a spill slot is moved into R0 first. `RET` always names R0.
+      if (value !== 'R0') push(`MOV R0, ${value}`);
+      push('RET R0');
       break;
     }
     case 'PUSH_HANDLER':

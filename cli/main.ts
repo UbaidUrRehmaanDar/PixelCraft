@@ -136,8 +136,8 @@ function parseArgs(argv: string[]): Options {
         break;
       case '--registers': {
         const value = Number(argv[i + 1]);
-        if (!Number.isInteger(value) || value < 1 || value > 4) {
-          throw new Error('--registers expects an integer from 1 to 4.');
+        if (!Number.isInteger(value) || value < 1 || value > 3) {
+          throw new Error('--registers expects an integer from 1 to 3 (R1–R3 are allocatable; R0 is the return register).');
         }
         options.registers = value;
         i += 1;
@@ -431,7 +431,7 @@ function main(argv: string[]): number {
   const targetAnalysis =
     optimization && optimization.status === 'ok'
       ? analyzeTarget(optimization.optimized, {
-          allocatableRegisters: options.registers as 1 | 2 | 3 | 4,
+          allocatableRegisters: options.registers as 1 | 2 | 3,
         })
       : null;
   const emittedAssembly =

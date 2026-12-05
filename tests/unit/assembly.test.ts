@@ -12,7 +12,7 @@ import { sha256 } from '../../core/target/hash.ts';
 import { runTac } from '../../core/icg/interpreter.ts';
 import { DEMO_SOURCE, EXAMPLES } from '../../ui/editor/samples.ts';
 
-function pipeline(source: string, registers: 1 | 2 | 3 | 4 = 4) {
+function pipeline(source: string, registers: 1 | 2 | 3 = 3) {
   const parsed = parse(lex(source), source);
   const semantic = analyze(parsed.ast);
   expect(semantic.status).toBe('ok');
@@ -24,7 +24,7 @@ function pipeline(source: string, registers: 1 | 2 | 3 | 4 = 4) {
   return { optimized, target, emit, assembled };
 }
 
-function vmFor(source: string, registers: 1 | 2 | 3 | 4 = 4) {
+function vmFor(source: string, registers: 1 | 2 | 3 = 3) {
   const { optimized, assembled } = pipeline(source, registers);
   expect(assembled.status).toBe('ok');
   expect(assembled.program).not.toBeNull();

@@ -27,13 +27,17 @@ npx tsx scripts/benchmark.ts --runs 5
 
 | Corpus | lex | parse | semantic | tac | optimize | target | asm text | assemble | JS | total |
 |---|---|---|---|---|---|---|---|---|---|---|
-| D1 shapes | 0.24 | 0.23 | 0.29 | 0.26 | 2.04 | 0.42 | 0.13 | 0.55 | 0.58 | **5.12** |
-| D5 animation | 0.26 | 0.28 | 0.42 | 0.37 | 3.02 | 0.40 | 0.11 | 0.57 | 0.53 | **5.89** |
-| Synthetic 150 declarations | 2.48 | 1.90 | 2.22 | 1.42 | 20.38 | 2.37 | 0.85 | 3.18 | 2.17 | **38.67** |
-| Synthetic 600 declarations | 7.02 | 7.04 | 6.07 | 4.20 | 68.00 | 11.01 | 4.19 | 15.08 | 6.84 | **132.26** |
+| D1 shapes | 0.24 | 0.25 | 0.39 | 0.27 | 2.48 | 0.54 | 0.15 | 0.89 | 0.59 | **6.20** |
+| D5 animation | 0.21 | 0.34 | 0.42 | 0.39 | 3.65 | 0.39 | 0.13 | 0.61 | 0.56 | **7.54** |
+| Synthetic 150 declarations | 1.81 | 2.54 | 2.37 | 1.50 | 22.17 | 2.02 | 1.09 | 3.84 | 2.85 | **40.90** |
+| Synthetic 600 declarations | 7.63 | 6.55 | 6.52 | 4.86 | 89.46 | 12.31 | 4.70 | 17.57 | 9.69 | **159.64** |
 
-The demo corpus compiles end-to-end in **5–6 ms**; a 4× larger synthetic source
-costs ~3.5× the time, i.e. growth is roughly linear rather than quadratic.
+The demo corpus compiles end-to-end in **6–8 ms**; a 4× larger synthetic source
+costs ~3.9× the time, i.e. growth is roughly linear rather than quadratic.
+
+Measured after the register-convention change (`R1–R3` allocatable instead of
+`R0–R3`), which moves a little more pressure onto spill slots: the numbers above
+are the current ones, and the earlier table in this file's history is superseded.
 
 ## Two real quadratic defects found and fixed
 

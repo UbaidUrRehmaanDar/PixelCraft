@@ -13,7 +13,7 @@ import { runTac } from '../../core/icg/interpreter.ts';
 import { DEMO_SOURCE, EXAMPLES } from '../../ui/editor/samples.ts';
 import type { TacDrawCommand } from '../../core/icg/interpreter.ts';
 
-function pipeline(source: string, registers: 1 | 2 | 3 | 4 = 4) {
+function pipeline(source: string, registers: 1 | 2 | 3 = 3) {
   const parsed = parse(lex(source), source);
   const semantic = analyze(parsed.ast);
   expect(semantic.status).toBe('ok');
@@ -87,7 +87,7 @@ function executeJs(source: string, renderTicks = 0) {
   return { result, output, draws };
 }
 
-function jsFor(source: string, registers: 1 | 2 | 3 | 4 = 4) {
+function jsFor(source: string, registers: 1 | 2 | 3 = 3) {
   const { optimized, assembled } = pipeline(source, registers);
   expect(assembled.status).toBe('ok');
   expect(assembled.program).not.toBeNull();

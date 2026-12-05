@@ -371,8 +371,8 @@ const PHASE_PLANS: Partial<Record<ViewId, PhasePlan>> = {
     gate: 'G8',
     title: 'Register allocation',
     how: [
-      'Color the interference graph greedily by degree then temp ID into R0–R3.',
-      'Use R4–R6 only as scratch and R7 as reserved.',
+      'Color the interference graph greedily by degree then temp ID into R1–R3.',
+      'R0 carries return values; R4–R6 are scratch and R7 is the reserved frame pointer.',
       'Assign every forced spill its own frame slot; LDS/STS are emitted in G9.',
     ],
     notBefore: 'Phase 8 (G8)',

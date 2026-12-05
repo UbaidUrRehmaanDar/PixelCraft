@@ -1,12 +1,57 @@
+// PixelCraft generated program — assembly-derived JavaScript.
+// Source of truth: the verified PCASM text whose hash is checked in tests.
+// Each dispatcher case below corresponds to one assembled instruction.
+// Deliberately readable: no minification and no bundling.
 (function (root) {
 'use strict';
-var ASSEMBLY_HASH = "7da996a25099b13f1e2074eb09551d5525ceea3db797464feb585c758db361f4";
+var ASSEMBLY_HASH = "83924291353eaf23fa91b4e082a9f10a5ed5620350a501a213480bec1f12962d";
 var CONSTANTS = [50,3,100,"#3b82f6",700,0];
 var GLOBAL_TYPES = ["int","int"];
 var CANVAS = {"width":800,"height":600};
 var FUNCTIONS = [];
-FUNCTIONS.push({name:"__init",params:[],slots:[],ret:"void",opcodes:["LDI","STG","LDI","STG","RETV"]});
-FUNCTIONS.push({name:"__render",params:[],slots:["string"],ret:"void",opcodes:["HOSTV","LDG","LDI","LDI","LDI","LDI","STS","HOSTV","MOV","LDG","ADD.i","STG","LDG","LDI","GT.b","JNZ","JZ","LDI","STG","JMP","RETV"]});
+FUNCTIONS.push({
+  name: "__init",
+  params: [],
+  slots: [],
+  ret: "void",
+  opcodes: [
+    "LDI",
+    "STG",
+    "LDI",
+    "STG",
+    "RETV"
+  ]
+});
+FUNCTIONS.push({
+  name: "__render",
+  params: [],
+  slots: ["int","string"],
+  ret: "void",
+  opcodes: [
+    "HOSTV",
+    "LDG",
+    "LDI",
+    "LDI",
+    "LDI",
+    "STS",
+    "LDI",
+    "STS",
+    "HOSTV",
+    "MOV",
+    "LDG",
+    "ADD.i",
+    "STG",
+    "LDG",
+    "LDI",
+    "GT.b",
+    "JNZ",
+    "JZ",
+    "LDI",
+    "STG",
+    "JMP",
+    "RETV"
+  ]
+});
 var ENTRY = 0;
 var RENDER = 1;
 
@@ -228,57 +273,59 @@ function execute(functionIndex, args) {
 
           // __init
           case '0:0':
-            f.r[0] = CONSTANTS[0]; f.pc = 1; break;
+            f.r[1] = CONSTANTS[0]; f.pc = 1; break;
           case '0:1':
-            globals[0] = readReg(f,0); f.pc = 2; break;
+            globals[0] = readReg(f,1); f.pc = 2; break;
           case '0:2':
-            f.r[0] = CONSTANTS[1]; f.pc = 3; break;
+            f.r[1] = CONSTANTS[1]; f.pc = 3; break;
           case '0:3':
-            globals[1] = readReg(f,0); f.pc = 4; break;
+            globals[1] = readReg(f,1); f.pc = 4; break;
           case '0:4':
             returnValue(undefined); break;
           // __render
           case '1:0':
             invoke("clear",[]); f.pc = 1; break;
           case '1:1':
-            f.r[0] = readGlobal(0); f.pc = 2; break;
+            f.r[1] = readGlobal(0); f.pc = 2; break;
           case '1:2':
-            f.r[1] = CONSTANTS[2]; f.pc = 3; break;
+            f.r[2] = CONSTANTS[2]; f.pc = 3; break;
           case '1:3':
-            f.r[2] = CONSTANTS[0]; f.pc = 4; break;
+            f.r[3] = CONSTANTS[0]; f.pc = 4; break;
           case '1:4':
-            f.r[3] = CONSTANTS[0]; f.pc = 5; break;
+            f.r[6] = CONSTANTS[0]; f.pc = 5; break;
           case '1:5':
-            f.r[6] = CONSTANTS[3]; f.pc = 6; break;
+            f.s[0] = readReg(f,6); f.pc = 6; break;
           case '1:6':
-            f.s[0] = readReg(f,6); f.pc = 7; break;
+            f.r[6] = CONSTANTS[3]; f.pc = 7; break;
           case '1:7':
-            invoke("draw_rect",[readReg(f,0),readReg(f,1),readReg(f,2),readReg(f,3),readSlot(f,0)]); f.pc = 8; break;
+            f.s[1] = readReg(f,6); f.pc = 8; break;
           case '1:8':
-            f.r[0] = readReg(f,0); f.pc = 9; break;
+            invoke("draw_rect",[readReg(f,1),readReg(f,2),readReg(f,3),readSlot(f,0),readSlot(f,1)]); f.pc = 9; break;
           case '1:9':
-            f.r[1] = readGlobal(1); f.pc = 10; break;
+            f.r[1] = readReg(f,1); f.pc = 10; break;
           case '1:10':
-            f.r[0] = Number(readReg(f,0)) + Number(readReg(f,1)); f.pc = 11; break;
+            f.r[2] = readGlobal(1); f.pc = 11; break;
           case '1:11':
-            globals[0] = readReg(f,0); f.pc = 12; break;
+            f.r[1] = Number(readReg(f,1)) + Number(readReg(f,2)); f.pc = 12; break;
           case '1:12':
-            f.r[0] = readGlobal(0); f.pc = 13; break;
+            globals[0] = readReg(f,1); f.pc = 13; break;
           case '1:13':
-            f.r[1] = CONSTANTS[4]; f.pc = 14; break;
+            f.r[1] = readGlobal(0); f.pc = 14; break;
           case '1:14':
-            f.r[0] = Number(readReg(f,0)) > Number(readReg(f,1)); f.pc = 15; break;
+            f.r[2] = CONSTANTS[4]; f.pc = 15; break;
           case '1:15':
-            if (readReg(f,0)) { f.pc = 17; } else { f.pc = 16; } break;
+            f.r[1] = Number(readReg(f,1)) > Number(readReg(f,2)); f.pc = 16; break;
           case '1:16':
-            if (!readReg(f,0)) { f.pc = 20; } else { f.pc = 17; } break;
+            if (readReg(f,1)) { f.pc = 18; } else { f.pc = 17; } break;
           case '1:17':
-            f.r[0] = CONSTANTS[5]; f.pc = 18; break;
+            if (!readReg(f,1)) { f.pc = 21; } else { f.pc = 18; } break;
           case '1:18':
-            globals[0] = readReg(f,0); f.pc = 19; break;
+            f.r[1] = CONSTANTS[5]; f.pc = 19; break;
           case '1:19':
-            f.pc = 20; break;
+            globals[0] = readReg(f,1); f.pc = 20; break;
           case '1:20':
+            f.pc = 21; break;
+          case '1:21':
             returnValue(undefined); break;
           default:
             fault('RUN005', 'Invalid PC ' + f.fn + ':' + f.pc);

@@ -144,7 +144,7 @@ must show the last actual test run, commit and date, or "not run".
 | 2 | Teacher ISA | keep PCASM provisional | `isa.md` marked PROVISIONAL; teacher checklist §10; acceptance gate G9 | **provisional pending teacher** |
 | 3 | Teacher materials | map 30 + W1–W16 | this matrix: D-only, all teacher rows **P**; questions Q3 | **open — awaiting materials** |
 | 4 | LLR vs LALR | verify terminology | LALR(1) implemented and named; recorded (simulated) ruling reads LLR as LALR(1) for this project; real lecturer outstanding | **A (recorded ruling)** |
-| 5 | Register allocation | one default | interference-graph greedy coloring, `R0–R3`, `R4–R6` scratch, `R7` reserved (ADR-006) | **resolved** |
+| 5 | Register allocation | one default | interference-graph greedy coloring, `R1–R3` allocatable (callee-saved), `R0` return, `R4–R6` scratch, `R7` frame pointer (ADR-006, ruling) | **resolved** |
 | 6 | Error codes | unique registry | `diagnostic-registry.md`, 13 namespaces, legacy alias map (ADR-007) | **resolved** |
 | 7 | Missing schemas | assembly grammar, worker, OriginMap | `isa.md` §2; `contracts.md` §2–§4; AssembledProgram/JsArtifact | **resolved** |
 | 8 | Runtime config | limits, CSP, offline, repo | `runtime-and-limits.md`; ADR-009 | **resolved** |

@@ -2,8 +2,16 @@ import type { Diagnostic } from '../common/diagnostic.ts';
 import type { IRProgram, SlotRef } from '../icg/tac.ts';
 import type { SemanticType } from '../semantic/types.ts';
 
-export const ALLOCATABLE_REGISTERS = ['R0', 'R1', 'R2', 'R3'] as const;
+/**
+ * Approved register convention (doc/isa.md §1, ADR-006):
+ *   R0       return value, caller-clobbered  — never a temp location
+ *   R1–R3    allocatable to temps, callee-saved
+ *   R4–R6    scratch, caller-clobbered
+ *   R7       reserved frame pointer, never a data register
+ */
+export const ALLOCATABLE_REGISTERS = ['R1', 'R2', 'R3'] as const;
 export const SCRATCH_REGISTERS = ['R4', 'R5', 'R6'] as const;
+export const RETURN_REGISTER: RegisterName = 'R0';
 export const RESERVED_REGISTER: RegisterName = 'R7';
 
 export type RegisterName =
@@ -138,7 +146,7 @@ export interface FunctionFrame {
 }
 
 export interface TargetOptions {
-  allocatableRegisters?: 1 | 2 | 3 | 4;
+  allocatableRegisters?: 1 | 2 | 3;
 }
 
 export interface TargetAnalysisStats {

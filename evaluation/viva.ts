@@ -357,7 +357,7 @@ export const VIVA_QUESTIONS: readonly VivaQuestion[] = [
     id: 'V35',
     phase: 'Target',
     difficulty: 'advanced',
-    question: 'How does greedy colouring allocate R0–R3?',
+    question: 'How does greedy colouring allocate R1–R3, and why is R0 excluded?',
     answer:
       'Temps are ordered deterministically, then assigned the lowest available colour not used by a neighbour. If no allocatable register is available, the temp is forced to a distinct frame spill slot; conflicts are verified after allocation.',
     route: 'regalloc',

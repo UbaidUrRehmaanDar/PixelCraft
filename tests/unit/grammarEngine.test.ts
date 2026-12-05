@@ -244,3 +244,32 @@ describe('grammar transformations', () => {
     expect(result.text).toContain("S' -> 'b' | 'c'");
   });
 });
+
+describe('instructor-mandated LALR witness', () => {
+  it('shows the reduce/reduce conflict created by merging CLR(1) states', () => {
+    // The recorded ruling mandates this exact grammar as the witness.
+    const preset = getPreset('clr-not-lalr');
+    expect(preset).toBeDefined();
+    if (!preset) return;
+    const grammar = parseGrammarText(preset.grammar);
+
+    const clr = buildLr(grammar, 'clr');
+    const lalr = buildLr(grammar, 'lalr');
+
+    // Canonical LR(1) is conflict-free; only the merge introduces the conflict.
+    expect(clr.conflicts).toEqual([]);
+    expect(lalr.status).toBe('conflict');
+    expect(lalr.mergedFrom).toBeGreaterThan(0);
+
+    const reduceReduce = lalr.conflicts.filter((conflict) => conflict.kind === 'reduce/reduce');
+    expect(reduceReduce.length).toBeGreaterThan(0);
+
+    // The merged conflict must be between reducing A -> c and B -> c.
+    const conflicted = reduceReduce[0];
+    const reducedLhs = conflicted.actions
+      .filter((action) => action.kind === 'reduce' && action.production !== undefined)
+      .map((action) => lalr.productions[action.production as number]?.lhs)
+      .sort();
+    expect(reducedLhs).toEqual(['A', 'B']);
+  });
+});

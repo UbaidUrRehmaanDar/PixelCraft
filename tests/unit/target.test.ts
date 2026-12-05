@@ -66,7 +66,7 @@ describe('interference and allocation', () => {
     expect(allocation?.verified).toBe(true);
   });
 
-  it('produces no allocation conflicts and uses only R0-R3 for temps', () => {
+  it('produces no allocation conflicts and uses only R1–R3 for temps', () => {
     const result = analyzeTarget(
       programFor('let a:int=1; let b:int=2; let c:int=3; print(a+b+c);'),
     );
@@ -75,17 +75,19 @@ describe('interference and allocation', () => {
     const registers = Object.values(allocation?.assignments ?? {})
       .filter((location) => location.kind === 'register')
       .map((location) => (location.kind === 'register' ? location.register : ''));
-    expect(registers.every((register) => ['R0', 'R1', 'R2', 'R3'].includes(register))).toBe(true);
-    expect(allocation?.registers.filter((register) => register.role === 'allocatable')).toHaveLength(4);
+    expect(registers.every((register) => ['R1', 'R2', 'R3'].includes(register))).toBe(true);
+    // R0 is the return register and must never hold a temp.
+    expect(registers).not.toContain('R0');
+    expect(allocation?.registers.filter((register) => register.role === 'allocatable')).toHaveLength(3);
     expect(allocation?.registers.find((register) => register.register === 'R7')?.role).toBe('reserved');
   });
 
   it('spills more when the register budget is smaller', () => {
     const program = programFor('canvas(800,600); draw_rect(0,0,100,50,"#3b82f6");');
-    const four = analyzeTarget(program, { allocatableRegisters: 4 });
+    const three = analyzeTarget(program, { allocatableRegisters: 3 });
     const one = analyzeTarget(program, { allocatableRegisters: 1 });
-    expect(one.stats.spilled).toBeGreaterThanOrEqual(four.stats.spilled);
-    expect(one.allocations[0]?.allocatableRegisters).toEqual(['R0']);
+    expect(one.stats.spilled).toBeGreaterThanOrEqual(three.stats.spilled);
+    expect(one.allocations[0]?.allocatableRegisters).toEqual(['R1']);
   });
 });
 

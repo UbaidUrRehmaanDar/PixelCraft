@@ -89,7 +89,7 @@ export function buildFrames(
         returnPc: 'logical return PC, not a native address',
         resultDestination: 'caller register or discard target',
         savedHandlerDepth: 'handler stack depth restored on return',
-        registerBank: 'R0–R7 fresh per activation; R0–R3 allocated, R4–R6 scratch, R7 reserved',
+        registerBank: 'R0–R7 fresh per activation; R1–R3 allocated, R0 return, R4–R6 scratch, R7 frame pointer',
       },
       verified,
     });

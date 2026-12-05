@@ -14,7 +14,10 @@ import {
 } from './model.ts';
 
 export function analyzeTarget(program: IRProgram, options?: TargetOptions): TargetAnalysisResult {
-  const count = Math.min(4, Math.max(1, options?.allocatableRegisters ?? 4));
+  const count = Math.min(
+    ALLOCATABLE_REGISTERS.length,
+    Math.max(1, options?.allocatableRegisters ?? ALLOCATABLE_REGISTERS.length),
+  );
   const allocatableRegisters = ALLOCATABLE_REGISTERS.slice(0, count) as RegisterName[];
   const diagnostics: Diagnostic[] = [];
   const add = (code: string, message: string) => {

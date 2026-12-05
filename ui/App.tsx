@@ -105,7 +105,7 @@ export function App() {
   const [optimizeEnabled, setOptimizeEnabled] = useState<Record<PassId, boolean>>(() => resolveEnabled(undefined));
   const [targetResult, setTargetResult] = useState<TargetAnalysisResult | null>(null);
   const [targetStatus, setTargetStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
-  const [allocatableCount, setAllocatableCount] = useState(4);
+  const [allocatableCount, setAllocatableCount] = useState(3);
   const [assemblyArtifacts, setAssemblyArtifacts] = useState<AssemblyArtifacts | null>(null);
   const [assemblyStatus, setAssemblyStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [jsStatus, setJsStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
@@ -170,7 +170,7 @@ export function App() {
         return null;
       }
       const result = analyzeTarget(optimized.optimized, {
-        allocatableRegisters: Math.min(4, Math.max(1, count)) as 1 | 2 | 3 | 4,
+        allocatableRegisters: Math.min(3, Math.max(1, count)) as 1 | 2 | 3,
       });
       setTargetResult(result);
       setTargetStatus(result.status === 'ok' ? 'ok' : 'error');

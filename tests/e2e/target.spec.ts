@@ -29,7 +29,7 @@ test('target views show liveness, interference, spills and frames', async ({ pag
   await expect(page.getByText(/Register budget changed to 1/).first()).toBeVisible();
   await page.screenshot({ path: 'doc/evidence/g8-register-budget.png', fullPage: true });
 
-  await page.getByLabel('Allocatable registers').selectOption('4');
+  await page.getByLabel('Allocatable registers').selectOption('3');
   await page.locator('.nav-item', { hasText: 'Frame layout' }).click();
   await expect(page.getByRole('heading', { name: /Activation frame/ })).toBeVisible();
   await page.screenshot({ path: 'doc/evidence/g8-frame-layout.png', fullPage: true });

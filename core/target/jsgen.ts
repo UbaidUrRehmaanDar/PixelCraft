@@ -388,12 +388,27 @@ function execute(functionIndex, args) {
     switch (f.fn + ':' + f.pc) {
 `;
 
+/**
+ * Declares the function table one field per line so the generated module stays
+ * readable in an editor: the approved submission requires readable output, not
+ * minified output.
+ */
 function functionSummary(program: AssembledProgram): string {
   return program.functions
-    .map(
-      (fn) =>
-        `FUNCTIONS.push({name:${jsString(fn.name)},params:${JSON.stringify(fn.params)},slots:${JSON.stringify(fn.slots)},ret:${jsString(fn.returnType)},opcodes:${JSON.stringify(fn.instructions.map((instruction) => instruction.opcode))}});`,
-    )
+    .map((fn) => {
+      const opcodes = fn.instructions.map((instruction) => jsString(instruction.opcode));
+      return [
+        'FUNCTIONS.push({',
+        `  name: ${jsString(fn.name)},`,
+        `  params: ${JSON.stringify(fn.params)},`,
+        `  slots: ${JSON.stringify(fn.slots)},`,
+        `  ret: ${jsString(fn.returnType)},`,
+        '  opcodes: [',
+        ...opcodes.map((opcode, index) => `    ${opcode}${index < opcodes.length - 1 ? ',' : ''}`),
+        '  ]',
+        '});',
+      ].join('\n');
+    })
     .join('\n');
 }
 
@@ -415,6 +430,10 @@ export function emitJavaScript(program: AssembledProgram, options: JsOptions = {
   if (entryIndex === undefined) diagnostics.push(diagnostic('JSG001', `Entry ${program.entry} is missing.`));
   if (program.render && renderIndex === undefined) diagnostics.push(diagnostic('JSG001', `Render ${program.render} is missing.`));
 
+  push('// PixelCraft generated program — assembly-derived JavaScript.');
+  push('// Source of truth: the verified PCASM text whose hash is checked in tests.');
+  push('// Each dispatcher case below corresponds to one assembled instruction.');
+  push('// Deliberately readable: no minification and no bundling.');
   push('(function (root) {');
   push("'use strict';");
   push(`var ASSEMBLY_HASH = ${jsString(program.textHash)};`);

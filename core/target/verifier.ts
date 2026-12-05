@@ -2,6 +2,7 @@ import type { Diagnostic } from '../common/diagnostic.ts';
 import { DEFAULT_LIMITS } from '../common/limits.ts';
 import type { SemanticType } from '../semantic/types.ts';
 import type { AsmFunction, AsmInstruction, AsmOperand, AssembledProgram } from './asmModel.ts';
+import { RESERVED_REGISTER, RETURN_REGISTER } from './model.ts';
 
 interface VerifyResult {
   status: 'ok' | 'error';
@@ -381,6 +382,27 @@ export function verifyAssembled(program: AssembledProgram): VerifyResult {
           rule5 = false;
         }
       }
+      // Approved register convention (doc/isa.md §1): R7 is the frame pointer
+      // and never a data register; R0 carries return values, so only RET reads
+      // it and no instruction may use it as a temporary destination.
+      for (const operand of [...instruction.operands, ...instruction.args]) {
+        if (operand.kind === 'register' && operand.register === RESERVED_REGISTER) {
+          add('ASM008', instruction, `${RESERVED_REGISTER} is the reserved frame pointer and cannot be used as a data register.`);
+          rule6 = false;
+        }
+      }
+      if (instruction.opcode === 'RET') {
+        const value = instruction.operands[0];
+        const namesReturnRegister = value?.kind === 'register' && value.register === RETURN_REGISTER;
+        if (value && !namesReturnRegister) {
+          add('ASM008', instruction, `RET must name ${RETURN_REGISTER}: ${RETURN_REGISTER} carries the return value.`);
+          rule6 = false;
+        }
+      }
+      if (['CALL', 'HOST'].includes(instruction.opcode) && instruction.dest?.kind === 'register' && instruction.dest.register === RETURN_REGISTER) {
+        add('ASM008', instruction, `${instruction.opcode} must not write ${RETURN_REGISTER}: ${RETURN_REGISTER} carries return values.`);
+        rule6 = false;
+      }
       for (const operand of [...instruction.operands, ...instruction.args]) {
         if (operand.kind === 'global' && !globalMap.has(operand.index)) {
           add('ASM003', instruction, `Unknown global G${operand.index}.`);
@@ -518,7 +540,14 @@ export function verifyAssembled(program: AssembledProgram): VerifyResult {
     { rule: 1, title: 'Header and directive order', status: 'pass', detail: 'Parsed by the assembler before verification.' },
     { rule: 4, title: 'Function parameter/slot metadata', status: 'pass', detail: 'Assembler checked exact .param/.slot coverage.' },
     { rule: 5, title: 'Labels and branch targets', status: rule5 ? 'pass' : 'fail', detail: rule5 ? 'Every label resolves inside its function.' : 'One or more labels are unresolved.' },
-    { rule: 6, title: 'Registers, globals, slots and constants', status: rule6 ? 'pass' : 'fail', detail: rule6 ? 'All references are declared.' : 'A reference is out of range or undeclared.' },
+    {
+      rule: 6,
+      title: 'Registers, globals, slots and constants',
+      status: rule6 ? 'pass' : 'fail',
+      detail: rule6
+        ? 'All references are declared and follow the R0 / R1–R3 / R4–R6 / R7 convention.'
+        : 'A reference is out of range, undeclared or breaks the register convention.',
+    },
     { rule: 7, title: 'Definite register definition', status: rule7 ? 'pass' : 'fail', detail: rule7 ? 'Every register read is defined on all incoming paths.' : 'A register read is not definitely defined.' },
     { rule: 8, title: 'Handler balance', status: rule8 ? 'pass' : 'fail', detail: rule8 ? 'Handler depth is consistent and no normal jump enters a catch.' : 'Handler verification failed.' },
     { rule: 9, title: 'Return correctness', status: rule9 ? 'pass' : 'fail', detail: rule9 ? 'Every function ends in a verified terminator.' : 'A reachable path falls off the function.' },

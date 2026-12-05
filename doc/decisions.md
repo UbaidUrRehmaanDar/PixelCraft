@@ -121,7 +121,7 @@ interference graph is the default. This ADR fixes one answer.
 **Decision.** **Interference-graph allocation with greedy coloring is the
 single default.**
 - Allocatable registers: `R1–R3` (approved convention; `R0` is reserved for
-  return values). **Implemented today as `R0–R3`; aligning is `RC-1`.**
+  return values, never a temp). Implementation aligned in `RC-1`.
 - Scratch/reserved: `R4, R5, R6` (never assigned to temps), `R7` reserved as the
   frame pointer and forbidden as a data register (`RC-2`).
 - Only **temps** are allocated; user locals/params are canonical frame slots;
@@ -253,7 +253,8 @@ counts alone.
 globals stay canonical slots. Liveness is may-liveness over every CFG edge,
 including exception edges. Interference is conservative (def vs live-out plus
 read-together operands). Allocation is deterministic greedy colouring by degree
-then temp ID into `R0–R3`; `R4–R6` are scratch and `R7` is reserved. A forced
+then temp ID into `R1–R3`; `R0` is the return register, `R4–R6` are scratch and
+`R7` is the reserved frame pointer. A forced
 spill receives its own zero-based frame slot. Frame layouts show slot indices;
 no native byte addresses are claimed. G8 does not emit assembly: spill
 `LDS`/`STS` and instruction selection are G9 work. A one-to-four register lab

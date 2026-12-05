@@ -21,7 +21,7 @@ const MODE_INFO: Record<TargetMode, { title: string; blurb: string }> = {
   },
   regalloc: {
     title: 'Register allocation',
-    blurb: 'Deterministic greedy graph colouring into R0–R3. R4–R6 are scratch and R7 is reserved. A temp that cannot be coloured is assigned its own frame spill slot.',
+    blurb: 'Deterministic greedy graph colouring into R1–R3 (R0 is the return register). R4–R6 are scratch, R7 is the reserved frame pointer. A temp that cannot be coloured is assigned its own frame spill slot.',
   },
   'frame-layout': {
     title: 'Frame layout',
@@ -278,11 +278,11 @@ function AllocationPanel({
         <label className="field">
           <span>Allocatable registers</span>
           <select value={allocatableCount} onChange={(event) => onAllocatableChange(Number(event.target.value))}>
-            {[1, 2, 3, 4].map((count) => <option key={count} value={count}>{count} register(s), {ALLOCATABLE_REGISTERS.slice(0, count).join('–')}</option>)}
+            {[1, 2, 3].map((count) => <option key={count} value={count}>{count} register(s), {ALLOCATABLE_REGISTERS.slice(0, count).join('–')}</option>)}
           </select>
         </label>
         <p className="honest-note">
-          R4–R6 remain scratch and R7 remains reserved in every configuration. Changing this count recomputes liveness,
+          R0 is the return register and is never allocated to a temp; R4–R6 remain scratch and R7 remains the reserved frame pointer. Changing this count recomputes liveness,
           interference, allocation and frame layout; it never changes runtime semantics.
         </p>
         <p className={allocation.conflicts.length === 0 ? 'ok-text' : 'error-text'}>
@@ -478,4 +478,4 @@ export function TargetView({ mode, result, allocatableCount, onAllocatableChange
   );
 }
 
-const ALLOCATABLE_REGISTERS = ['R0', 'R1', 'R2', 'R3'];
+const ALLOCATABLE_REGISTERS = ['R1', 'R2', 'R3'];

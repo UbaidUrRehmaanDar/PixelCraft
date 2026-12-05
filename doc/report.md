@@ -121,7 +121,9 @@ validation, TAC, assembly or JavaScript translation.
 
 Liveness is a fixed-point may-analysis over normal and exception edges.
 Interference is conservative (simultaneously live and read-together values).
-Greedy colouring assigns R0–R3; R4–R6 are scratch and R7 is reserved. Forced
+Greedy colouring assigns R1–R3; R0 carries return values, R4–R6 are scratch and
+R7 is the reserved frame pointer. A value returned from `R1–R3` or a spill slot
+is moved into `R0` before `RET`, so every return path names `R0`. Forced
 spills receive distinct frame slots.
 
 PCASM is a **custom virtual educational ISA** — a register machine with its own

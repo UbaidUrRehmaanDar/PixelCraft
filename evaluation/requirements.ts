@@ -139,7 +139,7 @@ export const REQUIREMENT_ROWS: readonly RequirementRow[] = [
     topic: 'Liveness, interference and greedy register allocation',
     route: 'regalloc',
     evidence: 'core/target/*; tests/unit/target.test.ts',
-    fixture: 'forced spills + 1–4 register budgets',
+    fixture: 'forced spills + 1–3 register budgets',
     status: 'passed',
     note: 'PCASM is a virtual register ISA; no native byte layout is claimed.',
   },

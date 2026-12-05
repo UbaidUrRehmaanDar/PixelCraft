@@ -80,7 +80,7 @@ export const CHEAT_SECTIONS: readonly CheatSection[] = [
     route: 'regalloc',
     rows: [
       { term: 'Interference', meaning: 'Two simultaneously live values cannot share a register.' },
-      { term: 'Allocatable', meaning: 'R0–R3; R4–R6 are scratch and R7 is reserved.' },
+      { term: 'Allocatable', meaning: 'R1–R3 (callee-saved); R0 carries returns, R4–R6 are scratch, R7 is the frame pointer.' },
       { term: 'Spill', meaning: 'Value stored in a distinct frame slot; loaded/stored with LDS/STS.' },
       { term: 'PCASM', meaning: 'PixelCraft virtual register assembly, not a native ISA.' },
       { term: 'Verifier', meaning: '12 structural/type/handler/return rules before execution.' },
