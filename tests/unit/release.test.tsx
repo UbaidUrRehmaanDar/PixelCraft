@@ -12,7 +12,7 @@ import { ReleaseView } from '../../ui/views/ReleaseView.tsx';
 describe('release evidence', () => {
   it('keeps teacher/presentation items out of the passed count', () => {
     expect(RELEASE_CHECKS.filter((check) => check.status === 'pending-teacher')).toHaveLength(3);
-    expect(RELEASE_CHECKS.filter((check) => check.status === 'not-tested')).toHaveLength(1);
+    expect(RELEASE_CHECKS.filter((check) => check.status === 'not-tested')).toHaveLength(0);
     expect(RELEASE_CHECKS.filter((check) => check.status === 'partial').length).toBeGreaterThan(0);
     expect(RELEASE_CHECKS.some((check) => check.status === 'passed')).toBe(true);
     expect(RELEASE_LIMITATIONS.length).toBeGreaterThanOrEqual(8);

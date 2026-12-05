@@ -1,0 +1,145 @@
+{
+  "recordedAt": "2026-12-05T17:21:26.026Z",
+  "environment": {
+    "browser": "Chrome (system channel)",
+    "viewport": "1366x768",
+    "studio": "release\\pixelcraft-studio-0.1.0\\studio",
+    "server": "scripts/serve-dist.mjs (zero dependencies, no network)"
+  },
+  "result": "passed",
+  "stepsCompleted": 12,
+  "stepsExpected": 12,
+  "totalMs": 2799,
+  "consoleErrors": [],
+  "steps": [
+    {
+      "id": "D01",
+      "title": "Start with the pipeline",
+      "checks": [
+        "home pipeline heading",
+        "37-word language summary",
+        "no placeholder text"
+      ],
+      "screenshot": "doc/evidence/rehearsal/D01-home.png",
+      "ms": 73
+    },
+    {
+      "id": "D02",
+      "title": "Compile the D5 animation",
+      "checks": [
+        "compiler chain reaches assembly",
+        "token table renders",
+        "token rows exist"
+      ],
+      "screenshot": "doc/evidence/rehearsal/D02-tokens.png",
+      "ms": 198
+    },
+    {
+      "id": "D03",
+      "title": "Inspect the CST and AST",
+      "checks": [
+        "CST/AST page",
+        "both trees listed"
+      ],
+      "screenshot": "doc/evidence/rehearsal/D03-cst-ast.png",
+      "ms": 122
+    },
+    {
+      "id": "D04",
+      "title": "Show typed semantics",
+      "checks": [
+        "annotated tree page",
+        "symbol ids present"
+      ],
+      "screenshot": "doc/evidence/rehearsal/D04-annotated-tree.png",
+      "ms": 127
+    },
+    {
+      "id": "D05",
+      "title": "Demonstrate FIRST/FOLLOW live",
+      "checks": [
+        "fixed-point sets computed"
+      ],
+      "screenshot": "doc/evidence/rehearsal/D05-first-follow.png",
+      "ms": 105
+    },
+    {
+      "id": "D06",
+      "title": "Show LALR conflict evidence",
+      "checks": [
+        "CLR vs LALR merge evidence",
+        "conflict is not claimed as ambiguity"
+      ],
+      "screenshot": "doc/evidence/rehearsal/D06-lalr.png",
+      "ms": 136
+    },
+    {
+      "id": "D07",
+      "title": "Trace a typed expression into TAC",
+      "checks": [
+        "TAC listing",
+        "unoptimized IR shown",
+        "patch log"
+      ],
+      "screenshot": "doc/evidence/rehearsal/D07-tac.png",
+      "ms": 165
+    },
+    {
+      "id": "D08",
+      "title": "Prove optimization is guarded",
+      "checks": [
+        "fold records",
+        "equivalence evidence"
+      ],
+      "screenshot": "doc/evidence/rehearsal/D08-folding.png",
+      "ms": 134
+    },
+    {
+      "id": "D09",
+      "title": "Show a spill and its assembly",
+      "checks": [
+        "spills section",
+        "budget change acknowledged",
+        "assembly text",
+        "spill instructions in assembly"
+      ],
+      "screenshot": "doc/evidence/rehearsal/D09-regalloc.png",
+      "ms": 194
+    },
+    {
+      "id": "D10",
+      "title": "Prove assembly drives JavaScript",
+      "checks": [
+        "instruction mapping",
+        "dispatcher module"
+      ],
+      "screenshot": "doc/evidence/rehearsal/D10-asm-js.png",
+      "ms": 136
+    },
+    {
+      "id": "D11",
+      "title": "Run the animation in the worker",
+      "checks": [
+        "canvas status visible",
+        "canvas pixels painted",
+        "pause freezes the frame counter",
+        "one step advances one tick",
+        "stop is reported"
+      ],
+      "screenshot": "doc/evidence/rehearsal/D11-canvas.png",
+      "ms": 1232
+    },
+    {
+      "id": "D12",
+      "title": "Close with evidence and honest limits",
+      "checks": [
+        "checklist table",
+        "teacher items still pending",
+        "release evidence page",
+        "incomplete-acceptance warned"
+      ],
+      "screenshot": "doc/evidence/rehearsal/D12-checklist.png",
+      "ms": 177
+    }
+  ]
+}

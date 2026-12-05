@@ -48,13 +48,20 @@ mkdirSync(join(outRoot, 'docs'), { recursive: true });
 for (const file of ['doc/report.md', 'doc/test-manifest.json', 'doc/accessibility.md', 'doc/performance.md']) {
   if (existsSync(file)) copy(file, join('docs', file.split('/').pop()));
 }
-for (const file of ['g13-demo-rehearsal.json', 'd14-failure-log.md', 'README.md']) {
+for (const file of [
+  'g13-demo-rehearsal.json',
+  'g13-presentation-rehearsal.json',
+  'g13-presentation-rehearsal.md',
+  'd14-failure-log.md',
+  'README.md',
+]) {
   if (existsSync(join('doc/evidence', file))) copy(join('doc/evidence', file), join('docs', 'evidence', file));
 }
 if (!minimal) {
   for (const png of readdirSync('doc/evidence').filter((name) => name.endsWith('.png'))) {
     copy(join('doc/evidence', png), join('docs', 'evidence', png));
   }
+  if (existsSync('doc/evidence/rehearsal')) copy('doc/evidence/rehearsal', join('docs', 'evidence', 'rehearsal'));
   if (existsSync('doc/report.pdf')) copy('doc/report.pdf', join('docs', 'report.pdf'));
 }
 

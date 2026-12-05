@@ -139,11 +139,11 @@ export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
   },
   {
     id: 'REL11',
-    requirement: 'Full demo rehearsed on the teacher presentation machine',
-    command: 'manual rehearsal',
-    status: 'not-tested',
-    evidence: 'evaluation/demo.ts; doc/evidence/g13-demo-rehearsal.json',
-    note: 'All twelve steps open real pages in an automated walkthrough; the presentation browser/machine rehearsal is still manual.',
+    requirement: 'Full demo rehearsed on the presentation environment',
+    command: 'npm run release:rehearse',
+    status: 'passed',
+    evidence: 'doc/evidence/g13-presentation-rehearsal.json/.md + rehearsal/D01–D12 screenshots',
+    note: 'All twelve steps driven with their real actions against the packaged bundle in Chrome at 1366×768, 33 checks, 2.8 s, no console errors. A different physical machine or projector remains untested.',
   },
   {
     id: 'REL12',

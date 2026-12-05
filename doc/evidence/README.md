@@ -53,6 +53,8 @@ These are actual screenshots, not mockups.
 | `g13-demo-rehearsal.json` | Automated walkthrough of all twelve demo steps: destination heading and open time per step |
 | `d14-failure-log.md` | D14 failure corpus: captured CLI output and exit code per case |
 | `g13-report-pdf-preview.png` | First page of the rendered report PDF (same HTML that is printed) |
+| `rehearsal/D01–D12.png` | Packaged app at 1366×768, one screenshot per demo step |
+| `g13-presentation-rehearsal.json/.md` | Twelve-step rehearsal log: per-step checks, timings and scope |
 
 **Automated evidence**
 

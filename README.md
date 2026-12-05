@@ -55,6 +55,7 @@ acceptance**. It is not native machine assembly and not x86/MIPS/RISC-V/ARM/WAT.
 | `npm run release:report-pdf` | render `doc/report.md` → `doc/report.pdf` with Chrome |
 | `npm run serve:dist` | zero-dependency static server for `dist/` (no `npx` download) |
 | `npm run release:verify-bundle` | drive the packaged bundle in Chrome (studio + standalone samples) |
+| `npm run release:rehearse` | perform the twelve demo steps against the bundle → evidence + screenshots |
 | `npm run compile -- <file.pxl> [flags]` | CLI; flags are documented in `--help` |
 
 `release:manifest` refuses to run without `UNIT_TESTS`, `UNIT_FILES` and
@@ -218,6 +219,12 @@ Key documents: `doc/report.md` (release report and limitations),
   release:failures` runs the **D14** invalid corpus (14 cases across LEX, SYN,
   TYP, SEM, CTL and ASM) and records the actual CLI output in
   `doc/evidence/d14-failure-log.md`.
+- **G13 presentation rehearsal:** `npm run release:rehearse` performs the twelve
+  demo steps for real against the packaged bundle in Chrome at 1366×768 — compile,
+  grammar analysis, register budget reduced to one with spill instructions read
+  from the PCASM text, assembly→JS map, and a run that pauses, steps exactly one
+  tick and stops. 33 checks, screenshots `doc/evidence/rehearsal/D01–D12.png`,
+  passing in 2.8 s with no console errors.
 - **G13 layout and report:** `tests/e2e/responsive.spec.ts` checks every sidebar
   destination at **1366×768** and **1920×1080** with no horizontal overflow, and
   `npm run release:report-pdf` renders the report to `doc/report.pdf` (the

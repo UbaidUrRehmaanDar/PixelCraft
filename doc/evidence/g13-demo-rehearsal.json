@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-05T16:18:19.511Z",
+  "recordedAt": "2026-12-05T17:24:49.143Z",
   "kind": "automated walkthrough (Playwright, local dev server)",
   "notCovered": "presentation-machine rehearsal, projector/resolution checks and spoken cues are still manual",
   "steps": [
@@ -8,7 +8,7 @@
       "title": "Start with the pipeline",
       "route": "home",
       "heading": "PixelCraft Compiler Studio",
-      "ms": 303,
+      "ms": 234,
       "status": "opened"
     },
     {
@@ -16,7 +16,7 @@
       "title": "Compile the D5 animation",
       "route": "tokens",
       "heading": "Token table",
-      "ms": 329,
+      "ms": 287,
       "status": "opened"
     },
     {
@@ -24,7 +24,7 @@
       "title": "Inspect the CST and AST",
       "route": "parse-tree",
       "heading": "CST / AST",
-      "ms": 275,
+      "ms": 295,
       "status": "opened"
     },
     {
@@ -32,7 +32,7 @@
       "title": "Show typed semantics",
       "route": "annotated-tree",
       "heading": "Annotated tree",
-      "ms": 306,
+      "ms": 307,
       "status": "opened"
     },
     {
@@ -40,7 +40,7 @@
       "title": "Demonstrate FIRST/FOLLOW live",
       "route": "first-follow",
       "heading": "Nullable, FIRST and FOLLOW",
-      "ms": 154,
+      "ms": 178,
       "status": "opened"
     },
     {
@@ -48,7 +48,7 @@
       "title": "Show LALR conflict evidence",
       "route": "lalr",
       "heading": "LALR(1) table",
-      "ms": 163,
+      "ms": 153,
       "status": "opened"
     },
     {
@@ -56,7 +56,7 @@
       "title": "Trace a typed expression into TAC",
       "route": "tac",
       "heading": "Three-address code",
-      "ms": 362,
+      "ms": 296,
       "status": "opened"
     },
     {
@@ -64,7 +64,7 @@
       "title": "Prove optimization is guarded",
       "route": "constant-folding",
       "heading": "Constant folding",
-      "ms": 242,
+      "ms": 254,
       "status": "opened"
     },
     {
@@ -72,7 +72,7 @@
       "title": "Show a spill and its assembly",
       "route": "regalloc",
       "heading": "Register allocation",
-      "ms": 353,
+      "ms": 222,
       "status": "opened"
     },
     {
@@ -80,7 +80,7 @@
       "title": "Prove assembly drives JavaScript",
       "route": "asm-js-map",
       "heading": "Assembly → JavaScript map",
-      "ms": 418,
+      "ms": 495,
       "status": "opened"
     },
     {
@@ -88,7 +88,7 @@
       "title": "Run the animation in the worker",
       "route": "canvas",
       "heading": "Canvas execution",
-      "ms": 223,
+      "ms": 235,
       "status": "opened"
     },
     {
@@ -96,7 +96,7 @@
       "title": "Close with evidence and honest limits",
       "route": "checklist",
       "heading": "Requirement checklist",
-      "ms": 238,
+      "ms": 268,
       "status": "opened"
     }
   ]
