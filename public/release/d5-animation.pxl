@@ -1,0 +1,9 @@
+canvas(800, 600);
+let x : int = 50;
+let speed : int = 3;
+on_render {
+  clear();
+  draw_rect(x, 100, 50, 50, "#3b82f6");
+  x += speed;
+  if (x > 700) { x = 0; }
+}

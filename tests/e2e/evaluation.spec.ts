@@ -1,16 +1,15 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { NAV_GROUPS } from '../../ui/navigation.ts';
+import { openStudio } from './studio.ts';
 
-async function openStudio(page: Page) {
-  await page.setViewportSize({ width: 1440, height: 1300 });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Skip' }).click();
+async function openCompiledStudio(page: Page) {
+  await openStudio(page);
   await page.getByRole('button', { name: 'Compile' }).click();
 }
 
 test('evaluation dashboard: checklist, viva, demo, self-test and cheat sheets', async ({ page }) => {
-  await openStudio(page);
+  await openCompiledStudio(page);
   await page.getByRole('button', { name: 'Evaluate' }).first().click();
 
   await page.locator('.nav-item', { hasText: 'Requirement checklist' }).click();
@@ -69,9 +68,7 @@ test('diagnostic catalogue and origin inspector use real current artifacts', asy
 });
 
 test('diagnostic catalogue shows real errors, source caret and phase stop', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1300 });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Skip' }).click();
+  await openStudio(page);
   await page.locator('.cm-content').click();
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText('let x:int = @;');
@@ -85,7 +82,7 @@ test('diagnostic catalogue shows real errors, source caret and phase stop', asyn
 });
 
 test('all remaining syntax, export and error destinations are real pages', async ({ page }) => {
-  await openStudio(page);
+  await openCompiledStudio(page);
   await page.getByRole('button', { name: 'Syntax' }).first().click();
   for (const label of ['FIRST & FOLLOW', 'LR(0)', 'SLR(1)', 'CLR(1)', 'LALR(1)', 'Operator precedence', 'Ambiguity']) {
     await page.locator('.nav-item', { hasText: label }).click();
@@ -115,9 +112,8 @@ test('all remaining syntax, export and error destinations are real pages', async
 
 
 test('every sidebar destination resolves to a real page', async ({ page }) => {
+  await openStudio(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Skip' }).click();
   for (const group of NAV_GROUPS) {
     const title = page.locator('.nav-group-title', { hasText: group.label });
     if ((await title.getAttribute('aria-expanded')) !== 'true') await title.click();

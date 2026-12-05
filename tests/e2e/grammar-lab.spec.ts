@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { openStudio } from './studio.ts';
 
 test('grammar lab computes real LL(1) and LR tables', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Skip' }).click();
+  await openStudio(page);
   await page.getByRole('button', { name: 'Grammar Lab' }).first().click();
   await page.locator('.nav-item', { hasText: 'Paste any grammar' }).click();
   await expect(page.getByRole('heading', { name: 'Paste any grammar' })).toBeVisible();

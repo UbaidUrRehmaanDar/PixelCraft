@@ -3,16 +3,17 @@
 An offline-capable educational compiler IDE for **PixelCraft**, a small,
 statically typed, C-like DSL for 2D graphics and animation.
 
-> **Current status: P1 foundation + Phase 2 lexer + Phase 3 parser (honest, not a finished compiler).**
-> The Studio shell, 37-word registry, contracts, diagnostic registry and
-> fixture runner exist and are tested. A real hand-written DFA scanner produces
-> tokens, spans, trivia, diagnostics and per-character transition events. The
-> token table, summary, per-line DFA, lexical errors, master DFA, keyword trie
-> and regex→NFA→DFA lab are live. A full recursive-descent parser now builds a
-> CST and AST, records its call trace and recovers from syntax errors. Semantic
-> analysis and later phases are **not** implemented, and every unbuilt panel
-> says **not run** instead of showing invented data. The JavaScript backend will
-> accept only a verified PCASM assembled program — never the AST directly.
+> **Current status: implementation through G13 (release hardening); release acceptance still pending teacher answers Q1–Q3.**
+> Every pipeline stage is real and consumes the previous stage's actual output:
+> hand-written DFA scanner → recursive-descent parser (CST + AST) → typed AST,
+> symbols and SDD traces → typed TAC/CFG with backpatching → verified
+> optimizations → liveness, interference, register allocation and frames →
+> PCASM assembly text → two-pass assembler + verifier → generated JavaScript →
+> isolated worker + Canvas. A failed stage blocks the ones after it, and any
+> panel without real data says **not run** instead of showing invented output.
+> What remains open is release acceptance, not implementation: PCASM approval
+> (Q1), “LLR” terminology (Q2), the missing course materials (Q3) and the
+> presentation-machine rehearsal.
 
 ## Language target
 
@@ -44,8 +45,17 @@ acceptance**; it is not native x86/MIPS/RISC-V/WAT.
 | `npm run typecheck` | TypeScript only |
 | `npm run lint` | ESLint |
 | `npm test` | Vitest unit/golden tests |
-| `npm run test:e2e` | Playwright (installs browsers separately) |
+| `npm run test:e2e` | Playwright against the local dev server (uses system Chrome) |
+| `npm run release:check` | typecheck → lint → unit → build → e2e in one command |
+| `npm run release:manifest` | rewrite `doc/test-manifest.json` from a real run |
 | `npm run compile -- <file.pxl> [flags]` | CLI; flags are documented in `--help` |
+
+`release:manifest` refuses to run without `UNIT_TESTS`, `UNIT_FILES` and
+`E2E_TESTS` taken from that run, for example:
+
+```bash
+UNIT_TESTS=312 UNIT_FILES=36 E2E_TESTS=19 npm run release:manifest
+```
 
 Node 20+ (developed on Node 26), npm only. Install with `npm ci` when a lockfile
 is present, otherwise `npm install`.
@@ -67,15 +77,19 @@ core/lexer/      Tokens + hand-written explicit-state DFA scanner
 core/testing/    Versioned fixture runner (no regenerated goldens)
 ui/              React shell: splash, sidebar, home, editor, docks
 cli/             Full-pipeline CLI (same core APIs, deterministic --run-ticks)
+evaluation/      Requirement matrix, viva bank, demo script, self-test, release checks
 data/            keywords.json — the single 37-word registry
 doc/             Locked spec + master plan + ADRs + contracts + ISA + registry
 tests/           Unit, differential and Playwright end-to-end tests
+public/release/  Checked-in D1/D5 .pxl/.pasm/.js/.html release samples
 ```
 
-Key documents: `doc/decisions.md` (ADRs, gap closure), `doc/isa.md` (PCASM,
-provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
+Key documents: `doc/report.md` (release report and limitations),
+`doc/decisions.md` (ADRs, gap closure), `doc/isa.md` (PCASM, provisional),
+`doc/contracts.md` (worker/OriginMap/AssembledProgram),
 `doc/diagnostic-registry.md`, `doc/runtime-and-limits.md`,
-`doc/requirements-traceability.md`, `doc/teacher-questions.md`.
+`doc/requirements-traceability.md`, `doc/accessibility.md`,
+`doc/teacher-questions.md`.
 
 ## What works now
 
@@ -162,16 +176,28 @@ provisional), `doc/contracts.md` (worker/OriginMap/AssembledProgram),
   with passed/partial/not-tested/pending-teacher states; 55 viva questions; a
   12-question self-test with rationales; a 12-step demo walkthrough; and
   printable cheat sheets. Every sidebar destination resolves to a real page.
+- **G13 Release hardening:** `evaluation/release.ts` records 14 acceptance
+  checks with passed/partial/not-tested/pending-teacher states and nine visible
+  limitations, rendered by a Release evidence page with a downloadable manifest.
+  `npm run release:check` runs typecheck, lint, unit, build and browser suites;
+  `npm run release:manifest` writes the counts from a real run into
+  `doc/test-manifest.json` (no hand-edited numbers, and a unit test fails if the
+  page and the shipped manifest drift apart). Checked-in D1/D5 `.pxl`, `.pasm`,
+  `.js` and standalone `.html` samples under `public/release/` are produced by
+  the current CLI. `doc/report.md` and `doc/accessibility.md` state what is
+  verified and what is not.
 
 ## What is deliberately absent right now
 
-No final release report, packaged evidence bundle or teacher approval. Q1–Q3
-remain pending. The Execution trace is sampled from the generated dispatcher,
-not the reference VM oracle; the reference VM remains separate G9 evidence.
-The origin inspector does not yet join token/CST IDs into the same graph.
+No teacher approval of the virtual ISA, terminology or course materials: Q1–Q3
+remain pending. The presentation machine has not been rehearsed, the execution
+trace is sampled from the generated dispatcher rather than the reference VM
+oracle, the origin inspector does not yet join token/CST IDs, and performance
+and screen-reader audits are partial. All of this is listed in the app and in
+`doc/report.md` §11 instead of being hidden.
 
 ## Next gate
 
-**G13:** release hardening — full test manifest, final report/demo bundle,
-performance and accessibility pass, and an honest release checklist that keeps
-teacher-pending items separate from implementation evidence.
+**G13 acceptance:** record the presentation-machine rehearsal, then close Q1–Q3
+with the teacher. Implementation work is tracked as complete; the remaining
+items are acceptance evidence, not missing features.

@@ -38,6 +38,7 @@ import { DiagnosticsView } from './views/DiagnosticsView.tsx';
 import { OriginInspectorView } from './views/OriginInspectorView.tsx';
 import { ExportView } from './views/ExportView.tsx';
 import { ParserComparisonView } from './views/ParserComparisonView.tsx';
+import { ReleaseView } from './views/ReleaseView.tsx';
 import type { PhaseStatusRow } from './views/DiagnosticsView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
 import { CanvasDock, StatusBar, SymbolDock, TokenDock } from './views/Docks.tsx';
@@ -817,6 +818,8 @@ export function App() {
                 phases={phaseStatusRows}
                 onNavigate={(destination) => navigate(destination)}
               />
+            ) : view === 'release' ? (
+              <ReleaseView onNavigate={(destination) => navigate(destination)} />
             ) : view === 'target-errors' ? (
               <DiagnosticsView
                 diagnostics={allDiagnostics}

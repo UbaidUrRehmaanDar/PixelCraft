@@ -1,4 +1,4 @@
-# Evidence — G2 through G12 (… runtime and evaluation dashboard)
+# Evidence — G2 through G13 (… runtime, evaluation dashboard and release)
 
 Captured in local Chrome against the built Studio (`npm run dev`, 1440-wide viewport; G5–G12 pages at 1440×1300).
 These are actual screenshots, not mockups.
@@ -49,13 +49,14 @@ These are actual screenshots, not mockups.
 | `g12-diagnostics.png` | Diagnostic catalogue phase statuses and honest empty current-diagnostics state |
 | `g12-diagnostic-codes.png` | Locked primary-code registry grouped by phase |
 | `g12-origin.png` | TAC row linked to assembly PC, JS line and sampled runtime registers |
+| `g13-release.png` | Release evidence page: manifest counts, 14 acceptance checks and visible limitations |
 
 **Automated evidence**
 
-- `npm test` — 307 tests pass across 34 files, including lexer/DFA conformance,
+- `npm test` — 312 tests pass across 35 files, including lexer/DFA conformance,
   parser/CST/AST, Grammar Lab, semantics, ICG, optimization, target analysis,
   assembly/assembler/VM tests, runtime, execution and evaluation-data/view tests.
-- `npx playwright test` — 17 end-to-end tests pass, including canvas pixels,
+- `npx playwright test` — 19 end-to-end tests pass, including canvas pixels,
   pause/frame stability, single-tick step, Stop, `RUN001`, bounded infinite loop,
   standalone download, offline `file://` execution, evaluation views, real
   diagnostic excerpts and every sidebar destination.

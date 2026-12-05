@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { openStudio } from './studio.ts';
 
 test('studio shell, lexer and keyword registry are real', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Skip' }).click();
+  await openStudio(page);
   await expect(page.getByRole('heading', { name: 'PixelCraft Compiler Studio' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Compile' }).click();

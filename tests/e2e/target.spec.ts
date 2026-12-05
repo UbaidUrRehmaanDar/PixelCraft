@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { openStudio } from './studio.ts';
 
 test('target views show liveness, interference, spills and frames', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1300 });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Skip' }).click();
+  await openStudio(page);
   await page.locator('.cm-content').click();
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText('canvas(800,600); let i:int=0; while(i<4){ draw_rect(i,0,100,50,"#3b82f6"); i+=1; }');

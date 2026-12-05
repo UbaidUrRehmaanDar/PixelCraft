@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { openStudio } from './studio.ts';
 
 async function loadSource(page: Page, source: string) {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Skip' }).click();
+  await openStudio(page);
   await page.locator('.cm-content').click();
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText(source);
@@ -27,9 +27,7 @@ async function canvasHasPixels(page: Page) {
 }
 
 test('Run executes generated JS in a worker with pause, step, stop and real canvas pixels', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1300 });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Skip' }).click();
+  await openStudio(page);
   await page.getByRole('button', { name: 'Compile' }).click();
   await page.getByTestId('topbar-run').click();
   await expect(page.getByTestId('canvas-status')).toBeVisible({ timeout: 10_000 });
@@ -68,7 +66,6 @@ test('Run executes generated JS in a worker with pause, step, stop and real canv
 });
 
 test('uncaught throw stops with RUN001 and preserves the last good frame', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1300 });
   await loadSource(page, 'draw_rect(10, 10, 50, 50, "#22c55e"); throw "boom";');
   await page.getByTestId('topbar-run').click();
   await expect(page.getByTestId('canvas-dock')).toContainText('error', { timeout: 10_000 });
@@ -89,8 +86,7 @@ test('infinite loop is limited and Stop remains responsive', async ({ page }) =>
 });
 
 test('offline standalone HTML runs from file:// with no network', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Skip' }).click();
+  await openStudio(page);
   await page.getByRole('button', { name: 'Compile' }).click();
   const downloadPromise = page.waitForEvent('download');
   await page.getByTestId('topbar-export-html').click();

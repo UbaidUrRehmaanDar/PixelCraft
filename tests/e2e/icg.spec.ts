@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { openStudio } from './studio.ts';
 
 test('ICG views show real TAC, CFG and interpreter output', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1300 });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Skip' }).click();
+  await openStudio(page);
   await page.getByRole('button', { name: 'Compile' }).click();
   await expect(page.getByText(/TAC OK:/).first()).toBeVisible();
   await expect(page.getByText(/ICG: ok/).first()).toBeVisible();

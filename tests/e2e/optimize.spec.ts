@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { openStudio } from './studio.ts';
 
 test('optimization views show real folds, DAG and loop labs', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1300 });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Skip' }).click();
+  await openStudio(page);
   await page.getByRole('button', { name: 'Compile' }).click();
   await expect(page.getByText(/Optimize OK:/).first()).toBeVisible();
   await expect(page.getByText(/Optimize: ok/).first()).toBeVisible();

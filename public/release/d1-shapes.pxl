@@ -1,0 +1,6 @@
+canvas(800, 600);
+draw_rect(100, 100, 100, 50, "#3b82f6");
+draw_circle(300, 150, 50, "#ef4444");
+draw_line(50, 300, 400, 350, "#22c55e");
+draw_pixel(10, 10, "#ffffff");
+draw_text("PixelCraft", 100, 180, "#ffffff");

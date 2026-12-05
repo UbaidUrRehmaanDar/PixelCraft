@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { openStudio } from './studio.ts';
 
 test('semantic analysis resolves symbols and shows frames', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1300 });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Skip' }).click();
+  await openStudio(page);
   await page.getByRole('button', { name: 'Compile' }).click();
   await expect(page.getByText(/Semantic OK:/).first()).toBeVisible();
   await expect(page.getByText(/Semantic: ok/).first()).toBeVisible();

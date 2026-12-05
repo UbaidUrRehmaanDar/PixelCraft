@@ -69,7 +69,8 @@ export type ViewId =
   | 'self-test'
   | 'cheat-sheets'
   | 'origin-inspector'
-  | 'diagnostics';
+  | 'diagnostics'
+  | 'release';
 
 export interface NavItem {
   id: ViewId;
@@ -210,6 +211,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'cheat-sheets', label: 'Cheat sheets' },
       { id: 'origin-inspector', label: 'Origin inspector' },
       { id: 'diagnostics', label: 'Diagnostic catalogue' },
+      { id: 'release', label: 'Release evidence' },
     ],
   },
 ];

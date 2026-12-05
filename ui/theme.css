@@ -2373,3 +2373,56 @@ td.compact {
 #checklist-table td:nth-child(6) { width: 64px; }
 #checklist-table td code { overflow-wrap: anywhere; word-break: break-word; }
 #checklist-table td { padding: 6px 7px; }
+
+/* ---------- Phase 13: release evidence ---------- */
+
+.release-facts {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  display: grid;
+  gap: 8px;
+}
+.release-facts > div { border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px; background: #0b1426; }
+.release-artifacts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin: 10px 0; }
+.release-artifact {
+  display: grid;
+  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: #0b1426;
+  color: var(--text);
+  text-decoration: none;
+}
+.release-artifact:hover { border-color: var(--border-strong); background: #101c31; }
+.release-artifact code { color: var(--blue); font-size: 11px; overflow-wrap: anywhere; }
+#release-table td:nth-child(1),
+#release-table td:nth-child(3) { white-space: nowrap; }
+#release-table td code { overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid #7dd3fc;
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

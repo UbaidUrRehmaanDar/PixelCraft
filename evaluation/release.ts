@@ -1,0 +1,179 @@
+export type ReleaseStatus = 'passed' | 'partial' | 'not-tested' | 'pending-teacher';
+
+export interface ReleaseCheck {
+  id: string;
+  requirement: string;
+  command: string;
+  status: ReleaseStatus;
+  evidence: string;
+  note: string;
+}
+
+export interface ReleaseManifest {
+  recordedAt: string;
+  commit: string;
+  environment: string;
+  unitTests: number;
+  unitFiles: number;
+  e2eTests: number;
+  typecheck: 'passed';
+  lint: 'passed';
+  build: 'passed';
+  evidence: string;
+}
+
+/**
+ * Recorded from the actual release command run. Regenerate after any source
+ * change; never edit counts to make a gate look green.
+ */
+export const RELEASE_MANIFEST: ReleaseManifest = {
+  recordedAt: '2026-12-05',
+  commit: 'ac67660 + G13 release commit',
+  environment: 'Windows 11 · Node v26.13.1 · npm 11.20.0 · Chrome (system channel)',
+  unitTests: 312,
+  unitFiles: 35,
+  e2eTests: 19,
+  typecheck: 'passed',
+  lint: 'passed',
+  build: 'passed',
+  evidence: 'doc/test-manifest.json; doc/evidence/README.md',
+};
+
+/**
+ * `npm run release:manifest` is the only writer of the JSON manifests; this
+ * constant is the UI's copy and a unit test fails when the two drift apart.
+ */
+
+export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
+  {
+    id: 'REL01',
+    requirement: 'Clean typecheck, lint and production build',
+    command: 'npm run typecheck && npm run lint && npm run build',
+    status: 'passed',
+    evidence: 'release manifest; CI workflow',
+    note: 'All three commands exited 0 on the recorded environment.',
+  },
+  {
+    id: 'REL02',
+    requirement: 'All mandatory unit/golden/differential tests pass',
+    command: 'npm test',
+    status: 'passed',
+    evidence: 'evaluation/release.ts; doc/test-manifest.json',
+    note: 'Recorded count is in the manifest; skipped required tests would block release.',
+  },
+  {
+    id: 'REL03',
+    requirement: 'Browser end-to-end suite passes on real data',
+    command: 'npx playwright test',
+    status: 'passed',
+    evidence: 'tests/e2e/*; doc/evidence/g*.png',
+    note: 'Includes canvas pixels, every sidebar destination, offline file:// export and evaluation views.',
+  },
+  {
+    id: 'REL04',
+    requirement: 'Assembly text is genuinely required for JavaScript',
+    command: 'assembly/JS mutation and bypass tests',
+    status: 'passed',
+    evidence: 'tests/unit/assembly.test.ts; tests/unit/jsgen.test.ts',
+    note: 'Changing a legal assembly constant changes output; invalid assembly produces no JS and no program.',
+  },
+  {
+    id: 'REL05',
+    requirement: 'Standalone HTML runs offline in the target browser',
+    command: 'Playwright download + file:// run',
+    status: 'passed',
+    evidence: 'tests/e2e/runtime.spec.ts; doc/evidence/g11-offline-standalone.png',
+    note: 'Verified in Chrome with no network. Safari/Firefox file:// behavior is not claimed.',
+  },
+  {
+    id: 'REL06',
+    requirement: 'Checked-in sample .pxl/.pasm/.js/.html artifacts',
+    command: 'CLI compile --asm/--js/--html',
+    status: 'passed',
+    evidence: 'public/release/',
+    note: 'D1 and D5 samples are regenerated from current code, not screenshots.',
+  },
+  {
+    id: 'REL07',
+    requirement: 'Final report and evaluation evidence bundle',
+    command: 'manual review',
+    status: 'passed',
+    evidence: 'doc/report.md; doc/test-manifest.json; release page',
+    note: 'Report separates implemented/tested facts from pending teacher approval.',
+  },
+  {
+    id: 'REL08',
+    requirement: 'No mock, silent fallback or fabricated phase output',
+    command: 'source audit + invalid fixtures',
+    status: 'passed',
+    evidence: 'doc/decisions.md; invalid assembly tests',
+    note: 'Failed phases stop downstream work; worker failure is RUN006, never an AST fallback.',
+  },
+  {
+    id: 'REL09',
+    requirement: 'Performance on the presentation-sized corpus',
+    command: 'manual timing',
+    status: 'partial',
+    evidence: 'bounded limits; demo timings',
+    note: 'Compile/run are responsive on the demo corpus; no formal benchmark against arbitrary large inputs.',
+  },
+  {
+    id: 'REL10',
+    requirement: 'Accessibility and presentation-mode audit',
+    command: 'manual keyboard/screen-reader review',
+    status: 'partial',
+    evidence: 'doc/accessibility.md; ui/theme.css',
+    note: 'Labels, focus styles and reduced-motion CSS exist; a full screen-reader audit remains pending.',
+  },
+  {
+    id: 'REL11',
+    requirement: 'Full demo rehearsed on the teacher presentation machine',
+    command: 'manual rehearsal',
+    status: 'not-tested',
+    evidence: 'evaluation/demo.ts',
+    note: 'Playwright is not a substitute for the actual presentation browser/machine.',
+  },
+  {
+    id: 'REL12',
+    requirement: 'Teacher approval of PCASM / target ISA (Q1)',
+    command: 'teacher answer',
+    status: 'pending-teacher',
+    evidence: 'doc/teacher-questions.md',
+    note: 'If a native ISA is required, the target backend must change; no approval is implied.',
+  },
+  {
+    id: 'REL13',
+    requirement: 'Teacher approval of “LLR” terminology (Q2)',
+    command: 'teacher answer',
+    status: 'pending-teacher',
+    evidence: 'doc/teacher-questions.md',
+    note: 'LALR(1) is implemented and named accurately; “LLR” is only a recorded course alias.',
+  },
+  {
+    id: 'REL14',
+    requirement: 'Teacher course materials and required requirement list (Q3)',
+    command: 'teacher materials',
+    status: 'pending-teacher',
+    evidence: 'doc/teacher-questions.md',
+    note: 'The W1–W16 map is inherited from the supplied plan, not verified against the missing syllabus.',
+  },
+] as const;
+
+export const RELEASE_STATUS_LABELS: Record<ReleaseStatus, string> = {
+  passed: 'passed',
+  partial: 'partial',
+  'not-tested': 'not tested',
+  'pending-teacher': 'pending teacher',
+};
+
+export const RELEASE_LIMITATIONS: readonly string[] = [
+  'PCASM is a virtual register ISA and remains pending teacher approval; it is not x86, MIPS, RISC-V, ARM or WAT.',
+  'The execution trace is sampled from the generated dispatcher and may be truncated; it is not the reference VM.',
+  'The origin inspector joins TAC → assembly PC → JS line → runtime, but token/CST IDs are not yet in the same graph.',
+  'Optimization is conservative: unsafe integers, non-finite values and negative zero are handled with guards; no speedup claim is made from instruction counts.',
+  'General ambiguity and program termination are undecidable; ambiguity search and execution are bounded and report incompleteness.',
+  'Standalone HTML worker execution was verified in Chrome from file://; Safari/Firefox file:// behavior is not claimed.',
+  'The full Studio static build is served locally; double-clicking dist/index.html is not promised.',
+  'Accessibility has labels, focus styles and reduced-motion support, but a full screen-reader audit is still pending.',
+  'Teacher approval of ISA, terminology and course materials is still pending and is never inferred from the test suite.',
+] as const;
