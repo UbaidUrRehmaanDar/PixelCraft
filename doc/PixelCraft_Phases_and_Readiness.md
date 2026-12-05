@@ -93,7 +93,7 @@ git 2.56.1, Python 3.15.2 available.
 | B1 | **No implementation exists.** Repository confirmed empty; greenfield. | P0 | **Closed:** P0 becomes a greenfield baseline bootstrap (ADR-001). |
 | B2 | **Teacher's ISA is unconfirmed.** PCASM is the plan's proposal, and the plan itself forbids advertising it as native. | P9, P10, G13 | **Provisional:** `docs/isa.md` v1.0 marked PROVISIONAL; acceptance checklist §10; questions Q1. |
 | B3 | **No teacher PDF, course notes or solved examples.** W1–W16 and the 30 requirements are unverified against actual materials. | P4 presets, P12 checklist | **Open:** `docs/requirements-traceability.md` marks every teacher row **P**; questions Q3. |
-| B4 | **Parser naming: "LLR" was requested, the course plan says LALR(1).** | P4, viva bank | **Provisional:** LALR(1) implemented; "LLR" recorded as course alias; questions Q2 (ADR-005). |
+| B4 | **Parser naming: "LLR" was requested, the course plan says LALR(1).** | P4, viva bank | **Provisional:** LALR(1) implemented; "LLR" recorded as an unverified course term; questions Q2 (ADR-005). |
 | B5 | **Register allocator default is self-contradictory** (§11.1). | P8 | **Closed:** interference-graph greedy coloring is the single default; `R0–R3` allocatable, `R4–R6` scratch, `R7` reserved (ADR-006). |
 | B6 | **Error-code namespaces collide.** | P1 (registry), P12 | **Closed:** `docs/diagnostic-registry.md`, 13 unique prefixes + legacy alias map (ADR-007). |
 | B7 | **Schemas are described but not specified.** | P0 freeze → P9/P10/P11 | **Closed:** `docs/isa.md` (full `.pasm` grammar/ABI/verifier) and `docs/contracts.md` (worker protocol, OriginMap, AssembledProgram, JsArtifact). |
@@ -165,7 +165,7 @@ The eight known gaps were answered as follows (full detail in the named file).
 | 1 | No code | Repo confirmed **empty** → greenfield. P0 becomes baseline bootstrap, not migration. | ADR-001 | No — start P1 |
 | 2 | Teacher ISA | **Keep PCASM provisional.** Text/ABI/verifier fully specified and labelled PROVISIONAL; no "native" claims; replaceable behind `TargetBackend`. | `isa.md` §10, ADR-004, Q1 | P9/G9 acceptance only |
 | 3 | Teacher materials | 30 requirements and W1–W16 mapped with **D-only** status; every teacher-dependent row is **P**. | `requirements-traceability.md`, Q3 | P12/G13 |
-| 4 | LLR vs LALR | Implement **LALR(1)**; record "LLR" as course alias in UI/viva/report; no engine renamed. | ADR-005, Q2 | G4 wording only |
+| 4 | LLR vs LALR | Implement **LALR(1)**; record "LLR" as the course term with equivalence unconfirmed (no synonym claimed). | ADR-005, Q2 | G4 wording only |
 | 5 | Register allocation | **One default:** interference graph + greedy coloring over `R0–R3`; `R4–R6` scratch, `R7` reserved; forced-spill fixture mandatory. Linear scan is an optional lab only. | ADR-006, `isa.md` §4 | No |
 | 6 | Error codes | 13 unique prefixes (`LEX SYN SEM TYP CTL GRM ICG OPT TGT ASM JSG RUN IOF`), legacy `L01/S01/T01/C01/F01` become aliases. | `diagnostic-registry.md`, ADR-007 | No |
 | 7 | Missing schemas | Complete `.pasm` grammar, ABI, verifier rules; worker envelope/messages/draw commands; OriginMap nodes/edges/export; AssembledProgram and JsArtifact. | `isa.md`, `contracts.md` | No |

@@ -51,6 +51,8 @@ These are actual screenshots, not mockups.
 | `g12-origin.png` | TAC row linked to assembly PC, JS line and sampled runtime registers |
 | `g13-release.png` | Release evidence page: manifest counts, 15 acceptance checks and visible limitations |
 | `g13-demo-rehearsal.json` | Automated walkthrough of all twelve demo steps: destination heading and open time per step |
+| `d14-failure-log.md` | D14 failure corpus: captured CLI output and exit code per case |
+| `g13-report-pdf-preview.png` | First page of the rendered report PDF (same HTML that is printed) |
 
 **Automated evidence**
 

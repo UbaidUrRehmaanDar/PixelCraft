@@ -17,3 +17,5 @@ test-results/
 *.tsbuildinfo
 
 release/
+doc/report.preview.html
+doc/report.html.tmp

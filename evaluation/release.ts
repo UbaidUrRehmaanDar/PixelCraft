@@ -102,8 +102,8 @@ export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
     requirement: 'Checked-in sample .pxl/.pasm/.js/.html artifacts',
     command: 'CLI compile --asm/--js/--html',
     status: 'passed',
-    evidence: 'public/release/',
-    note: 'D1 and D5 samples are regenerated from current code, not screenshots.',
+    evidence: 'public/release/; npm run release:failures',
+    note: 'D1–D5, D12, D13 and D15 ship as .pxl/.pasm/.js/.html; the D14 failure corpus log is captured from the CLI.',
   },
   {
     id: 'REL07',
@@ -147,19 +147,19 @@ export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
   },
   {
     id: 'REL12',
-    requirement: 'Teacher approval of PCASM / target ISA (Q1)',
+    requirement: 'Teacher approval of the custom virtual ISA PCASM (Q1)',
     command: 'teacher answer',
     status: 'pending-teacher',
     evidence: 'doc/teacher-questions.md',
-    note: 'If a native ISA is required, the target backend must change; no approval is implied.',
+    note: 'PCASM is a custom virtual educational ISA, not native assembly. If a native ISA is required, the target backend must change; no approval is implied.',
   },
   {
     id: 'REL13',
-    requirement: 'Teacher approval of “LLR” terminology (Q2)',
+    requirement: 'Confirmation of the course meaning of “LLR” (Q2)',
     command: 'teacher answer',
     status: 'pending-teacher',
     evidence: 'doc/teacher-questions.md',
-    note: 'LALR(1) is implemented and named accurately; “LLR” is only a recorded course alias.',
+    note: 'LALR(1) is implemented and named accurately; “LLR” is recorded as the course term and its equivalence to LALR(1) is unconfirmed.',
   },
   {
     id: 'REL14',
@@ -168,6 +168,22 @@ export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
     status: 'pending-teacher',
     evidence: 'doc/teacher-questions.md',
     note: 'The W1–W16 map is inherited from the supplied plan, not verified against the missing syllabus.',
+  },
+  {
+    id: 'REL16',
+    requirement: 'Demo corpus beyond the two original samples',
+    command: 'CLI --asm/--js/--html per sample',
+    status: 'passed',
+    evidence: 'public/release/README.md with expected outputs',
+    note: 'D2, D3, D4, D12, D13 and D15 added with expected output verified by running the generated JavaScript; D14 failures captured in a log.',
+  },
+  {
+    id: 'REL17',
+    requirement: 'Layout fits projector-sized viewports',
+    command: 'npx playwright test tests/e2e/responsive.spec.ts',
+    status: 'passed',
+    evidence: 'tests/e2e/responsive.spec.ts',
+    note: 'No horizontal overflow at 1366×768 or 1920×1080 across every sidebar destination.',
   },
   {
     id: 'REL15',
@@ -187,7 +203,7 @@ export const RELEASE_STATUS_LABELS: Record<ReleaseStatus, string> = {
 };
 
 export const RELEASE_LIMITATIONS: readonly string[] = [
-  'PCASM is a virtual register ISA and remains pending teacher approval; it is not x86, MIPS, RISC-V, ARM or WAT.',
+  'PCASM is a custom virtual educational ISA (a register machine with its own text form and assembler), not native machine assembly. It remains pending teacher approval and is not x86, MIPS, RISC-V, ARM or WAT.',
   'The execution trace is sampled from the generated dispatcher and may be truncated; it is not the reference VM.',
   'The origin inspector joins TAC → assembly PC → JS line → runtime, but token/CST IDs are not yet in the same graph.',
   'Optimization is conservative: unsafe integers, non-finite values and negative zero are handled with guards; no speedup claim is made from instruction counts.',
@@ -195,5 +211,5 @@ export const RELEASE_LIMITATIONS: readonly string[] = [
   'Standalone HTML worker execution was verified in Chrome from file://; Safari/Firefox file:// behavior is not claimed.',
   'The full Studio static build is served locally; double-clicking dist/index.html is not promised.',
   'Accessibility has labels, focus styles and reduced-motion support, but a full screen-reader audit is still pending.',
-  'Teacher approval of ISA, terminology and course materials is still pending and is never inferred from the test suite.',
+  'Teacher approval of the ISA, of the “LLR” terminology and of the course materials is still pending and is never inferred from the test suite; the equivalence of “LLR” and LALR(1) is unconfirmed.',
 ] as const;

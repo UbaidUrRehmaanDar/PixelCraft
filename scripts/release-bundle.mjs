@@ -18,6 +18,7 @@ import { execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
+const minimal = process.argv.includes('--minimal');
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 const version = pkg.version;
 const outRoot = join('release', `pixelcraft-studio-${version}`);
@@ -47,19 +48,25 @@ mkdirSync(join(outRoot, 'docs'), { recursive: true });
 for (const file of ['doc/report.md', 'doc/test-manifest.json', 'doc/accessibility.md', 'doc/performance.md']) {
   if (existsSync(file)) copy(file, join('docs', file.split('/').pop()));
 }
-for (const file of ['g13-demo-rehearsal.json', 'README.md']) {
+for (const file of ['g13-demo-rehearsal.json', 'd14-failure-log.md', 'README.md']) {
   if (existsSync(join('doc/evidence', file))) copy(join('doc/evidence', file), join('docs', 'evidence', file));
 }
-for (const png of readdirSync('doc/evidence').filter((name) => name.endsWith('.png'))) {
-  copy(join('doc/evidence', png), join('docs', 'evidence', png));
+if (!minimal) {
+  for (const png of readdirSync('doc/evidence').filter((name) => name.endsWith('.png'))) {
+    copy(join('doc/evidence', png), join('docs', 'evidence', png));
+  }
+  if (existsSync('doc/report.pdf')) copy('doc/report.pdf', join('docs', 'report.pdf'));
 }
 
 const manifest = JSON.parse(readFileSync('doc/test-manifest.json', 'utf8'));
+const minimalNote =
+  '\n**Minimal variant:** screenshots and the PDF were omitted to reduce size; regenerate the full bundle with `npm run release:bundle`.';
 writeFileSync(
   join(outRoot, 'README.md'),
   `# PixelCraft Compiler Studio ${version} — offline release bundle
 
 Packaged on ${new Date().toISOString().slice(0, 10)} from commit ${manifest.commit}.
+${minimal ? minimalNote : ''}
 Recorded suite: ${manifest.unitTests} unit/differential tests in ${manifest.unitFiles} files,
 ${manifest.e2eTests} browser tests (see \`docs/test-manifest.json\`).
 

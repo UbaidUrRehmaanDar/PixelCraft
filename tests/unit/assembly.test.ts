@@ -151,6 +151,62 @@ describe('reference VM', () => {
     expect(vm.output).toEqual(['boom', 'after']);
   });
 
+
+  it('accepts computed arguments to a user function (regression: every MOV into a fresh register was rejected)', () => {
+    const { emit, assembled } = pipeline(
+      'fn sum4(a:int,b:int,c:int,d:int):int { return a+b+c+d; } let base:int=1; print(sum4(base,base+1,base+2,base+3));',
+    );
+    expect(emit.status).toBe('ok');
+    expect(emit.text).toContain('CALL');
+    expect(assembled.status).toBe('ok');
+    expect(assembled.diagnostics).toEqual([]);
+    expect(assembled.program).not.toBeNull();
+    if (!assembled.program) return;
+    expect(runAssembly(assembled.program).output).toEqual(['10']);
+  });
+
+  it('keeps a MOV tag conflict a real error when the destination is already typed', () => {
+    const text = [
+      '.pcasm 1',
+      '.canvas 10 10',
+      '.globals 0',
+      '.entry main',
+      '.render none',
+      '.const c0 int 1',
+      '.const c1 float 1.5',
+      '',
+      '.func main params=0 slots=0 ret=void',
+      '  LDI R0, c1',
+      '  LDI R1, c0',
+      '  MOV R0, R1',
+      '  HOSTV print, [R0]',
+      '  RETV',
+      '.end',
+      '',
+    ].join('\n');
+    const assembled = assemble(text);
+    expect(assembled.status).toBe('error');
+    expect(assembled.diagnostics.map((entry) => entry.code)).toContain('ASM008');
+  });
+
+  it('drops unreachable code after a return inside a switch arm (regression: trailing label pointed outside the function)', () => {
+    const { emit, assembled } = pipeline(
+      'fn pick(n:int):int { switch (n) { case 1: { return 3; } default: { return 2; } } } print(pick(1)); print(pick(9));',
+    );
+    expect(assembled.status).toBe('ok');
+    expect(assembled.diagnostics).toEqual([]);
+    expect(assembled.program).not.toBeNull();
+    if (!assembled.program) return;
+    expect(runAssembly(assembled.program).output).toEqual(['3', '2']);
+    // A label at the very end of a function resolves to instructions.length,
+    // which the verifier rejects, so no emitted function may end in a label.
+    for (const block of emit.text.split('.func ').slice(1)) {
+      const lines = block.split('\n').filter((line) => line.trim().length > 0);
+      expect(lines[lines.length - 1]?.trim()).toBe('.end');
+      expect(lines[lines.length - 2]?.trim() ?? '').not.toMatch(/^L\d+:$/);
+    }
+  });
+
   it('mutation proof: changing a legal constant changes observable output', () => {
     const { assembled } = pipeline('print(2+3);');
     const original = assembled.program;

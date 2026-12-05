@@ -134,7 +134,7 @@ must show the last actual test run, commit and date, or "not run".
 | 1 | No code | create repo baseline | GitHub repo exists, empty → greenfield P0 bootstrap (ADR-001) | **resolved: start building** |
 | 2 | Teacher ISA | keep PCASM provisional | `isa.md` marked PROVISIONAL; teacher checklist §10; acceptance gate G9 | **provisional pending teacher** |
 | 3 | Teacher materials | map 30 + W1–W16 | this matrix: D-only, all teacher rows **P**; questions Q3 | **open — awaiting materials** |
-| 4 | LLR vs LALR | verify terminology | LALR(1) implemented; "LLR" recorded as course alias; Q2 | **provisional pending teacher** |
+| 4 | LLR vs LALR | verify terminology | LALR(1) implemented and named; "LLR" recorded as course term, equivalence unverified; Q2 | **provisional pending teacher** |
 | 5 | Register allocation | one default | interference-graph greedy coloring, `R0–R3`, `R4–R6` scratch, `R7` reserved (ADR-006) | **resolved** |
 | 6 | Error codes | unique registry | `diagnostic-registry.md`, 13 namespaces, legacy alias map (ADR-007) | **resolved** |
 | 7 | Missing schemas | assembly grammar, worker, OriginMap | `isa.md` §2; `contracts.md` §2–§4; AssembledProgram/JsArtifact | **resolved** |

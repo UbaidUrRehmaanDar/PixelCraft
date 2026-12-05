@@ -84,7 +84,7 @@ convention and sample tables. Owner: user → teacher. Questions in
 
 ---
 
-## ADR-005 — Parser terminology: LALR(1), "LLR" recorded as alias — **P**
+## ADR-005 — Parser terminology: LALR(1); "LLR" recorded as an unverified course term — **P**
 
 **Context.** The requirement text says "LLR"; the course plan says LALR(1).
 There is no parsing algorithm named LLR in standard literature.
@@ -92,7 +92,7 @@ There is no parsing algorithm named LLR in standard literature.
 **Decision.**
 - Implement **LALR(1)** (merge CLR(1) states with identical LR(0) cores, union
   lookaheads, rebuild the table) as the seventh parser engine.
-- UI label: `LALR(1)` with subtitle `course alias: LLR (pending confirmation)`.
+- UI label: `LALR(1)` with subtitle `course term: LLR (equivalence unconfirmed)`.
 - The viva bank and report include an explicit note: "the requirement says
   LLR; the standard algorithm implemented is LALR(1); no standard LLR parser
   exists."

@@ -415,6 +415,60 @@ function functionHeader(
   return lines;
 }
 
+
+/**
+ * TAC keeps instructions that follow an unconditional terminator: a `return`
+ * inside a switch arm is emitted before the arm's completion jump, and a
+ * trailing label-only instruction ends up at the very end of the function. The
+ * assembler resolves such a label to `instructions.length`, which the verifier
+ * correctly rejects as "points outside the function".
+ *
+ * Emitting only instructions reachable from the function entry removes dead
+ * jumps and drops labels nobody can jump to. Handler entry labels are treated as
+ * reachable because an exception may arrive there.
+ */
+function reachableInstructions(fn: IRProgram['functions'][number]): TacInstruction[] {
+  const labelIndex = new Map<string, number>();
+  fn.instructions.forEach((instruction, index) => {
+    if (instruction.op === 'LABEL') labelIndex.set(instruction.label, index);
+  });
+  const reachable = new Set<number>();
+  const queue: number[] = [0];
+  while (queue.length > 0) {
+    const index = queue.pop() as number;
+    if (index < 0 || index >= fn.instructions.length || reachable.has(index)) continue;
+    reachable.add(index);
+    const instruction = fn.instructions[index];
+    switch (instruction.op) {
+      case 'JMP': {
+        const target = labelIndex.get(instruction.target);
+        if (target !== undefined) queue.push(target);
+        break;
+      }
+      case 'RET':
+      case 'THROW':
+        break;
+      case 'BR_TRUE':
+      case 'BR_FALSE': {
+        const target = labelIndex.get(instruction.target);
+        if (target !== undefined) queue.push(target);
+        queue.push(index + 1);
+        break;
+      }
+      case 'PUSH_HANDLER': {
+        const target = labelIndex.get(instruction.target);
+        if (target !== undefined) queue.push(target);
+        queue.push(index + 1);
+        break;
+      }
+      default:
+        queue.push(index + 1);
+        break;
+    }
+  }
+  return fn.instructions.filter((_, index) => reachable.has(index));
+}
+
 export function emitAssembly(program: IRProgram, target: TargetAnalysisResult): AsmEmitResult {
   const context: EmitContext = {
     program,
@@ -432,7 +486,7 @@ export function emitAssembly(program: IRProgram, target: TargetAnalysisResult): 
     const lines = functionHeader(context, fn, frame);
     context.body = lines;
     if (allocation) {
-      for (const instruction of fn.instructions) {
+      for (const instruction of reachableInstructions(fn)) {
         emitInstruction(context, fn.id, allocation, instruction);
       }
     }

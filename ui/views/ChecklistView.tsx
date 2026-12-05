@@ -146,7 +146,7 @@ export function ChecklistView({
         <h2>Still pending teacher input</h2>
         <ul className="checklist-notes">
           <li>Q1: whether PCASM virtual assembly is acceptable, or a native/conventional ISA is required.</li>
-          <li>Q2: the course meaning of “LLR”; the engine implements and names LALR(1).</li>
+          <li>Q2: the course meaning of “LLR”; the engine implements and names LALR(1), and does not claim the two are synonyms.</li>
           <li>Q3: supplied course materials and any required 30-item requirement list.</li>
         </ul>
         <p className="muted">

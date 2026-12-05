@@ -32,8 +32,9 @@ Pipeline:
      → assembly→JS → Canvas
 ```
 
-PCASM is a **documented virtual register machine, provisional pending teacher
-acceptance**; it is not native x86/MIPS/RISC-V/WAT.
+PCASM is a **custom virtual educational ISA** — a documented register machine
+with its own text form, assembler and verifier — **provisional pending teacher
+acceptance**. It is not native machine assembly and not x86/MIPS/RISC-V/ARM/WAT.
 
 ## Commands
 
@@ -49,7 +50,10 @@ acceptance**; it is not native x86/MIPS/RISC-V/WAT.
 | `npm run release:check` | typecheck → lint → unit → build → e2e in one command |
 | `npm run release:manifest` | rewrite `doc/test-manifest.json` from a real run |
 | `npm run release:bench` | stage timings for the demo corpus → `doc/performance.md` |
-| `npm run release:bundle` | pack build + samples + docs + `SHA256SUMS.txt` under `release/` |
+| `npm run release:bundle` | pack build + samples + docs + `SHA256SUMS.txt` under `release/` (`-- --minimal` for a smaller variant) |
+| `npm run release:failures` | run the D14 failure corpus → `doc/evidence/d14-failure-log.md` |
+| `npm run release:report-pdf` | render `doc/report.md` → `doc/report.pdf` with Chrome |
+| `npm run serve:dist` | zero-dependency static server for `dist/` (no `npx` download) |
 | `npm run compile -- <file.pxl> [flags]` | CLI; flags are documented in `--help` |
 
 `release:manifest` refuses to run without `UNIT_TESTS`, `UNIT_FILES` and
@@ -66,7 +70,10 @@ is present, otherwise `npm install`.
 
 The production build is a static bundle. Serve it locally with
 `npm run serve`; this works without internet. A double-clickable
-`dist/index.html` is **not** promised; use the local server. Exported standalone
+`dist/index.html` is **not** promised; use the local server, or
+`npm run serve:dist` on a machine with Node but no network. Without Node, serve
+the bundle with `python -m http.server 8080 --directory <bundle>/studio`, or open
+one of the standalone `public/release/*.html` files directly in Chrome. Exported standalone
 `.html` files are self-contained and were tested directly from `file://` in
 Chrome with no network (see `doc/evidence/g11-offline-standalone.png`). Safari
 and Firefox `file://` worker behavior is not claimed.
@@ -197,8 +204,21 @@ Key documents: `doc/report.md` (release report and limitations),
 - **G13 demo rehearsal and packaging:** `tests/e2e/rehearsal.spec.ts` walks all
   twelve demo steps through the real UI and writes
   `doc/evidence/g13-demo-rehearsal.json`; `npm run release:bundle` produces a
-  hash-verified offline bundle (Studio build, D1/D5 samples, report, timings,
-  evidence) that is served locally, not double-clicked.
+  hash-verified offline bundle (Studio build, samples, report, timings,
+  evidence) that is served locally, not double-clicked, with a `--minimal`
+  variant for size-limited submissions.
+- **G13 demo corpus and failure corpus:** beyond D1/D5, the checked-in samples
+  now include **D2** (folding/typing), **D3** (loop), **D4** (checkerboard),
+  **D12** (forced spills), **D13** (`</script>` string safety) and **D15**
+  (showcase), each with real `.pasm`, `.js` and standalone `.html` and an
+  expected output verified by running the generated JavaScript. `npm run
+  release:failures` runs the **D14** invalid corpus (14 cases across LEX, SYN,
+  TYP, SEM, CTL and ASM) and records the actual CLI output in
+  `doc/evidence/d14-failure-log.md`.
+- **G13 layout and report:** `tests/e2e/responsive.spec.ts` checks every sidebar
+  destination at **1366×768** and **1920×1080** with no horizontal overflow, and
+  `npm run release:report-pdf` renders the report to `doc/report.pdf` (the
+  Markdown stays the source).
 
 ## What is deliberately absent right now
 

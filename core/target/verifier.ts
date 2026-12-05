@@ -214,7 +214,13 @@ function checkTypes(
       break;
     }
     case 'MOV': {
-      if (operandTypes[0] !== operandTypes[1]) report('ASM008', 'MOV source and destination tags differ.');
+      const source = operandTypes[1];
+      const destination = operandTypes[0];
+      // The destination type is *defined* by this instruction when the register
+      // is still untyped, so an untyped destination is not a conflict. A
+      // destination that already carries a different tag is a real conflict.
+      if (!source) report('ASM003', 'MOV requires a typed source.');
+      else if (destination && destination !== source) report('ASM008', 'MOV source and destination tags differ.');
       break;
     }
     case 'LDG': case 'LDS': {

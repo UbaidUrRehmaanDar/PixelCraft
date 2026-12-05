@@ -40,7 +40,7 @@ The requirement text says **LLR**; the course plan says **LALR(1)**. There is
 no standard parsing algorithm named "LLR". We implement LALR(1): build CLR(1)
 states, merge states with identical LR(0) cores, union lookaheads, rebuild the
 table, and show conflicts created by the merge. The UI label is
-`LALR(1) — course alias: LLR (pending confirmation)`.
+`LALR(1) — course term: LLR (equivalence unconfirmed)`.
 
 1. Did "LLR" mean **LALR(1)**?
 2. If not, which exact algorithm/notation is intended (a specific LL variant,
@@ -105,9 +105,27 @@ backends unless you require otherwise.
 
 ---
 
+## Q5 — Marking breakdown (affects what is prioritised)
+
+We do not know how the grade is split between the code, the demo/viva and the
+report, or whether a rubric exists.
+
+1. What is the weighting between implementation, demonstration/viva and written
+   report?
+2. Is a rubric or assignment sheet available? (Any format: PDF, photo, link.)
+3. Is there a submission deadline, and a submission method (portal, USB, email)
+   with a size limit?
+
+We deliberately **do not assume** equal weight for code, demo and report; if
+nothing arrives, the work stays balanced rather than optimised for a guess.
+
+**Answer:** ________________________________________________________
+
+---
+
 ## How to answer quickly
 
-A single reply with `Q1: …`, `Q2: …`, `Q3: …`, `Q4: …` is enough. Anything left
+A single reply with `Q1: …` through `Q5: …` is enough. Anything left
 unanswered stays marked **provisional/pending** in
 `docs/requirements-traceability.md` and in the final report; it is never
 silently presented as approved.
