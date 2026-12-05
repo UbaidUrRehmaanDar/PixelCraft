@@ -95,7 +95,7 @@ export const DEMO_STEPS: readonly DemoStep[] = [
     title: 'Run the animation in the worker',
     route: 'canvas',
     action: 'Press Run, pause, step one tick, then stop.',
-    expected: 'Canvas pixels advance with frame/time; pause freezes; one Step advances one tick; Stop preserves the last frame.',
+    expected: 'Canvas pixels advance with frame/time; pause stops the animation after at most one more frame; one Step advances exactly one tick; Stop preserves the last frame.',
     cue: '“Execution is generated JS in an isolated worker; Stop terminates it immediately.”',
   },
   {

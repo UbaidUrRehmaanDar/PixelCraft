@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-05T17:28:04.386Z",
+  "recordedAt": "2026-12-05T19:08:02.833Z",
   "environment": {
     "browser": "Chrome (system channel)",
     "viewport": "1366x768",
@@ -9,7 +9,7 @@
   "result": "passed",
   "stepsCompleted": 12,
   "stepsExpected": 12,
-  "totalMs": 2941,
+  "totalMs": 3060,
   "consoleErrors": [],
   "steps": [
     {
@@ -32,7 +32,7 @@
         "token rows exist"
       ],
       "screenshot": "doc/evidence/rehearsal/D02-tokens.png",
-      "ms": 250
+      "ms": 227
     },
     {
       "id": "D03",
@@ -42,7 +42,7 @@
         "both trees listed"
       ],
       "screenshot": "doc/evidence/rehearsal/D03-cst-ast.png",
-      "ms": 117
+      "ms": 134
     },
     {
       "id": "D04",
@@ -52,7 +52,7 @@
         "symbol ids present"
       ],
       "screenshot": "doc/evidence/rehearsal/D04-annotated-tree.png",
-      "ms": 141
+      "ms": 104
     },
     {
       "id": "D05",
@@ -61,7 +61,7 @@
         "fixed-point sets computed"
       ],
       "screenshot": "doc/evidence/rehearsal/D05-first-follow.png",
-      "ms": 118
+      "ms": 104
     },
     {
       "id": "D06",
@@ -82,7 +82,7 @@
         "patch log"
       ],
       "screenshot": "doc/evidence/rehearsal/D07-tac.png",
-      "ms": 162
+      "ms": 166
     },
     {
       "id": "D08",
@@ -92,7 +92,7 @@
         "equivalence evidence"
       ],
       "screenshot": "doc/evidence/rehearsal/D08-folding.png",
-      "ms": 160
+      "ms": 207
     },
     {
       "id": "D09",
@@ -104,7 +104,7 @@
         "spill instructions in assembly"
       ],
       "screenshot": "doc/evidence/rehearsal/D09-regalloc.png",
-      "ms": 194
+      "ms": 203
     },
     {
       "id": "D10",
@@ -114,7 +114,7 @@
         "dispatcher module"
       ],
       "screenshot": "doc/evidence/rehearsal/D10-asm-js.png",
-      "ms": 186
+      "ms": 190
     },
     {
       "id": "D11",
@@ -127,7 +127,7 @@
         "stop is reported"
       ],
       "screenshot": "doc/evidence/rehearsal/D11-canvas.png",
-      "ms": 1238
+      "ms": 1369
     },
     {
       "id": "D12",
@@ -139,7 +139,7 @@
         "incomplete-acceptance warned"
       ],
       "screenshot": "doc/evidence/rehearsal/D12-checklist.png",
-      "ms": 210
+      "ms": 191
     }
   ]
 }

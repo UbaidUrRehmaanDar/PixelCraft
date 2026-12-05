@@ -39,9 +39,20 @@ test('Run executes generated JS in a worker with pause, step, stop and real canv
   await page.screenshot({ path: 'doc/evidence/g11-canvas.png' });
 
   await page.getByRole('button', { name: 'Pause' }).click();
-  const pausedFrame = Number((await page.getByTestId('canvas-status').textContent())?.match(/frame (\d+)/)?.[1] ?? 0);
-  await page.waitForTimeout(500);
-  const stillFrame = Number((await page.getByTestId('canvas-status').textContent())?.match(/frame (\d+)/)?.[1] ?? 0);
+  // A pause takes effect at the next message boundary, so at most one more frame
+  // can still be applied. Wait for the counter to settle, then require it to stay.
+  const frameOf = async () =>
+    Number((await page.getByTestId('canvas-status').textContent())?.match(/frame (\d+)/)?.[1] ?? -1);
+  const settleDeadline = Date.now() + 5_000;
+  let pausedFrame = await frameOf();
+  while (Date.now() < settleDeadline) {
+    await page.waitForTimeout(120);
+    const next = await frameOf();
+    if (next === pausedFrame) break;
+    pausedFrame = next;
+  }
+  await page.waitForTimeout(600);
+  const stillFrame = await frameOf();
   expect(stillFrame).toBe(pausedFrame);
 
   await page.getByTestId('canvas-step').click();

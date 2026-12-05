@@ -119,7 +119,10 @@ export function useExecution() {
       lastTimestampRef.current = timestamp;
       debtRef.current += elapsed * 60 * speedRef.current;
       if (!inFlightRef.current) {
-        const ticks = Math.min(5, Math.floor(debtRef.current));
+        // One tick per message: a pause can therefore take effect after at most
+        // one more frame, and the displayed counter never disagrees with the
+        // worker's counter (which would break exact single-step).
+        const ticks = debtRef.current >= 1 ? 1 : 0;
         if (ticks > 0) {
           debtRef.current -= ticks;
           inFlightRef.current = true;

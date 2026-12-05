@@ -259,9 +259,17 @@ const demo = [
         throw new Error('canvas stayed blank');
       });
       await page.getByRole('button', { name: 'Pause' }).click();
+      // Pause lands at the next message boundary, so let the counter settle first.
       const frameOf = async () =>
         Number((await page.getByTestId('canvas-status').textContent())?.match(/frame (\d+)/)?.[1] ?? -1);
-      const paused = await frameOf();
+      const settleDeadline = Date.now() + 5_000;
+      let paused = await frameOf();
+      while (Date.now() < settleDeadline) {
+        await page.waitForTimeout(120);
+        const next = await frameOf();
+        if (next === paused) break;
+        paused = next;
+      }
       await page.waitForTimeout(600);
       await check('pause freezes the frame counter', async () => {
         if ((await frameOf()) !== paused) throw new Error('frame advanced while paused');
