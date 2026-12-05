@@ -1,7 +1,11 @@
 # Accessibility and presentation notes
 
-**Status:** partial audit. This document records what is implemented and what is
-still untested; it is not a conformance claim.
+**Status:** automated audit complete (axe-core 4.14.1, WCAG 2.0/2.1 A and AA,
+all 73 screens of the packaged bundle, **zero violations**). Screen-reader user
+testing is still not part of the evidence, so this is not a conformance claim.
+
+Reproduce: `npm run release:a11y` (writes `doc/evidence/a11y-audit.json`).
+`tests/e2e/a11y.spec.ts` re-checks a representative set on every CI run.
 
 ## Implemented
 
@@ -28,10 +32,22 @@ still untested; it is not a conformance claim.
 - At 1440×1300 the demo pages do not horizontally overflow the main content
   except inside deliberate `.table-wrap` scroll regions.
 
+## Defects found by the audit and fixed
+
+| Finding | Screens | Fix |
+|---|---|---|
+| `color-contrast` — muted text `#74839b` on `#14213a` (4.17:1) and `#0f1b30` (4.47:1) | 61 | token changed to `#94a3b8` (≥6:1) |
+| `color-contrast` — editor gutter/comment `#64748b` on `#0b1220` (3.93:1) | all | gutter/comment colour changed to `#94a3b8` |
+| `color-contrast` — primary button `#e6edf7` on `#2563eb` (4.38:1) | all | button background `#1d4ed8`, text `#ffffff` (≥5:1, hover `#1e40af`) |
+| `scrollable-region-focusable` | 18 | `pre`, `.table-wrap`, `.graph-scroll` and `.step-list` are keyboard focusable; the graph region has `role="region"` and a name |
+| `nested-interactive` — focusable button inside `<summary>` | 1 (annotated tree) | tree rows now use two sibling controls (disclosure + select) instead of nesting |
+| `label-content-name-mismatch` — `aria-label` hid the visible text | 1 | the tree's select button uses its own text as the accessible name with `aria-pressed` |
+
 ## Not verified / pending
 
 - Full screen-reader walkthrough (NVDA/JAWS/VoiceOver) has not been recorded.
-- Contrast ratios were not measured with an automated accessibility tool.
+- Contrast is measured by axe-core's automated check, not by a human with a
+  colourimeter on a projector.
 - Focus trapping in the splash modal is not implemented; the modal is simple and
   skippable.
 - Presentation-mode font enlargement is implemented through browser zoom and

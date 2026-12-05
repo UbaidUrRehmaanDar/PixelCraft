@@ -8,7 +8,7 @@
   --border-strong: #33425f;
   --text: #e6edf7;
   --text-dim: #a8b5c9;
-  --text-faint: #74839b;
+  --text-faint: #94a3b8;
   --blue: #3b82f6;
   --blue-strong: #2563eb;
   --blue-soft: rgba(59, 130, 246, 0.16);
@@ -165,12 +165,13 @@ code {
 }
 
 .button.primary {
-  background: var(--blue-strong);
+  background: #1d4ed8;
   border-color: var(--blue);
+  color: #ffffff;
 }
 
 .button.primary:hover:not(:disabled) {
-  background: #1d4ed8;
+  background: #1e40af;
 }
 
 .button.small {
@@ -1594,6 +1595,43 @@ th {
 .tree-root details {
   margin: 1px 0;
 }
+.tree-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  border-radius: 4px;
+}
+
+.tree-row:hover {
+  background: var(--bg-soft);
+}
+
+.tree-toggle {
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  padding: 0 3px;
+  font-size: 11px;
+  line-height: 18px;
+  border-radius: 3px;
+}
+
+.tree-toggle:hover {
+  color: var(--text);
+  background: var(--bg-soft);
+}
+
+.tree-toggle-spacer {
+  display: inline-block;
+  width: 17px;
+}
+
+.tree-select[aria-pressed='true'] {
+  outline: 1px solid var(--blue);
+  background: var(--blue-soft);
+}
+
 
 .tree-root summary {
   cursor: pointer;

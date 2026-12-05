@@ -132,10 +132,10 @@ export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
   {
     id: 'REL10',
     requirement: 'Accessibility and presentation-mode audit',
-    command: 'manual keyboard/screen-reader review',
-    status: 'partial',
-    evidence: 'doc/accessibility.md; ui/theme.css',
-    note: 'Labels, focus styles and reduced-motion CSS exist; a full screen-reader audit remains pending.',
+    command: 'npm run release:a11y',
+    status: 'passed',
+    evidence: 'doc/evidence/a11y-audit.json; tests/e2e/a11y.spec.ts; doc/accessibility.md',
+    note: 'axe-core 4.14.1 scans all 73 screens of the packaged bundle with zero WCAG A/AA violations; the fixes were real (contrast tokens, tree structure, keyboard-reachable scroll panes). Screen-reader user testing is still not part of the evidence.',
   },
   {
     id: 'REL11',
@@ -192,6 +192,14 @@ export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
     status: 'passed',
     evidence: 'tests/unit/abi.test.ts; doc/isa.md §1/§4',
     note: 'Only R1–R3 are allocated, every RET names R0, no instruction writes R0 as a temp, R7 is rejected by the verifier, and a value live across a call keeps its value in both the VM and the generated JavaScript.',
+  },
+  {
+    id: 'REL20',
+    requirement: 'Every requirement row links implementation and test',
+    command: 'npm test -- tests/unit/traceability.test.ts',
+    status: 'passed',
+    evidence: 'tests/unit/traceability.test.ts; evaluation/requirements.ts',
+    note: 'A test fails if any non-external row lacks an implementation path, a test path, or names a file that does not exist. Documentation alone never counts.',
   },
   {
     id: 'REL18',

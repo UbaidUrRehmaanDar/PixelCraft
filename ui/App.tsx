@@ -604,6 +604,26 @@ export function App() {
     }
   };
 
+  /**
+   * Scrollable evidence panes (assembly listings, trace tables, code samples)
+   * must be reachable by keyboard: axe-core reports `scrollable-region-focusable`
+   * otherwise. One effect covers every current and future pane instead of
+   * hand-editing dozens of components.
+   */
+  useEffect(() => {
+    const mark = () => {
+      for (const element of Array.from(
+        document.querySelectorAll<HTMLElement>('pre, .table-wrap, .graph-scroll, .step-list'),
+      )) {
+        if (element.tabIndex < 0) element.tabIndex = 0;
+      }
+    };
+    mark();
+    const observer = new MutationObserver(mark);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  });
+
   useEffect(() => {
     if (!pendingRunRef.current) return;
     const blocked =
@@ -810,6 +830,8 @@ export function App() {
                 assembler={assemblyArtifacts?.assembled ?? null}
                 js={assemblyArtifacts?.js ?? null}
                 execution={execution.state}
+                lex={lexResult}
+                parse={parseResult}
               />
             ) : view === 'diagnostics' ? (
               <DiagnosticsView

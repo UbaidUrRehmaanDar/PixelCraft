@@ -1,24 +1,24 @@
 # Presentation rehearsal — twelve demo steps
 
-Recorded 2026-12-05T20:08:48.320Z by `npm run release:rehearse` against the packaged studio
+Recorded 2026-12-05T21:46:12.273Z by `npm run release:rehearse` against the packaged studio
 (`release\pixelcraft-studio-0.1.0\studio`) in Chrome at **1366×768**, served by the zero-dependency server.
 
-**Result: all 12 steps passed in 3.0 s.**
+**Result: all 12 steps passed in 2.9 s.**
 
 | Step | What was driven | Checks | Time | Screenshot |
 |---|---|---|---|---|
-| D01 Start with the pipeline | real UI actions | 3 | 28 ms | `doc/evidence/rehearsal/D01-home.png` |
-| D02 Compile the D5 animation | real UI actions | 3 | 227 ms | `doc/evidence/rehearsal/D02-tokens.png` |
-| D03 Inspect the CST and AST | real UI actions | 2 | 109 ms | `doc/evidence/rehearsal/D03-cst-ast.png` |
-| D04 Show typed semantics | real UI actions | 2 | 131 ms | `doc/evidence/rehearsal/D04-annotated-tree.png` |
-| D05 Demonstrate FIRST/FOLLOW live | real UI actions | 1 | 106 ms | `doc/evidence/rehearsal/D05-first-follow.png` |
-| D06 Show LALR conflict evidence | real UI actions | 2 | 141 ms | `doc/evidence/rehearsal/D06-lalr.png` |
-| D07 Trace a typed expression into TAC | real UI actions | 3 | 168 ms | `doc/evidence/rehearsal/D07-tac.png` |
-| D08 Prove optimization is guarded | real UI actions | 2 | 149 ms | `doc/evidence/rehearsal/D08-folding.png` |
-| D09 Show a spill and its assembly | real UI actions | 4 | 195 ms | `doc/evidence/rehearsal/D09-regalloc.png` |
+| D01 Start with the pipeline | real UI actions | 3 | 23 ms | `doc/evidence/rehearsal/D01-home.png` |
+| D02 Compile the D5 animation | real UI actions | 3 | 221 ms | `doc/evidence/rehearsal/D02-tokens.png` |
+| D03 Inspect the CST and AST | real UI actions | 2 | 105 ms | `doc/evidence/rehearsal/D03-cst-ast.png` |
+| D04 Show typed semantics | real UI actions | 2 | 102 ms | `doc/evidence/rehearsal/D04-annotated-tree.png` |
+| D05 Demonstrate FIRST/FOLLOW live | real UI actions | 1 | 101 ms | `doc/evidence/rehearsal/D05-first-follow.png` |
+| D06 Show LALR conflict evidence | real UI actions | 2 | 136 ms | `doc/evidence/rehearsal/D06-lalr.png` |
+| D07 Trace a typed expression into TAC | real UI actions | 3 | 156 ms | `doc/evidence/rehearsal/D07-tac.png` |
+| D08 Prove optimization is guarded | real UI actions | 2 | 153 ms | `doc/evidence/rehearsal/D08-folding.png` |
+| D09 Show a spill and its assembly | real UI actions | 4 | 197 ms | `doc/evidence/rehearsal/D09-regalloc.png` |
 | D10 Prove assembly drives JavaScript | real UI actions | 2 | 177 ms | `doc/evidence/rehearsal/D10-asm-js.png` |
-| D11 Run the animation in the worker | real UI actions | 5 | 1391 ms | `doc/evidence/rehearsal/D11-canvas.png` |
-| D12 Close with evidence and honest limits | real UI actions | 4 | 201 ms | `doc/evidence/rehearsal/D12-checklist.png` |
+| D11 Run the animation in the worker | real UI actions | 5 | 1374 ms | `doc/evidence/rehearsal/D11-canvas.png` |
+| D12 Close with evidence and honest limits | real UI actions | 4 | 195 ms | `doc/evidence/rehearsal/D12-checklist.png` |
 
 Each check asserts on content that must be visible on screen (tables, headings,
 canvas pixels, pending-teacher badges), so a step cannot pass while its page is

@@ -141,7 +141,7 @@ export function AutomatonGraph({
   return (
     <figure className="graph-figure">
       <figcaption>{title}</figcaption>
-      <div className="graph-scroll">
+      <div className="graph-scroll" tabIndex={0} role="region" aria-label={`${title} diagram, scrollable`}>
         <svg
           className="automaton-graph"
           viewBox={`0 0 ${layout.width} ${layout.height}`}

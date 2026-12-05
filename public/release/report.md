@@ -330,7 +330,9 @@ Test categories:
 - evaluation pages, diagnostic caret excerpts, origin links, every sidebar
   destination, layout at 1366×768 and 1920×1080;
 - release evidence: the shipped manifest must equal the counts the Release page
-  renders, so a stale number fails `npm test` instead of shipping.
+  renders, so a stale number fails `npm test` instead of shipping;
+- accessibility: axe-core scans every screen, and a representative set is
+  re-checked on every CI run (`tests/e2e/a11y.spec.ts`).
 
 ### 11.1 Performance
 
@@ -401,14 +403,15 @@ limitations, shown in the product rather than hidden:
 - PCASM is a custom virtual ISA and is approved only in the simulated ruling; the
   real lecturer has not confirmed it, and no approval is implied by the test suite;
 - the execution trace is sampled from the generated dispatcher, not a debugger;
-- the origin inspector joins TAC → assembly PC → JS line → runtime, but token and
-  CST IDs are not yet in the same graph;
+- the origin inspector joins token IDs → CST node → AST origin IDs → TAC →
+  assembly PC → JS line → runtime PC, and says "no CST span recorded" rather than
+  guessing when a span has no node;
 - optimization is conservative and no speedup is claimed from instruction counts;
 - ambiguity search and program termination are undecidable and therefore bounded;
 - standalone worker execution was verified in Chrome from `file://` only;
 - the Studio build is served locally, not by double-clicking `index.html`;
-- accessibility has labels, focus-visible and reduced-motion support, but no full
-  screen-reader audit;
+- accessibility is audited with axe-core across all 73 screens with zero WCAG
+  A/AA violations, but no screen-reader user walkthrough has been recorded;
 - the rehearsal ran in Chrome at 1366×768 on the development machine; a different
   physical machine, browser or projector is untested;
 - performance is measured on one machine, and PDF pagination depends on the local

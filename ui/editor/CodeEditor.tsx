@@ -27,7 +27,8 @@ const editorTheme = EditorView.theme(
     },
     '.cm-gutters': {
       backgroundColor: '#0b1220',
-      color: '#64748b',
+      // 4.5:1 against #0b1220 at 14px (WCAG AA body text).
+      color: '#94a3b8',
       border: 'none',
     },
     '.cm-activeLine': { backgroundColor: 'rgba(59, 130, 246, 0.08)' },
@@ -40,7 +41,7 @@ const editorTheme = EditorView.theme(
     '.cm-number': { color: '#fbbf24' },
     '.cm-string': { color: '#86efac' },
     '.cm-string.cm-invalid': { color: '#fca5a5', textDecoration: 'underline wavy' },
-    '.cm-comment': { color: '#64748b', fontStyle: 'italic' },
+    '.cm-comment': { color: '#94a3b8', fontStyle: 'italic' },
     '.cm-operator': { color: '#f9a8d4' },
     '.cm-punctuation': { color: '#94a3b8' },
     '.cm-invalid': { color: '#fca5a5', textDecoration: 'underline wavy' },

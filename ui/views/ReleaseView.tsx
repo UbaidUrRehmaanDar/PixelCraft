@@ -26,6 +26,20 @@ export function ReleaseView({ onNavigate }: { onNavigate: (view: ViewId) => void
         <span className="badge warning">G13 acceptance incomplete</span>
       </header>
 
+      <section className="panel">
+        <h2>Definition of done</h2>
+        <p>
+          <strong>Implementation is complete.</strong> Every development check below is
+          {' '}passed; the only rows that are not are the three that require the real
+          lecturer&apos;s written answer (ISA, “LLR” terminology, course materials). They are
+          kept visible precisely because they cannot be closed from code.
+        </p>
+        <p className="muted">
+          {counts.passed ?? 0} passed · {counts.partial ?? 0} partial · {counts['not-tested'] ?? 0} not
+          tested · {counts['pending-teacher'] ?? 0} awaiting the real lecturer.
+        </p>
+      </section>
+
       <section className="metric-row">
         {(['passed', 'partial', 'not-tested', 'pending-teacher'] as const).map((status) => (
           <div className={`metric status-metric ${status}`} key={status}>

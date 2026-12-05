@@ -237,11 +237,11 @@ Key documents: `doc/report.md` (release report and limitations),
 ## What is deliberately absent right now
 
 No teacher approval of the virtual ISA, terminology or course materials: Q1–Q3
-remain pending. The presentation machine has not been rehearsed, the execution
-trace is sampled from the generated dispatcher rather than the reference VM
-oracle, the origin inspector does not yet join token/CST IDs, and performance
-and screen-reader audits are partial. All of this is listed in the app and in
-`doc/report.md` §11 instead of being hidden.
+remain pending. The execution trace is sampled from the generated dispatcher
+rather than the reference VM oracle, accessibility is audited automatically
+(axe-core, zero WCAG A/AA violations on all 73 screens) but not with a
+screen-reader user, and no speedup is claimed from instruction counts. All of
+this is listed in the app and in `doc/report.md` §11 instead of being hidden.
 
 ## Next gate
 

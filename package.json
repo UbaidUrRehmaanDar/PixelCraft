@@ -27,7 +27,8 @@
     "release:report-pdf": "node scripts/report-pdf.mjs",
     "release:verify-bundle": "node scripts/verify-bundle.mjs",
     "release:rehearse": "node scripts/rehearse-demo.mjs",
-    "release:zip": "node scripts/release-zip.mjs"
+    "release:zip": "node scripts/release-zip.mjs",
+    "release:a11y": "node scripts/audit-a11y.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
@@ -48,6 +49,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
     "eslint": "^10.16.0",
     "globals": "^16.5.0",
     "jsdom": "^31.0.1",

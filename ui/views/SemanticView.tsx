@@ -119,40 +119,56 @@ function TreeRow({
   depth: number;
 }) {
   const annotation = result.annotations.get(node.id);
+  const [expanded, setExpanded] = useState(depth < 4);
+  const hasChildren = node.children.length > 0;
+  const selected = selectedId === node.id;
+  // Two sibling controls, never nested: a disclosure button and a select button.
+  // (A focusable control inside <summary> is an accessibility violation.)
   return (
     <li>
-      <details open={depth < 4}>
-        <summary className={selectedId === node.id ? 'selected-row' : undefined}>
+      <div className={selected ? 'tree-row selected-row' : 'tree-row'}>
+        {hasChildren ? (
           <button
             type="button"
-            className="tree-select"
-            onClick={() => onSelect(node.id)}
-            aria-label={`Select ${node.kind} ${node.id}`}
+            className="tree-toggle"
+            aria-expanded={expanded}
+            aria-label={`${expanded ? 'Collapse' : 'Expand'} ${node.kind}`}
+            onClick={() => setExpanded((current) => !current)}
           >
-            <span className="tree-label">{node.kind}</span>
-            <span className="type-pill">{typeBadge(annotation?.type ?? node.type)}</span>
-            {annotation?.symbolId ? <span className="symbol-pill">{annotation.symbolId}</span> : null}
-            {annotation?.constantValue !== undefined ? (
-              <span className="tree-meta">= {String(annotation.constantValue)}</span>
-            ) : null}
-            <span className="tree-meta">{spanText(node.span)}</span>
+            {expanded ? '▾' : '▸'}
           </button>
-        </summary>
-        {node.children.length > 0 ? (
-          <ul>
-            {node.children.map((child) => (
-              <TreeRow
-                key={child.id}
-                node={child}
-                result={result}
-                selectedId={selectedId}
-                onSelect={onSelect}
-                depth={depth + 1}
-              />
-            ))}
-          </ul>
-        ) : null}
-      </details>
+        ) : (
+          <span className="tree-toggle-spacer" aria-hidden="true" />
+        )}
+        <button
+          type="button"
+          className="tree-select"
+          aria-pressed={selected}
+          onClick={() => onSelect(node.id)}
+        >
+          <span className="tree-label">{node.kind}</span>
+          <span className="type-pill">{typeBadge(annotation?.type ?? node.type)}</span>
+          {annotation?.symbolId ? <span className="symbol-pill">{annotation.symbolId}</span> : null}
+          {annotation?.constantValue !== undefined ? (
+            <span className="tree-meta">= {String(annotation.constantValue)}</span>
+          ) : null}
+          <span className="tree-meta">{spanText(node.span)}</span>
+        </button>
+      </div>
+      {hasChildren && expanded ? (
+        <ul>
+          {node.children.map((child) => (
+            <TreeRow
+              key={child.id}
+              node={child}
+              result={result}
+              selectedId={selectedId}
+              onSelect={onSelect}
+              depth={depth + 1}
+            />
+          ))}
+        </ul>
+      ) : null}
     </li>
   );
 }

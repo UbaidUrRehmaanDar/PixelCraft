@@ -15,7 +15,8 @@ test('evaluation dashboard: checklist, viva, demo, self-test and cheat sheets', 
   await page.locator('.nav-item', { hasText: 'Requirement checklist' }).click();
   await expect(page.getByTestId('checklist-table')).toBeVisible();
   await expect(page.getByTestId('checklist-count-pending-teacher')).toHaveText('3');
-  await expect(page.getByTestId('checklist-count-partial')).toHaveText('2');
+  await expect(page.getByTestId('checklist-count-partial')).toHaveText('0');
+  await expect(page.getByTestId('checklist-count-passed')).toContainText('30');
   await page.screenshot({ path: 'doc/evidence/g12-checklist.png' });
 
   await page.locator('.nav-item', { hasText: 'Viva bank' }).click();
@@ -64,6 +65,12 @@ test('diagnostic catalogue and origin inspector use real current artifacts', asy
   await expect(rows.first()).toBeVisible();
   await rows.first().click();
   await expect(page.locator('.origin-detail')).toContainText('Selected TAC instruction');
+  // The token → CST → AST → TAC → assembly → JS join must be present, not implied.
+  const chain = page.getByTestId('origin-source-chain');
+  await expect(chain).toBeVisible();
+  await expect(chain).toContainText('tokens [');
+  await expect(chain).toContainText('CST');
+  await expect(chain).toContainText('→ assembly [');
   await page.screenshot({ path: 'doc/evidence/g12-origin.png' });
 });
 

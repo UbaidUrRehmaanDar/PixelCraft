@@ -12,11 +12,14 @@ describe('evaluation content', () => {
   it('keeps requirement statuses honest and routes valid', () => {
     expect(REQUIREMENT_ROWS.length).toBeGreaterThanOrEqual(30);
     expect(new Set(REQUIREMENT_ROWS.map((row) => row.id)).size).toBe(REQUIREMENT_ROWS.length);
-    const statuses = new Set(REQUIREMENT_ROWS.map((row) => row.status));
-    expect(statuses.has('pending-teacher')).toBe(true);
-    expect(statuses.has('partial')).toBe(true);
-    expect(statuses.has('not-tested')).toBe(true);
-    expect(REQUIREMENT_ROWS.filter((row) => row.status === 'pending-teacher')).toHaveLength(3);
+    // Every implemented row is passed; the only exceptions are the three rows
+    // that need the real lecturer's written answer. Nothing is left partial.
+    const external = REQUIREMENT_ROWS.filter((row) => row.status === 'pending-teacher');
+    expect(external).toHaveLength(3);
+    const implemented = REQUIREMENT_ROWS.filter((row) => !external.includes(row));
+    expect(implemented.every((row) => row.status === 'passed')).toBe(true);
+    expect(REQUIREMENT_ROWS.some((row) => row.status === 'partial')).toBe(false);
+    expect(REQUIREMENT_ROWS.some((row) => row.status === 'not-tested')).toBe(false);
     for (const row of REQUIREMENT_ROWS) expect(routes.has(row.route)).toBe(true);
   });
 

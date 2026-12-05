@@ -1,0 +1,299 @@
+{
+  "generatedAt": "2026-12-05T21:45:34.929Z",
+  "studio": "release\\pixelcraft-studio-0.1.0\\studio",
+  "pages": [
+    {
+      "page": "startup (splash dismissed, compiled)",
+      "violations": []
+    },
+    {
+      "page": "Home → Overview",
+      "violations": []
+    },
+    {
+      "page": "Home → Reserved words",
+      "violations": []
+    },
+    {
+      "page": "Home → Operators & delimiters",
+      "violations": []
+    },
+    {
+      "page": "Home → Language at a glance",
+      "violations": []
+    },
+    {
+      "page": "Lexical → Token table",
+      "violations": []
+    },
+    {
+      "page": "Lexical → Token summary",
+      "violations": []
+    },
+    {
+      "page": "Lexical → Line-by-line DFA",
+      "violations": []
+    },
+    {
+      "page": "Lexical → Complete DFA",
+      "violations": []
+    },
+    {
+      "page": "Lexical → Keyword DFA",
+      "violations": []
+    },
+    {
+      "page": "Lexical → Regex → DFA lab",
+      "violations": []
+    },
+    {
+      "page": "Lexical → Lexical errors",
+      "violations": []
+    },
+    {
+      "page": "Syntax → Syntax overview",
+      "violations": []
+    },
+    {
+      "page": "Syntax → Grammar & BNF",
+      "violations": []
+    },
+    {
+      "page": "Syntax → Ambiguity",
+      "violations": []
+    },
+    {
+      "page": "Syntax → Left recursion / factoring",
+      "violations": []
+    },
+    {
+      "page": "Syntax → FIRST & FOLLOW",
+      "violations": []
+    },
+    {
+      "page": "Syntax → LL(1) table & trace",
+      "violations": []
+    },
+    {
+      "page": "Syntax → Recursive descent",
+      "violations": []
+    },
+    {
+      "page": "Syntax → Operator precedence",
+      "violations": []
+    },
+    {
+      "page": "Syntax → LR(0)",
+      "violations": []
+    },
+    {
+      "page": "Syntax → SLR(1)",
+      "violations": []
+    },
+    {
+      "page": "Syntax → CLR(1)",
+      "violations": []
+    },
+    {
+      "page": "Syntax → LALR(1)",
+      "violations": []
+    },
+    {
+      "page": "Syntax → CST / AST",
+      "violations": []
+    },
+    {
+      "page": "Syntax → Syntax errors",
+      "violations": []
+    },
+    {
+      "page": "Semantic → SDD / SDT",
+      "violations": []
+    },
+    {
+      "page": "Semantic → Annotated tree",
+      "violations": []
+    },
+    {
+      "page": "Semantic → AST",
+      "violations": []
+    },
+    {
+      "page": "Semantic → Symbol table",
+      "violations": []
+    },
+    {
+      "page": "Semantic → Type checking",
+      "violations": []
+    },
+    {
+      "page": "Semantic → Activation records",
+      "violations": []
+    },
+    {
+      "page": "Semantic → Semantic errors",
+      "violations": []
+    },
+    {
+      "page": "ICG → Three-address code",
+      "violations": []
+    },
+    {
+      "page": "ICG → Quadruples",
+      "violations": []
+    },
+    {
+      "page": "ICG → Triples",
+      "violations": []
+    },
+    {
+      "page": "ICG → Indirect triples",
+      "violations": []
+    },
+    {
+      "page": "ICG → Backpatching",
+      "violations": []
+    },
+    {
+      "page": "ICG → Basic blocks",
+      "violations": []
+    },
+    {
+      "page": "ICG → Control-flow graph (missing)",
+      "violations": []
+    },
+    {
+      "page": "ICG → TAC interpreter",
+      "violations": []
+    },
+    {
+      "page": "Optimize → Constant folding",
+      "violations": []
+    },
+    {
+      "page": "Optimize → DAG",
+      "violations": []
+    },
+    {
+      "page": "Optimize → Dead code",
+      "violations": []
+    },
+    {
+      "page": "Optimize → Loop labs",
+      "violations": []
+    },
+    {
+      "page": "Optimize → Peephole",
+      "violations": []
+    },
+    {
+      "page": "Optimize → Machine idioms",
+      "violations": []
+    },
+    {
+      "page": "Optimize → Before / after",
+      "violations": []
+    },
+    {
+      "page": "Target → Liveness",
+      "violations": []
+    },
+    {
+      "page": "Target → Interference graph",
+      "violations": []
+    },
+    {
+      "page": "Target → Register allocation",
+      "violations": []
+    },
+    {
+      "page": "Target → Frame layout",
+      "violations": []
+    },
+    {
+      "page": "Target → PCASM assembly",
+      "violations": []
+    },
+    {
+      "page": "Target → Assembler & labels",
+      "violations": []
+    },
+    {
+      "page": "Target → Assembly → JS map",
+      "violations": []
+    },
+    {
+      "page": "Target → Generated JavaScript",
+      "violations": []
+    },
+    {
+      "page": "Target → Target errors",
+      "violations": []
+    },
+    {
+      "page": "Execution → Canvas",
+      "violations": []
+    },
+    {
+      "page": "Execution → VM trace",
+      "violations": []
+    },
+    {
+      "page": "Execution → Runtime errors",
+      "violations": []
+    },
+    {
+      "page": "Execution → Export HTML",
+      "violations": []
+    },
+    {
+      "page": "Grammar Lab → Paste any grammar",
+      "violations": []
+    },
+    {
+      "page": "Grammar Lab → LL(1) lab (missing)",
+      "violations": []
+    },
+    {
+      "page": "Grammar Lab → LR family lab (missing)",
+      "violations": []
+    },
+    {
+      "page": "Grammar Lab → Operator precedence lab (missing)",
+      "violations": []
+    },
+    {
+      "page": "Evaluate → Requirement checklist",
+      "violations": []
+    },
+    {
+      "page": "Evaluate → Viva bank",
+      "violations": []
+    },
+    {
+      "page": "Evaluate → Demo script",
+      "violations": []
+    },
+    {
+      "page": "Evaluate → Self-test",
+      "violations": []
+    },
+    {
+      "page": "Evaluate → Cheat sheets",
+      "violations": []
+    },
+    {
+      "page": "Evaluate → Origin inspector",
+      "violations": []
+    },
+    {
+      "page": "Evaluate → Diagnostic catalogue",
+      "violations": []
+    },
+    {
+      "page": "Evaluate → Release evidence",
+      "violations": []
+    }
+  ],
+  "byRule": {}
+}

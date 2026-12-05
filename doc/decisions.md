@@ -317,9 +317,9 @@ until written answers exist. The dashboard also provides a viva bank, a
 deterministic self-test with rationales, a demo walkthrough and printable cheat
 sheets. The global diagnostics view shows actual current diagnostics, source
 carets and a separate phase-stop panel; the origin inspector joins only IDs
-that were actually recorded (TAC → assembly PC → JS line → runtime sample). It
-labels itself partial where token/CST IDs are not yet joined, rather than
-inventing links.
+that were actually recorded (token IDs → CST node → AST origin IDs → TAC →
+assembly PC → JS line → runtime sample), and prints "no CST span recorded"
+instead of inventing a link when a span has no node.
 
 ---
 

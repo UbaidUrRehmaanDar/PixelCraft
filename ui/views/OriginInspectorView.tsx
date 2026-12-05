@@ -6,6 +6,9 @@ import type { AssemblerResult } from '../../core/target/index.ts';
 import type { JsArtifact, JsDebugEntry } from '../../core/target/jsgen.ts';
 import type { ExecutionState } from '../runtime/useExecution.ts';
 import type { RuntimeTraceEvent } from '../../core/runtime/protocol.ts';
+import type { Span } from '../../core/common/span.ts';
+import type { LexResult, Token } from '../../core/lexer/tokens.ts';
+import type { CstNode, ParseResult } from '../../core/parsers/cst.ts';
 
 interface AssemblyLink {
   functionName: string;
@@ -14,11 +17,19 @@ interface AssemblyLink {
   text: string;
 }
 
+interface SourceChain {
+  cstId: string | null;
+  cstRule: string | null;
+  cstSpan: Span | null;
+  tokens: Token[];
+}
+
 interface OriginRow {
   tacId: string;
   op: string;
   line: number | null;
   column: number | null;
+  span: Span | null;
   originIds: string[];
   assembly: AssemblyLink[];
   js: JsDebugEntry[];
@@ -33,6 +44,8 @@ export function OriginInspectorView({
   assembler,
   js,
   execution,
+  lex,
+  parse,
 }: {
   icg: IcgArtifacts | null;
   optimize: OptimizeResult | null;
@@ -40,6 +53,8 @@ export function OriginInspectorView({
   assembler: AssemblerResult | null;
   js: JsArtifact | null;
   execution: ExecutionState;
+  lex: LexResult | null;
+  parse: ParseResult | null;
 }) {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -90,6 +105,7 @@ export function OriginInspectorView({
           line: instruction.span.line,
           column: instruction.span.col,
           originIds: instruction.originIds,
+          span: instruction.span,
           assembly: assemblyByTac.get(instruction.id) ?? [],
           js: jsByTac.get(instruction.id) ?? [],
           runtime: runtimeByTac.get(instruction.id) ?? [],
@@ -105,6 +121,7 @@ export function OriginInspectorView({
           line: instruction.span.line,
           column: instruction.span.col,
           originIds: instruction.originIds,
+          span: instruction.span,
           assembly: [],
           js: [],
           runtime: [],
@@ -122,6 +139,42 @@ export function OriginInspectorView({
     }
     return result;
   }, [assembler, execution.trace, js, optimize]);
+
+  /**
+   * The token and CST half of the join. The optimized TAC span is resolved to
+   * the innermost CST node that contains it, and to the tokens inside that node.
+   * Nothing here is inferred: both ends must already exist in the recorded
+   * lexer and parser artifacts, otherwise the panel says so.
+   */
+  const chains = useMemo(() => {
+    const map = new Map<string, SourceChain>();
+    const cstRoot = parse?.cst;
+    const tokens = lex?.tokens ?? [];
+    if (!cstRoot) return map;
+    const innermost = (span: Span): CstNode | null => {
+      let best: CstNode | null = null;
+      const visit = (node: CstNode) => {
+        if (span.start < node.span.start || span.end > node.span.end) return;
+        if (!best || node.span.end - node.span.start <= best.span.end - best.span.start) best = node;
+        for (const child of node.children) if (child.kind === 'node') visit(child);
+      };
+      visit(cstRoot);
+      return best;
+    };
+    for (const row of rows) {
+      if (!row.span) continue;
+      const node = innermost(row.span);
+      map.set(row.tacId, {
+        cstId: node?.id ?? null,
+        cstRule: node?.rule ?? null,
+        cstSpan: node?.span ?? null,
+        tokens: node
+          ? tokens.filter((token) => token.span.start >= node.span.start && token.span.end <= node.span.end).slice(0, 12)
+          : [],
+      });
+    }
+    return map;
+  }, [lex, parse, rows]);
 
   const filtered = useMemo(() => {
     const text = query.trim().toLowerCase();
@@ -165,7 +218,8 @@ export function OriginInspectorView({
           <p className="phase-summary">
             {rows.length} optimized/removed TAC rows · {rows.filter((row) => row.assembly.length > 0).length} linked to assembly ·{' '}
             {rows.filter((row) => row.js.length > 0).length} linked to generated JS ·{' '}
-            {rows.filter((row) => row.runtime.length > 0).length} observed at runtime.
+            {rows.filter((row) => row.runtime.length > 0).length} observed at runtime ·{' '}
+            {rows.filter((row) => (chains.get(row.tacId)?.tokens.length ?? 0) > 0).length} linked to source tokens.
           </p>
         </div>
         <span className={target?.status === 'ok' ? 'badge ok' : 'badge warning'}>
@@ -275,6 +329,31 @@ export function OriginInspectorView({
                   <dt>Runtime samples</dt>
                   <dd>{selected.runtime.length > 0 ? `${selected.runtime.length}` : 'not observed'}</dd>
                 </div>
+                <div>
+                  <dt>CST node</dt>
+                  <dd>
+                    {(() => {
+                      const chain = chains.get(selected.tacId);
+                      if (!chain?.cstId) return 'no CST span recorded';
+                      return (
+                        <code>
+                          {chain.cstId} · {chain.cstRule} · {chain.cstSpan?.line}:{chain.cstSpan?.col}
+                        </code>
+                      );
+                    })()}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Tokens</dt>
+                  <dd>
+                    {(() => {
+                      const tokens = chains.get(selected.tacId)?.tokens ?? [];
+                      return tokens.length > 0
+                        ? tokens.map((token) => `${token.id}:${token.lexeme}`).join(' ')
+                        : 'no token inside this span';
+                    })()}
+                  </dd>
+                </div>
               </dl>
               {selected.removedBy ? (
                 <div className="diagnostic-card">
@@ -283,6 +362,27 @@ export function OriginInspectorView({
                   <p className="muted">No surviving PC is invented for this instruction.</p>
                 </div>
               ) : null}
+              <h3>Source chain</h3>
+              {(() => {
+                const chain = chains.get(selected.tacId);
+                if (!chain?.cstId) {
+                  return (
+                    <p className="muted">
+                      No CST node contains this TAC span, so no token link is drawn. The row is kept
+                      visible rather than guessed.
+                    </p>
+                  );
+                }
+                return (
+                  <p className="muted" data-testid="origin-source-chain">
+                    tokens [{chain.tokens.map((token) => token.id).join(', ')}] → CST{' '}
+                    <code>{chain.cstId}</code> ({chain.cstRule}) → AST [{selected.originIds.join(', ') || 'none'}] →
+                    TAC <code>{selected.tacId}</code> → assembly [
+                    {selected.assembly.map((link) => `${link.functionName}:${link.pc}`).join(', ') || 'none'}] → JS
+                    debug [{selected.js.map((entry) => entry.jsStartLine).join(', ') || 'none'}].
+                  </p>
+                );
+              })()}
               <h3>Assembly text</h3>
               {selected.assembly.length > 0 ? (
                 <pre className="log-block">{selected.assembly.map((link) => `${link.functionName}:${link.pc}  ${link.text}`).join('\n')}</pre>

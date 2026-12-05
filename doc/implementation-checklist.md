@@ -86,11 +86,18 @@ across a call keeps its value in both the VM and the generated JavaScript.
 | SUB-1 | `npm run release:zip` for the portal (full bundle; minimal as fallback) | DONE — ~9.4 MB archive + `SUBMISSION.md` |
 | VIVA-1 | Viva entries on `R0` returns, `R1–R3` callee-saved and "why JS comes from assembly" | DONE — V56–V58 (58 questions) |
 
+| A11Y-1 | axe-core audit over all 73 screens + CI regression spec | DONE — `npm run release:a11y`, `tests/e2e/a11y.spec.ts`, 0 WCAG A/AA violations |
+| TRACE-1 | Every requirement row links implementation + test, enforced | DONE — `tests/unit/traceability.test.ts` |
+| OI-1 | Origin inspector joins token IDs and CST node into one chain | DONE — token → CST → AST → TAC → assembly → JS line |
+
 ## F. Explicitly out of scope
 
 - No new language features, graphics calls or optimization passes.
 - No demo programs beyond D1–D5, D12, D13, D15.
-- No accessibility tooling beyond the current partial audit.
+- No accessibility tooling at the time of that ruling; it was added later on
+  explicit instruction (axe-core audit + CI regression spec) and is recorded
+  under `A11Y-1` below, without changing any dependency of the language, the
+  demo set or the grammar lab.
 - No changes to the LALR/SLR/CLR lab surface.
 
 ## Done in the register-convention commit

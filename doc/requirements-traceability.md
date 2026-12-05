@@ -9,8 +9,12 @@ sixteen extra features. A requirement counts as complete only when its
 implementation **and** its test are both linked here; appearing in a document
 proves nothing.
 
-**Status (G12):** implementation through the runtime and evaluation dashboard is
-complete and tested. **Use `evaluation/requirements.ts` and Studio → Evaluate →
+**Status:** every non-external row is **passed** and mechanically checked by
+`tests/unit/traceability.test.ts` (each row must name an implementation file, a
+test file, and files that exist). The only open rows are the three that need the
+real lecturer's written answer (ISA, “LLR”, course materials); a recorded
+*simulated* ruling covers them for development, and that is stated wherever it
+applies. **Use `evaluation/requirements.ts` and Studio → Evaluate →
 Requirement checklist for the live matrix.** The tables below preserve the
 original design traceability; their old “D only” cells are historical and must
 not be read as the current test result. Teacher-dependent rows remain **P**
