@@ -1,3 +1,5 @@
+import rawManifest from '../doc/test-manifest.json';
+
 export type ReleaseStatus = 'passed' | 'partial' | 'not-tested' | 'pending-teacher';
 
 export interface ReleaseCheck {
@@ -16,33 +18,43 @@ export interface ReleaseManifest {
   unitTests: number;
   unitFiles: number;
   e2eTests: number;
-  typecheck: 'passed';
-  lint: 'passed';
-  build: 'passed';
+  typecheck: string;
+  lint: string;
+  build: string;
   evidence: string;
 }
 
-/**
- * Recorded from the actual release command run. Regenerate after any source
- * change; never edit counts to make a gate look green.
- */
-export const RELEASE_MANIFEST: ReleaseManifest = {
-  recordedAt: '2026-12-05',
-  commit: 'ac67660 + G13 release commit',
-  environment: 'Windows 11 · Node v26.13.1 · npm 11.20.0 · Chrome (system channel)',
-  unitTests: 312,
-  unitFiles: 35,
-  e2eTests: 19,
-  typecheck: 'passed',
-  lint: 'passed',
-  build: 'passed',
-  evidence: 'doc/test-manifest.json; doc/evidence/README.md',
-};
+interface RecordedManifest {
+  recordedAt: string;
+  commit: string;
+  environment: { os: string; node: string; npm: string; browser: string };
+  commands: Array<{ command: string; status: string }>;
+  unitTests: number;
+  unitFiles: number;
+  e2eTests: number;
+}
 
 /**
- * `npm run release:manifest` is the only writer of the JSON manifests; this
- * constant is the UI's copy and a unit test fails when the two drift apart.
+ * Read from the generated manifest rather than retyped, so the page can never
+ * show a count, commit or command status that differs from the shipped file.
+ * `npm run release:manifest` is the only writer of that file.
  */
+const recorded = rawManifest as RecordedManifest;
+const commandStatus = (command: string): string =>
+  recorded.commands.find((entry) => entry.command === command)?.status ?? 'not recorded';
+
+export const RELEASE_MANIFEST: ReleaseManifest = {
+  recordedAt: recorded.recordedAt,
+  commit: recorded.commit,
+  environment: `${recorded.environment.os} · Node ${recorded.environment.node} · npm ${recorded.environment.npm} · ${recorded.environment.browser}`,
+  unitTests: recorded.unitTests,
+  unitFiles: recorded.unitFiles,
+  e2eTests: recorded.e2eTests,
+  typecheck: commandStatus('npm run typecheck'),
+  lint: commandStatus('npm run lint'),
+  build: commandStatus('npm run build'),
+  evidence: 'doc/test-manifest.json; doc/evidence/README.md',
+};
 
 export const RELEASE_CHECKS: readonly ReleaseCheck[] = [
   {

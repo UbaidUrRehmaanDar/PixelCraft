@@ -40,7 +40,7 @@ still untested; it is not a conformance claim.
 
 ## Reproduce a basic check
 
-1. Start `npm run dev -- --port 5180`.
+1. Start `npm run dev -- --port 5189`.
 2. Navigate by keyboard only through Home → Compile → Evaluate.
 3. Enable OS “reduce motion” and confirm transitions stop.
 4. Print `Evaluate → Cheat sheets`; Studio chrome should be hidden.

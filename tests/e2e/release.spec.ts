@@ -33,6 +33,12 @@ test('release evidence page links real samples and the recorded manifest', async
   expect(data.unitTests).toBeGreaterThan(250);
   expect(data.e2eTests).toBeGreaterThan(10);
   expect(data.commit.length).toBeGreaterThan(5);
+
+  // The rendered page must show the same numbers and commit as the served file.
+  const facts = page.locator('.release-facts');
+  await expect(facts).toContainText(`${data.unitTests} tests`);
+  await expect(facts).toContainText(`${data.e2eTests} tests`);
+  await expect(facts).toContainText(data.commit);
 });
 
 test('checked-in standalone D5 sample runs offline from the release folder', async ({ page }) => {
