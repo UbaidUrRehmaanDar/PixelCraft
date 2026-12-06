@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-12-05",
-  "commit": "7b2646d",
+  "recordedAt": "2026-12-06",
+  "commit": "9c7a61a",
   "environment": {
     "os": "Windows",
     "node": "v26.13.1",
