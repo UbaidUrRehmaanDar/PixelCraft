@@ -49,6 +49,21 @@ mkdirSync(join(outRoot, 'docs'), { recursive: true });
 for (const file of ['doc/report.md', 'doc/test-manifest.json', 'doc/accessibility.md', 'doc/performance.md']) {
   if (existsSync(file)) copy(file, join('docs', file.split('/').pop()));
 }
+// Documents that SUBMISSION.md and the report point at, so the archive is
+// self-contained for a marker who only has the ZIP.
+for (const file of [
+  'doc/isa.md',
+  'doc/contracts.md',
+  'doc/decisions.md',
+  'doc/implementation-checklist.md',
+  'doc/requirements-traceability.md',
+  'doc/open-items.md',
+  'doc/lecturer-confirmation-request.md',
+  'doc/instructor-rulings.md',
+  'doc/teacher-questions.md',
+]) {
+  if (existsSync(file)) copy(file, join('docs', file.split('/').pop()));
+}
 for (const file of [
   'g13-demo-rehearsal.json',
   'g13-presentation-rehearsal.json',
