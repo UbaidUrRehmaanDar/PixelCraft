@@ -54,6 +54,14 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: build the tag, not whatever branch started the run
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+          git rev-parse --verify "refs/tags/${TAG}^{commit}" >/dev/null
+          git checkout --detach "refs/tags/${TAG}"
+          echo "HEAD is $(git rev-parse --short HEAD) at ${TAG}"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -121,6 +129,11 @@ jobs:
             DOCS_NOTE=", the report PDF and the evidence screenshots"
           fi
           COMMIT="$(git rev-parse --short HEAD)"
+          TAG_COMMIT="$(git rev-parse "${TAG}^{commit}")"
+          if [ "$(git rev-parse HEAD)" != "$TAG_COMMIT" ]; then
+            echo "::error::HEAD is not ${TAG}; refusing to publish an archive for the wrong commit"
+            exit 1
+          fi
           UNITS="$(node -p "require('./doc/test-manifest.json').unitTests")"
           UNIT_FILES="$(node -p "require('./doc/test-manifest.json').unitFiles")"
           E2E="$(node -p "require('./doc/test-manifest.json').e2eTests")"
