@@ -86,16 +86,18 @@ across a call keeps its value in both the VM and the generated JavaScript.
 | SUB-1 | `npm run release:zip` for the portal (full bundle; minimal as fallback) | DONE — ~9.4 MB archive + `SUBMISSION.md` |
 | VIVA-1 | Viva entries on `R0` returns, `R1–R3` callee-saved and "why JS comes from assembly" | DONE — V56–V58 (58 questions) |
 
-### F. Remaining external items — the only open rows
+### F. External items — decided by the project owner, not open
 
-These are set outside the repository. They stay `OPEN` until a dated written
-source exists (ADR-022); the tracker with exit criteria is `doc/open-items.md`.
+These are set outside the repository. ADR-024 closes them for this submission as
+**owner decisions**: no external approval is claimed, and none is a gate. The
+record and the one-commit procedure for a real written answer live in
+`doc/open-items.md`.
 
 | ID | Item | Status |
 |---|---|---|
-| EXT-1 | The real lecturer's written confirmation of Q1–Q5 (ISA, LALR(1) term, baseline, defaults, grading) | OPEN — request written and ready to send (`doc/lecturer-confirmation-request.md`) |
-| EXT-2 | The real submission deadline | OPEN — nothing in the repo depends on it |
-| EXT-3 | The real portal/channel plus archive size and format limits | OPEN — full ~9.5 MiB and minimal sub-6 MiB archives both ready |
+| EXT-1 | Lecturer confirmation of Q1–Q5 (ISA, LALR(1) term, baseline, defaults, grading) | DECIDED BY OWNER — answers recorded in `doc/instructor-rulings.md`, labelled `owner-decided`, defended in the viva |
+| EXT-2 | The real submission deadline | DECIDED BY OWNER — the archive carries no committed date, so it cannot go stale |
+| EXT-3 | Submission channel and archive limits | DECIDED BY OWNER — portal assumed (ADR-024); ~9.5 MiB full and sub-6 MiB minimal archives both fit |
 
 | A11Y-1 | axe-core audit over all 73 screens + CI regression spec | DONE — `npm run release:a11y`, `tests/e2e/a11y.spec.ts`, 0 WCAG A/AA violations |
 | TRACE-1 | Every requirement row links implementation + test, enforced | DONE — `tests/unit/traceability.test.ts` |

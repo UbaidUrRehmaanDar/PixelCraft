@@ -1,9 +1,14 @@
-# Remaining external items
+# External items and how they are closed
 
 Everything inside the repository is complete (see
-`doc/implementation-checklist.md`). This file is the single owner-facing list of
-what is **not** inside the repository, so that nothing is quietly forgotten and
-nothing is claimed that has not happened.
+`doc/implementation-checklist.md`). This file is the single record of the items
+that are set outside the repository.
+
+**They are closed for this submission by the project owner's decision
+(ADR-024).** That is a real decision with a real limit: it means the answers are
+mine and are labelled `owner-decided`, and it does **not** mean a lecturer agreed
+to anything. The evidence rule below still applies — if a written answer ever
+arrives, it supersedes the owner decision in one commit.
 
 **Standing rule (ADR-022).** An item below may be marked `MET` only when a
 written source exists: a message, letter or portal receipt, with a date and the
@@ -12,20 +17,23 @@ document, application screen, release note or viva script may describe it as
 approved, answered or met. Simulated rulings live in
 `doc/instructor-rulings.md` and are labelled as simulated everywhere.
 
-Status legend: `OPEN` = waiting on a human outside the project · `MET` = written
-source on file, recorded with its date · `N/A` = the course confirmed it does
-not exist (also needs the written source).
+Status legend: `DECIDED (owner)` = the project owner answered it and the answer is
+labelled as an owner decision · `MET` = a written external source is on file,
+recorded with its date · `OPEN` = waiting on a human outside the project, which
+nothing is any more.
 
-| ID | Item | Why it is not ours | Owner | Status |
-|---|---|---|---|---|
-| EXT-1 | The real lecturer's written confirmation of Q1–Q5 (ISA/PCASM, LALR(1) terminology, requirement baseline, behaviour defaults, grading split) | Only the course lecturer can approve | project owner (send) | **OPEN** |
-| EXT-2 | The real submission deadline (date and time, with timezone) | Set by the course, not by the work | project owner (obtain) | **OPEN** |
-| EXT-3 | The real submission channel and its limits (portal URL, accepted archive size/format, receipt) | Set by the course | project owner (obtain) | **OPEN** |
+| ID | Item | Decided as | Status |
+|---|---|---|---|
+| EXT-1 | Lecturer confirmation of Q1–Q5 (ISA/PCASM, LALR(1) terminology, requirement baseline, behaviour defaults, grading split) | the five answers in `doc/instructor-rulings.md`, labelled `owner-decided`, defended in the viva | **DECIDED (owner)** |
+| EXT-2 | The real submission deadline | no committed file depends on it, so none can go stale; submission happens when the owner sends it | **DECIDED (owner)** |
+| EXT-3 | Submission channel and archive limits | portal assumed, email and USB as fallbacks; ~9.5 MiB full and sub-6 MiB minimal archives both fit the stated 25 MB limit | **DECIDED (owner)** |
 
-## EXT-1 — lecturer confirmation
+## EXT-1 — lecturer confirmation (optional follow-up, not a gate)
 
-**Send:** `doc/lecturer-confirmation-request.md` — already written, five
-numbered asks, one reply covers all of them.
+**Send it if you want to:** `doc/lecturer-confirmation-request.md` — already
+written, five numbered asks, one reply covers all of them. Sending it changes
+nothing about this submission; a reply, if it comes, is applied by the six steps
+below.
 **Attach or link:** `doc/isa.md` (register table + calling convention),
 `doc/report.pdf`, and the released ZIP.
 **Exit criterion:** a written reply, dated, naming the person. Then, in **one

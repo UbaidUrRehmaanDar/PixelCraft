@@ -282,9 +282,9 @@ npm run release:bundle && npm run release:verify-bundle && npm run release:zip
 
 ## Next gate
 
-**Nothing blocking.** The implementation is complete and `release/pixelcraft-studio-0.1.0.zip`
-is published and hashed. Three rows stay `OPEN` and they are all outside the
-repository — the lecturer's written confirmation, the real deadline and the real
-portal — tracked in `doc/open-items.md` with the exact edits each one triggers;
-the request to send is `doc/lecturer-confirmation-request.md`. A real answer
-replaces the owner-decision rows in one commit (ADR-022).
+**None.** The implementation is complete and `release/pixelcraft-studio-0.1.0.zip`
+is published and hashed by CI. The five questions that belong to the lecturer are
+answered by the project owner and labelled `owner-decided` everywhere (ADR-021,
+ADR-024) — the submission is final on those decisions, no external approval is
+claimed, and none of it blocks sending the archive. If a written answer ever
+arrives, `doc/open-items.md` lists the six edits that apply it in one commit.

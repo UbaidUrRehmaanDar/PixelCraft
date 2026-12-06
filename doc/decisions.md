@@ -361,6 +361,39 @@ approval is claimed or implied.**
 stay in `doc/teacher-questions.md` for the viva, and a real answer replaces a row
 in one commit.
 
+## ADR-024 — the submission is final on owner decisions; no external approval is claimed and none is a gate — **A**
+
+**Context.** ADR-021 recorded the five lecturer-owned answers as owner decisions,
+but ADR-022 then kept three rows `OPEN` and made the project read as unfinished,
+waiting on an email that may never arrive. A submission that waits for someone
+else's reply can miss its own window.
+
+**Decision.**
+
+1. **The project owner answers the five questions and owns the consequence.**
+   PCASM, `LALR(1)`, the 31-item baseline with the 37 words as extensions, the six
+   behaviour defaults and the 50/30/20 grading split stand as recorded in
+   `doc/instructor-rulings.md`, labelled `owner-decided` on every surface.
+2. **The submission is complete as it stands.** No row is `OPEN` any more: the
+   tracker in `doc/open-items.md` marks EXT-1–EXT-3 `DECIDED (owner)`, and
+   `SUBMISSION.md`, the checklist and the report say so in the same words.
+3. **What is not claimed is approval.** No person, date, signature, deadline or
+   portal URL is invented anywhere; the wording is "the owner decided this and
+   defends it in the viva", never "the lecturer approved it". ADR-022's evidence
+   rule still governs what `MET` would require.
+4. **Nothing is a gate.** The deadline is not in the archive, so it cannot go
+   stale; the portal is assumed and the archive fits the stated 25 MB limit in
+   both variants; the confirmation request stays available as an optional
+   follow-up.
+5. **A real answer still wins, for one commit.** If a written lecturer answer
+   arrives and differs, the six edits in `doc/open-items.md` → EXT-1 apply, and
+   the affected rows return to `pending` before the code changes — the owner
+   decision is a decision, not a lock.
+
+**Consequences.** The project closes with zero pending work and zero invented
+authority. The viva posture is fixed and honest: "these are my decisions, here is
+the evidence for each, here is what I would change if you rule otherwise."
+
 ## ADR-023 — the published archive is built by CI from a tag, and contains only tracked files — **A**
 
 **Context.** `v0.1.0` was assembled by hand on one machine. Two consequences

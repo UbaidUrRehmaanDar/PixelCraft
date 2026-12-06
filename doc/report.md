@@ -456,13 +456,16 @@ marked “owner decision”, not “passed”, everywhere they appear — in the
 application, the checklist export and this report. A real answer would replace
 each row in one commit.
 
-What is genuinely still open is external and is listed in `doc/open-items.md`:
-the lecturer's written confirmation (EXT-1), the real deadline (EXT-2) and the
-real portal with its limits (EXT-3). Under ADR-022 no row of that list may be
-called met without a dated written source, so none is claimed here — and none of
-them blocks the artefact: the submission archive carries no committed date and
-both the full and the minimal variant fit the stated limits. The request to the
-lecturer is written out in `doc/lecturer-confirmation-request.md`.
+Nothing is left for the work to decide. The five answers that belong to the
+lecturer are answered by the project owner and labelled as such everywhere
+(ADR-021, ADR-024): the target ISA, the terminology, the requirement baseline,
+the behaviour defaults and the grading split are owner decisions, they are stated
+as owner decisions in the application, the checklist and this report, and they
+are defended in the viva from the code. What would change them is a written
+answer from the lecturer; `doc/open-items.md` records what that would edit and
+`doc/lecturer-confirmation-request.md` is the request, but neither is a gate on
+this submission, which carries no committed date and fits the stated limits in
+both its full and its minimal form.
 
 **References**
 

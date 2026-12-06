@@ -61,25 +61,26 @@ tag and asset disagreed. ADR-023 records the move and why.
 
 ## Honest status
 
-The implementation through G13 is complete and tested: 329 unit tests in 38
-files, 23 browser tests, zero WCAG A/AA violations, 12/12 rehearsal steps, a
-verified bundle and a hashed ZIP.
+**The project is complete and this submission is final.** The implementation
+through G13 is tested — 329 unit tests in 38 files, 23 browser tests, zero WCAG
+A/AA violations, 12/12 rehearsal steps, a verified bundle and a hashed ZIP — and
+every remaining row is reported below instead of left as a to-do.
 
-Three rows are still **OPEN**, and they are all outside the repository — PCASM,
-the LALR(1) terminology, the behaviour defaults and the grading split are recorded
-in `doc/instructor-rulings.md` as a **simulated** ruling (project owner acting as
-instructor), not the real lecturer's approval. So:
+Five questions belong to the lecturer, not to me (target ISA, terminology,
+requirement baseline, behaviour defaults, grading split). **I have decided them
+myself, as the project owner, and recorded them as owner decisions** (ADR-021,
+ADR-024): PCASM as the target, `LALR(1)` as the term, the 31-item list as the
+minimum with the 37 extra words as documented extensions, the six behaviour
+defaults as written, and a 50/30/20 grading assumption. Every surface labels
+them `owner-decided` — never `passed`, never "approved by the lecturer".
 
-| ID | Item | Status |
-|---|---|---|
-| EXT-1 | The real lecturer's written confirmation (ISA, terminology, baseline, defaults, grading) | OPEN |
-| EXT-2 | The real submission deadline | OPEN |
-| EXT-3 | The real portal/channel and its size and format limits | OPEN |
+| Item | State |
+|---|---|
+| Lecturer approval of those five answers | **not claimed** — the answers are my decision and are defended in the viva |
+| Submission deadline | not required by anything in this archive; no committed date can go stale |
+| Submission channel | the portal accepted as the stated channel (ADR-024); email/USB are fallbacks, and the ZIP fits the stated 25 MB limit at ~9.5 MiB |
 
-`doc/open-items.md` is the single list of these, with the exit criterion and the
-exact edits each one triggers; `doc/lecturer-confirmation-request.md` is the
-request itself, written and ready to send. Under ADR-022 a row becomes `MET` only
-with a dated written source, so nothing here invents a name, a date, a deadline
-or a portal. The release does not wait on them: the ZIP contains no committed
-date, and both the ~9.5 MiB full archive and the sub-6 MiB minimal variant fit
-the stated limits.
+`doc/instructor-rulings.md` records the answers and their provenance as a
+project-owner ruling; `doc/open-items.md` records what a real written answer
+would change if one ever arrives (ADR-022), which is a one-commit edit and not a
+gate on this submission.
