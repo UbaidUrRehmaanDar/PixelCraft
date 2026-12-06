@@ -52,9 +52,9 @@ then is the ZIP uploaded and the release notes rewritten with its byte size and
 SHA256. The folder is packed from tracked files only, so
 `release/pixelcraft-studio-<version>.zip` can be rebuilt from the tagged commit.
 
-The `v0.1.0` tag was moved once, to the commit this bundle is built from: it had
-been left on an earlier commit while the archive was cut by hand two commits
-later, so tag and asset disagreed. ADR-023 records the move and why.
+The `v0.1.0` tag was moved, to the commit this bundle is built from: it had been
+left on an earlier commit while the archive was cut by hand two commits later, so
+tag and asset disagreed. ADR-023 records the move and why.
 
 ## Honest status
 

@@ -46,7 +46,11 @@ if (isWindows) {
     { stdio: 'inherit' },
   );
 } else {
-  execFileSync('zip', ['-r', '-q', zipPath, bundleName], { stdio: 'inherit', cwd: 'release' });
+  // `cwd` is release/, so both arguments are relative to it: passing the
+  // repo-relative zip path here made zip look for release/release/… and it
+  // could not create the archive on Linux (Windows never noticed, it uses
+  // Compress-Archive with absolute paths).
+  execFileSync('zip', ['-r', '-q', `${bundleName}.zip`, bundleName], { stdio: 'inherit', cwd: 'release' });
 }
 
 const size = statSync(zipPath).size;
