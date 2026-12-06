@@ -86,6 +86,17 @@ across a call keeps its value in both the VM and the generated JavaScript.
 | SUB-1 | `npm run release:zip` for the portal (full bundle; minimal as fallback) | DONE — ~9.4 MB archive + `SUBMISSION.md` |
 | VIVA-1 | Viva entries on `R0` returns, `R1–R3` callee-saved and "why JS comes from assembly" | DONE — V56–V58 (58 questions) |
 
+### F. Remaining external items — the only open rows
+
+These are set outside the repository. They stay `OPEN` until a dated written
+source exists (ADR-022); the tracker with exit criteria is `doc/open-items.md`.
+
+| ID | Item | Status |
+|---|---|---|
+| EXT-1 | The real lecturer's written confirmation of Q1–Q5 (ISA, LALR(1) term, baseline, defaults, grading) | OPEN — request written and ready to send (`doc/lecturer-confirmation-request.md`) |
+| EXT-2 | The real submission deadline | OPEN — nothing in the repo depends on it |
+| EXT-3 | The real portal/channel plus archive size and format limits | OPEN — full 9.44 MiB and minimal sub-6 MiB archives both ready |
+
 | A11Y-1 | axe-core audit over all 73 screens + CI regression spec | DONE — `npm run release:a11y`, `tests/e2e/a11y.spec.ts`, 0 WCAG A/AA violations |
 | TRACE-1 | Every requirement row links implementation + test, enforced | DONE — `tests/unit/traceability.test.ts` |
 | OI-1 | Origin inspector joins token IDs and CST node into one chain | DONE — token → CST → AST → TAC → assembly → JS line |

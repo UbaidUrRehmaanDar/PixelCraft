@@ -361,6 +361,53 @@ approval is claimed or implied.**
 stay in `doc/teacher-questions.md` for the viva, and a real answer replaces a row
 in one commit.
 
+## ADR-022 — how an external item is treated, when it may be called met, and how the release proceeds without one — **A**
+
+**Context.** Three items are set by people and systems outside this repository:
+the lecturer's written confirmation (EXT-1), the real deadline (EXT-2) and the
+real portal with its limits (EXT-3). ADR-021 closed the *questions* for the
+build, but never said what would be done about the *approval*, and no document
+said how a row would ever be allowed to move from “waiting” to “met”. Leaving
+both silent is how a repository drifts into quietly claiming an approval it
+did not receive.
+
+**Decision.**
+
+1. **Evidence rule.** A row may be marked `MET` only with a written source — a
+   message, letter or portal receipt — carrying a date and the name of the
+   person who wrote it. No amount of internal work promotes a row; only a human
+   outside the project can.
+2. **One list.** Every external item lives in `doc/open-items.md`, is `OPEN`
+   until that source exists, and is carried as `OPEN` in `SUBMISSION.md`. The
+   repository may not show “zero open rows” anywhere while an `OPEN` external
+   row exists; `owner-decided` already means “not approved” and stays distinct
+   from both `OPEN` and `passed`.
+3. **Nothing invented.** No name, date, deadline, portal URL, limit or rubric is
+   ever written as if it were received. Blanks stay blanks until a written
+   source fills them, which is why the request in
+   `doc/lecturer-confirmation-request.md` asks rather than asserts.
+4. **The work does not wait.** The release ships now, labelled honestly, because
+   the ZIP is channel- and deadline-independent: it contains no committed date
+   that could become false, and both the 9.44 MiB full archive and the sub-6 MiB
+   minimal variant already fit the stated limits. Waiting for EXT-1 never blocks
+   a shippable artefact.
+5. **One-commit replacement (extends ADR-021).** When a real answer arrives, it
+   supersedes the simulated ruling in a single commit that rewrites
+   `doc/instructor-rulings.md` provenance, `doc/teacher-questions.md` status and
+   the affected checklist rows — or, if the answer differs from the code, sends
+   those rows back to `pending` and changes the code under a new commit, never by
+   relabelling existing evidence.
+6. **Rehearse the failure case.** The demo and viva must survive the question
+   “what if the lecturer rejects PCASM?” with the recorded answer: the pipeline
+   is the marked artefact, the ISA is one documented module, and the five
+   pipeline stages are what the viva defends. This is already the report's
+   position in §2 and §12.
+
+**Consequences.** `doc/open-items.md` becomes the only place that answers “are we
+done?” for anything external; `SUBMISSION.md` links it and no longer implies that
+completion equals approval. The remaining human step is one email and one paste
+of the reply, after which the six edits in EXT-1 close it.
+
 ## ADR-019 — Instructor rulings recorded (ISA, terminology, defaults, grading) — **A**
 
 **Context.** Five questions (Q1–Q5) blocked ISA sign-off, terminology, the
