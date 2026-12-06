@@ -95,7 +95,7 @@ source exists (ADR-022); the tracker with exit criteria is `doc/open-items.md`.
 |---|---|---|
 | EXT-1 | The real lecturer's written confirmation of Q1–Q5 (ISA, LALR(1) term, baseline, defaults, grading) | OPEN — request written and ready to send (`doc/lecturer-confirmation-request.md`) |
 | EXT-2 | The real submission deadline | OPEN — nothing in the repo depends on it |
-| EXT-3 | The real portal/channel plus archive size and format limits | OPEN — full 9.44 MiB and minimal sub-6 MiB archives both ready |
+| EXT-3 | The real portal/channel plus archive size and format limits | OPEN — full ~9.5 MiB and minimal sub-6 MiB archives both ready |
 
 | A11Y-1 | axe-core audit over all 73 screens + CI regression spec | DONE — `npm run release:a11y`, `tests/e2e/a11y.spec.ts`, 0 WCAG A/AA violations |
 | TRACE-1 | Every requirement row links implementation + test, enforced | DONE — `tests/unit/traceability.test.ts` |

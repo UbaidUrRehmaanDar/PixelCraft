@@ -55,7 +55,7 @@ and timezone) and **the submission channel with its size/format limit**. If the
 portal is the channel, please send the URL.
 
 Attachments / links: source repository, `doc/report.pdf`, `doc/isa.md` (register
-table), and the submission ZIP (9.44 MiB; a sub-6 MiB variant exists if needed).
+table), and the submission ZIP (~9.5 MiB; a sub-6 MiB variant exists if needed).
 
 Thank you,
 [name]

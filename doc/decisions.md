@@ -388,7 +388,7 @@ did not receive.
    `doc/lecturer-confirmation-request.md` asks rather than asserts.
 4. **The work does not wait.** The release ships now, labelled honestly, because
    the ZIP is channel- and deadline-independent: it contains no committed date
-   that could become false, and both the 9.44 MiB full archive and the sub-6 MiB
+   that could become false, and both the ~9.5 MiB full archive and the sub-6 MiB
    minimal variant already fit the stated limits. Waiting for EXT-1 never blocks
    a shippable artefact.
 5. **One-commit replacement (extends ADR-021).** When a real answer arrives, it

@@ -67,7 +67,7 @@ receipt after upload. Then: record the URL and limits here, note the receipt in
 the course says otherwise.
 
 **Until then:** two archives already exist and both are inside the limits that
-were stated — `release/pixelcraft-studio-0.1.0.zip` (9.44 MiB, full) and the
+were stated — `release/pixelcraft-studio-0.1.0.zip` (~9.5 MiB, full) and the
 minimal variant (`node scripts/release-zip.mjs --minimal`, under 6 MiB).
 
 ## Re-cutting the release
