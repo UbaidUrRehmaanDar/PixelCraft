@@ -16,6 +16,10 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 
-release/
+/release/
 doc/report.preview.html
 doc/report.html.tmp
+
+# test reporters' json, written at the repo root for the release manifest
+vitest.json
+playwright.json

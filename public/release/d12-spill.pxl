@@ -1,0 +1,6 @@
+canvas(400, 200);
+fn sum6(a : int, b : int, c : int, d : int, e : int, f : int) : int {
+  return a + b + c + d + e + f;
+}
+let base : int = 1;
+print(sum6(base, base + 1, base + 2, base + 3, base + 4, base + 5));

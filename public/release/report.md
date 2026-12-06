@@ -456,6 +456,14 @@ marked “owner decision”, not “passed”, everywhere they appear — in the
 application, the checklist export and this report. A real answer would replace
 each row in one commit.
 
+What is genuinely still open is external and is listed in `doc/open-items.md`:
+the lecturer's written confirmation (EXT-1), the real deadline (EXT-2) and the
+real portal with its limits (EXT-3). Under ADR-022 no row of that list may be
+called met without a dated written source, so none is claimed here — and none of
+them blocks the artefact: the submission archive carries no committed date and
+both the full and the minimal variant fit the stated limits. The request to the
+lecturer is written out in `doc/lecturer-confirmation-request.md`.
+
 **References**
 
 1. A. V. Aho, M. S. Lam, R. Sethi, J. D. Ullman, *Compilers: Principles,

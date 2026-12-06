@@ -1,0 +1,46 @@
+canvas(640, 480);
+let speed : int = 3;
+let x : int = 20;
+let y : int = 240;
+let level : int = 1;
+
+fn speed_for(which : int) : int {
+  switch (which) {
+    case 1: { return 3; }
+    case 2: { return 5; }
+    default: { return 2; }
+  }
+}
+
+fn wrap(value : int, limit : int) : int {
+  if (value >= limit) {
+    return value - limit;
+  }
+  return value;
+}
+
+fn safe_ratio(a : int, b : int) : int {
+  try {
+    if (b == 0) { throw "divide by zero"; }
+    return a % b;
+  } catch (err) {
+    print(err);
+    return 0;
+  }
+}
+
+on_render {
+  clear();
+  draw_circle(x, y, 30, "#ef4444");
+  for (let i : int = 0; i < 5; i += 1) {
+    draw_rect(60 + i * 100, 60, 40, 40, "#3b82f6");
+  }
+  switch (level) {
+    case 1: { draw_text("level one", 20, 30, "#22c55e"); }
+    case 2: { draw_text("level two", 20, 30, "#eab308"); }
+    default: { draw_text("level other", 20, 30, "#ffffff"); }
+  }
+  print(safe_ratio(10, 0));
+  x = wrap(x + speed, 640);
+  if (frame >= 20) { level = 2; speed = speed_for(2); }
+}

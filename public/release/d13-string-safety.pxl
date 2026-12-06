@@ -1,0 +1,4 @@
+canvas(400, 120);
+print("</script><script>bad</script>");
+print("quoted \"text\" stays text");
+draw_text("</script>", 10, 10, "#ffffff");

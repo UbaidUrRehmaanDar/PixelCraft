@@ -1,0 +1,5 @@
+let n:int = 1;
+switch (n) {
+  case 1: { print("a"); }
+  case 1: { print("b"); }
+}

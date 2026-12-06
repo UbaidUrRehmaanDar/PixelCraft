@@ -1,0 +1,4 @@
+canvas(800, 600);
+for (let i : int = 0; i < 10; i += 1) {
+  draw_rect(i * 60, 100, 50, 50, "#3b82f6");
+}

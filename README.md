@@ -65,11 +65,20 @@ acceptance**. It is not native machine assembly and not x86/MIPS/RISC-V/ARM/WAT.
 | `npm run release:rehearse` | perform the twelve demo steps against the bundle → evidence + screenshots |
 | `npm run compile -- <file.pxl> [flags]` | CLI; flags are documented in `--help` |
 
-`release:manifest` refuses to run without `UNIT_TESTS`, `UNIT_FILES` and
-`E2E_TESTS` taken from that run, for example:
+`release:manifest` never invents a count. Either pass the numbers taken from the
+run you just did:
 
 ```bash
-UNIT_TESTS=312 UNIT_FILES=36 E2E_TESTS=19 npm run release:manifest
+UNIT_TESTS=329 UNIT_FILES=38 E2E_TESTS=23 npm run release:manifest
+```
+
+or let it read the runners' own JSON reports, which is what CI does — it then
+refuses to write anything if a test failed, was skipped or was flaky:
+
+```bash
+npx vitest run --reporter=default --reporter=json --outputFile.json=vitest.json
+PLAYWRIGHT_JSON_OUTPUT_NAME=playwright.json npx playwright test --reporter=list,json
+node scripts/release-manifest.mjs --vitest vitest.json --playwright playwright.json
 ```
 
 Node 20+ (developed on Node 26), npm only. Install with `npm ci` when a lockfile
@@ -247,8 +256,35 @@ rather than the reference VM oracle, accessibility is audited automatically
 screen-reader user, and no speedup is claimed from instruction counts. All of
 this is listed in the app and in `doc/report.md` §11 instead of being hidden.
 
+## Cutting a release
+
+The published archive is produced by `.github/workflows/release.yml` (ADR-023),
+never hand-uploaded, so the ZIP can no longer drift from the commit it claims:
+
+```bash
+git tag v0.1.1 && git push origin v0.1.1     # or: Actions → release → Run workflow
+```
+
+The workflow runs typecheck, lint, build, the unit suite and the browser suite,
+writes `doc/test-manifest.json` from those two JSON reports, packs and verifies
+the bundle, zips it, uploads it with `--clobber` and rewrites the release notes
+with the exact byte size and SHA256. It fails — rather than publishing — if any
+test failed, was skipped or was flaky, if the bundle fails verification, or if
+the archive breaks the size limits.
+
+The same steps run locally if you want the archive without CI:
+
+```bash
+npm run release:check
+UNIT_TESTS=329 UNIT_FILES=38 E2E_TESTS=23 npm run release:manifest
+npm run release:bundle && npm run release:verify-bundle && npm run release:zip
+```
+
 ## Next gate
 
-**None blocking.** Ship `release/pixelcraft-studio-0.1.0.zip`; if the real
-lecturer answers Q1–Q3 later, replace the three owner-decision rows with that
-answer in one commit.
+**Nothing blocking.** The implementation is complete and `release/pixelcraft-studio-0.1.0.zip`
+is published and hashed. Three rows stay `OPEN` and they are all outside the
+repository — the lecturer's written confirmation, the real deadline and the real
+portal — tracked in `doc/open-items.md` with the exact edits each one triggers;
+the request to send is `doc/lecturer-confirmation-request.md`. A real answer
+replaces the owner-decision rows in one commit (ADR-022).

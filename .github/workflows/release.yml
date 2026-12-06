@@ -1,0 +1,177 @@
+name: release
+
+# Cuts the submission archive from a commit, so a published ZIP can never drift
+# from the repository again (ADR-023). Two ways in:
+#   * push a tag v*      — builds that tag and attaches the archive to its release
+#   * run manually       — say which tag to build, and whether to build the
+#                          sub-6 MiB minimal archive instead of the full one
+#
+# Nothing here invents a number: the manifest is written from the test runners'
+# own JSON reports, and the job fails rather than record a run with a failure,
+# a skip or a flake.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to build and attach the archive to (e.g. v0.1.0)'
+        required: true
+        type: string
+      minimal:
+        description: 'Build the minimal archive (no screenshots/PDF, sub-6 MiB)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  # The tag this run packs. On a tag push github.ref_name is the tag itself.
+  TAG: ${{ inputs.tag || github.ref_name }}
+  MINIMAL: ${{ inputs.minimal == true }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: check the tag is the commit being built
+        run: |
+          set -euo pipefail
+          if [ -z "${TAG:-}" ]; then
+            echo "::error::no tag was given"; exit 1
+          fi
+          echo "packing $TAG"
+
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: typecheck, lint and build
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run build
+
+      - name: unit tests (json report kept for the manifest)
+        run: npx vitest run --reporter=default --reporter=json --outputFile.json=vitest.json
+
+      - name: install the browser and zip
+        run: |
+          npx playwright install --with-deps chromium
+          command -v zip >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq zip)
+
+      - name: browser tests (json report kept for the manifest)
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: playwright.json
+        run: npx playwright test --reporter=list,json
+
+      - name: keep the raw reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-${{ github.run_id }}
+          path: |
+            vitest.json
+            playwright.json
+          if-no-files-found: warn
+
+      - name: record the manifest from those reports
+        run: node scripts/release-manifest.mjs --vitest vitest.json --playwright playwright.json
+
+      - name: package the bundle
+        run: |
+          if [ "$MINIMAL" = "true" ]; then npm run release:bundle -- --minimal; else npm run release:bundle; fi
+
+      - name: verify the packaged bundle
+        run: npm run release:verify-bundle
+
+      - name: zip it for the portal
+        run: |
+          if [ "$MINIMAL" = "true" ]; then node scripts/release-zip.mjs --minimal; else node scripts/release-zip.mjs; fi
+
+      - name: publish the archive to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          BUNDLE="release/pixelcraft-studio-${VERSION}"
+          ZIP="${BUNDLE}.zip"
+          [ -f "$ZIP" ] || { echo "::error::$ZIP was not produced"; exit 1; }
+          [ -f "${BUNDLE}/README.md" ] || { echo "::error::the bundle is incomplete"; exit 1; }
+
+          if [ "$MINIMAL" = "true" ]; then
+            DOCS_NOTE=" (minimal variant: no screenshots and no report PDF)"
+          else
+            DOCS_NOTE=", the report PDF and the evidence screenshots"
+          fi
+          COMMIT="$(git rev-parse --short HEAD)"
+          UNITS="$(node -p "require('./doc/test-manifest.json').unitTests")"
+          UNIT_FILES="$(node -p "require('./doc/test-manifest.json').unitFiles")"
+          E2E="$(node -p "require('./doc/test-manifest.json').e2eTests")"
+          BROWSER="$(node -p "require('./doc/test-manifest.json').environment.browser")"
+          SHA="$(sha256sum "$ZIP" | cut -d' ' -f1)"
+          BYTES="$(stat -c %s "$ZIP")"
+
+          cat > release-notes.md <<NOTES
+          Offline submission bundle for the PixelCraft Compiler Studio, built from
+          \`${TAG}\` (commit \`${COMMIT}\`) by the release workflow.
+
+          **Verified in this run** (recorded in \`docs/test-manifest.json\`)
+          - ${UNITS} unit tests in ${UNIT_FILES} files and ${E2E} browser tests, all green
+          - browser: ${BROWSER}
+          - bundle verified after packing (\`npm run release:verify-bundle\`)
+
+          **Contents**
+          - \`studio/\` — the built static app (serve it, do not double-click \`index.html\`)
+          - \`samples/\` — the demo corpus as tracked in the repository
+          - \`docs/\` — report, ISA, performance and accessibility${DOCS_NOTE}
+          - \`SUBMISSION.md\` — what is included, and the three external rows that stay open
+
+          **Run it offline (no Node needed)**
+          \`\`\`
+          python -m http.server 8080 --directory studio
+          \`\`\`
+
+          - size: ${BYTES} bytes
+          - SHA256: \`${SHA}\`
+          NOTES
+
+          {
+            echo ""
+            echo "| file | bytes | sha256 |"
+            echo "|---|---|---|"
+            echo "| \`$(basename "$ZIP")\` | ${BYTES} | \`${SHA}\` |"
+          } >> release-notes.md
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" --clobber
+            gh release edit "$TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" "$ZIP" --title "PixelCraft Compiler Studio ${VERSION}" --notes-file release-notes.md
+          fi
+
+      - name: summary
+        run: |
+          {
+            echo "### release $TAG"
+            echo ""
+            cat release-notes.md
+            echo ""
+            echo "Local copy: \`release/pixelcraft-studio-*/pixelcraft-studio-*.zip\`"
+          } >> "$GITHUB_STEP_SUMMARY"

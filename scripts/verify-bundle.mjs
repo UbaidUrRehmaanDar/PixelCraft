@@ -20,7 +20,9 @@ const studio = join(bundle, 'studio');
 const PORT = 5210;
 const failures = [];
 
-const browser = await chromium.launch({ channel: 'chrome' });
+// Same rule as playwright.config.ts: CI drives playwright's own chromium, a
+// developer machine drives the system Chrome so the check matches the demo.
+const browser = await chromium.launch({ channel: process.env.CI ? undefined : 'chrome' });
 
 // 1. packaged Studio over HTTP
 const server = spawn(process.execPath, ['scripts/serve-dist.mjs', '--dir', studio, '--port', String(PORT)], {
@@ -95,12 +97,27 @@ for (const sample of ['d15-showcase.html', 'd5-animation.html', 'd2-fold-type.ht
 
 await browser.close();
 
-// 3. bundle contents
-for (const file of ['docs/report.pdf', 'docs/report.md', 'docs/test-manifest.json', 'docs/performance.md', 'docs/evidence/d14-failure-log.md', 'docs/evidence/g13-demo-rehearsal.json', 'samples/README.md']) {
+// 3. bundle contents. The full bundle carries the PDF and the screenshots; the
+//    minimal variant deliberately drops them, so it is checked for the files it
+//    promises instead of being failed for the ones it never claimed.
+for (const file of [
+  'docs/report.md',
+  'docs/test-manifest.json',
+  'docs/performance.md',
+  'docs/isa.md',
+  'docs/open-items.md',
+  'docs/evidence/d14-failure-log.md',
+  'docs/evidence/g13-demo-rehearsal.json',
+  'samples/README.md',
+]) {
   if (!existsSync(join(bundle, file))) failures.push(`bundle is missing ${file}`);
 }
-const pdf = statSync(join(bundle, 'docs', 'report.pdf')).size;
-console.log(`bundle docs: report.pdf ${(pdf / 1024).toFixed(0)} kB, evidence + samples present`);
+const pdfPath = join(bundle, 'docs', 'report.pdf');
+if (existsSync(pdfPath)) {
+  console.log(`bundle docs: report.pdf ${(statSync(pdfPath).size / 1024).toFixed(0)} kB, evidence + samples present`);
+} else {
+  console.log('bundle docs: minimal variant — no report.pdf and no screenshots, report.md and evidence text present');
+}
 
 if (failures.length > 0) {
   console.error(`\nFAILED:\n- ${failures.join('\n- ')}`);

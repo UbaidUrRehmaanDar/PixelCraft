@@ -72,7 +72,13 @@ minimal variant (`node scripts/release-zip.mjs --minimal`, under 6 MiB).
 
 ## Re-cutting the release
 
-Only after a real change lands (not for a docs-only edit):
+The published archive is normally produced by
+`.github/workflows/release.yml` (ADR-023): push a tag, or run that workflow with
+the tag as its input. It runs the gates, writes the manifest from the test
+reports, packs, verifies, zips, uploads with `--clobber` and rewrites the release
+notes with the new byte size and SHA256. Use the manual recipe below only when CI
+is unavailable; it is the same sequence, done by hand after a real change lands
+(not for a docs-only edit):
 
 ```bash
 npm run release:check                # typecheck, lint, unit, build, e2e

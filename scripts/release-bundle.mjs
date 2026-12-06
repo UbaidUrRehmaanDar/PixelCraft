@@ -14,9 +14,9 @@
  * `npm run release:manifest`.
  */
 import { createHash } from 'node:crypto';
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 
 const minimal = process.argv.includes('--minimal');
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
@@ -44,7 +44,45 @@ const copy = (from, to) => {
 
 copy('dist', 'studio');
 if (existsSync('SUBMISSION.md')) copy('SUBMISSION.md', 'SUBMISSION.md');
-copy('public/release', 'samples');
+
+// Samples ship from the repository's tracked files only, so the archive a
+// marker opens is exactly the commit it claims to be. Untracked scratch files
+// left in public/release by a local run are reported and left out; if git is
+// unavailable the whole folder is copied and that is said out loud.
+let trackedSamples = null;
+try {
+  const listed = execFileSync('git', ['ls-files', '-z', 'public/release'], { encoding: 'utf8' });
+  trackedSamples = listed.split('\0').filter(Boolean);
+} catch {
+  console.warn('warning: git not available — copying public/release wholesale; the bundle may contain untracked files.');
+}
+if (trackedSamples === null) {
+  copy('public/release', 'samples');
+} else {
+  if (trackedSamples.length === 0) {
+    console.error('error: git tracks no files under public/release; nothing to package as samples.');
+    process.exit(1);
+  }
+  for (const file of trackedSamples) {
+    if (!existsSync(file)) {
+      console.error(`error: ${file} is tracked but missing from the working tree.`);
+      process.exit(1);
+    }
+    const target = join('samples', relative('public/release', file));
+    mkdirSync(dirname(join(outRoot, target)), { recursive: true });
+    copy(file, target);
+  }
+  // readdirSync returns platform separators; git lists POSIX paths, so both
+  // sides are normalised before they are compared.
+  const onDisk = readdirSync('public/release', { recursive: true })
+    .map((name) => `public/release/${String(name).split(sep).join('/')}`)
+    .filter((name) => statSync(name).isFile());
+  const skipped = onDisk.filter((name) => !trackedSamples.includes(name));
+  if (skipped.length > 0) {
+    console.log(`note: ${skipped.length} untracked file(s) in public/release were left out of samples:`);
+    for (const name of skipped) console.log(`  - ${name}`);
+  }
+}
 mkdirSync(join(outRoot, 'docs'), { recursive: true });
 for (const file of ['doc/report.md', 'doc/test-manifest.json', 'doc/accessibility.md', 'doc/performance.md']) {
   if (existsSync(file)) copy(file, join('docs', file.split('/').pop()));

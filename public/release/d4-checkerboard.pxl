@@ -1,0 +1,10 @@
+canvas(400, 400);
+for (let row : int = 0; row < 10; row += 1) {
+  for (let col : int = 0; col < 10; col += 1) {
+    if ((row + col) % 2 == 0) {
+      draw_rect(col * 40, row * 40, 40, 40, "#3b82f6");
+    } else {
+      draw_rect(col * 40, row * 40, 40, 40, "#0f172a");
+    }
+  }
+}

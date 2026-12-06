@@ -361,6 +361,45 @@ approval is claimed or implied.**
 stay in `doc/teacher-questions.md` for the viva, and a real answer replaces a row
 in one commit.
 
+## ADR-023 — the published archive is built by CI from a tag, and contains only tracked files — **A**
+
+**Context.** `v0.1.0` was assembled by hand on one machine. Two consequences
+showed up: the ZIP lagged the repository by a docs commit, and — worse — the
+`.gitignore` rule `release/` also matched `public/release/`, so 38 of the 49
+demo artefacts existed only on that machine while `SUBMISSION.md` described
+them as part of the submission. A fresh clone could not rebuild the archive it
+had just downloaded, and `release:verify-bundle` would have failed on it.
+
+**Decision.**
+
+1. **One path to a published archive.** `.github/workflows/release.yml` builds
+   it from a tag (`push: v*`) or on demand (`workflow_dispatch` with the tag as
+   an input). Nobody uploads a hand-built ZIP; `gh release upload --clobber`
+   happens inside that job, after the gates and after bundle verification.
+2. **The manifest is measured, never typed.** The job writes
+   `doc/test-manifest.json` from the vitest and Playwright JSON reports.
+   `scripts/release-manifest.mjs` refuses to write a manifest when a report
+   contains a failure, a skip or a flake, and prints nothing invented.
+3. **The archive equals the commit.** `release:bundle` copies samples from
+   `git ls-files public/release`, so untracked scratch files cannot slip into a
+   release and a clone reproduces the ZIP. Untracked files found in the folder
+   are named in the log and left out.
+4. **Ignore rules are anchored.** The bundle lives in `/release/`; the demo
+   corpus lives in `public/release/` and is tracked. Over-broad patterns that
+   silently drop shipped artefacts are treated as defects.
+5. **Both variants stay verifiable.** `verify-bundle` checks the files each
+   variant promises: the full bundle must carry `report.pdf`, the minimal one is
+   not failed for a PDF it never claimed.
+6. **The notes carry the hash.** The job rewrites the release notes with the
+   exact byte size and SHA256 of the archive it just uploaded, because the
+   asset URL is stable while the bytes are not.
+
+**Consequences.** The published ZIP is reproducible with `npm ci && npm run
+release:bundle && npm run release:zip` at the tagged commit, and the release page
+can always be checked against it. The workflow was replayed locally step by step
+(unit 329/38, e2e 23, full bundle 9.48 MiB, minimal 1.59 MiB, both verified)
+before it was committed, so its failure paths are exercised rather than assumed.
+
 ## ADR-022 — how an external item is treated, when it may be called met, and how the release proceeds without one — **A**
 
 **Context.** Three items are set by people and systems outside this repository:

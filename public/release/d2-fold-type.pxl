@@ -1,0 +1,7 @@
+canvas(400, 200);
+let x : int = 10 + 5 * 2;
+let h : float = 7 / 2;
+let r : int = -7 % 3;
+print(x);
+print(h);
+print(r);
