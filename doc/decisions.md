@@ -396,7 +396,12 @@ had just downloaded, and `release:verify-bundle` would have failed on it.
 
 **Consequences.** The published ZIP is reproducible with `npm ci && npm run
 release:bundle && npm run release:zip` at the tagged commit, and the release page
-can always be checked against it. The workflow was replayed locally step by step
+can always be checked against it. As part of this change the `v0.1.0` tag was
+moved once, from `85e0ef3` to the commit that carries this ADR: the tag and the
+archive described different commits (the asset had been cut by hand two commits
+later), and leaving them apart would have kept the very drift this ADR exists to
+stop. The move is recorded here rather than done quietly, and from now on a tag
+is only ever cut for a commit that CI then packages. The workflow was replayed locally step by step
 (unit 329/38, e2e 23, full bundle 9.48 MiB, minimal 1.59 MiB, both verified)
 before it was committed, so its failure paths are exercised rather than assumed.
 
