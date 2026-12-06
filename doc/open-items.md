@@ -89,4 +89,4 @@ gh release upload v<version> release/pixelcraft-studio-<version>.zip --clobber
 ```
 
 Then put the new ZIP's `sha256` in the release notes, because the asset URL stays
-the same while the bytes change.
+the same while the bytes change. The CI job does this step for you.

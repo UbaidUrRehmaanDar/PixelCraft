@@ -394,9 +394,14 @@ had just downloaded, and `release:verify-bundle` would have failed on it.
    exact byte size and SHA256 of the archive it just uploaded, because the
    asset URL is stable while the bytes are not.
 
-**Consequences.** The published ZIP is reproducible with `npm ci && npm run
-release:bundle && npm run release:zip` at the tagged commit, and the release page
-can always be checked against it. As part of this change the `v0.1.0` tag was
+**Consequences.** The published ZIP can be rebuilt from the tagged commit with
+`npm ci && npm run release:bundle && npm run release:zip`, and the release page
+is the authority on its bytes: a rebuild is *content*-identical, not
+bit-identical, because the browser suite re-renders the evidence screenshots on
+whatever machine runs it (Chromium on Linux produced ~100 kB larger PNGs than
+Chrome on Windows for the same screens) and Vite hashes assets per build. The
+recorded environment in `doc/test-manifest.json` therefore always names the
+machine that actually ran the suite, and the release notes name the CI run. As part of this change the `v0.1.0` tag was
 moved, from `85e0ef3` to the commit CI packages: the tag and the archive
 described different commits (the asset had been cut by hand two commits later),
 and leaving them apart would have kept the very drift this ADR exists to stop.

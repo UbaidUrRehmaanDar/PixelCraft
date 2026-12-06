@@ -50,7 +50,10 @@ developer machine (ADR-023): the gates run first, `doc/test-manifest.json` is
 written from the test runners' own JSON reports, the bundle is verified, and only
 then is the ZIP uploaded and the release notes rewritten with its byte size and
 SHA256. The folder is packed from tracked files only, so
-`release/pixelcraft-studio-<version>.zip` can be rebuilt from the tagged commit.
+`release/pixelcraft-studio-<version>.zip` can be rebuilt from the tagged commit;
+a rebuild is content-identical rather than bit-identical, because the evidence
+screenshots are re-rendered by the machine that runs the suite. The SHA256 in the
+release notes is the authority for the published bytes.
 
 The `v0.1.0` tag was moved, to the commit this bundle is built from: it had been
 left on an earlier commit while the archive was cut by hand two commits later, so
