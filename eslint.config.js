@@ -3,7 +3,24 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'coverage/**', 'playwright-report/**', 'test-results/**', 'public/release/**', 'release/**'] },
+  {
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      'coverage/**',
+      'playwright-report/**',
+      'test-results/**',
+      'public/release/**',
+      'release/**',
+      // Local agent tooling and scratch probes are not application source.
+      '.agents/**',
+      '.claude/**',
+      'unslop/**',
+      'skills-lock.json',
+      '.probe.mjs',
+      '.ui-audit.mjs',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

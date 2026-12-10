@@ -102,7 +102,7 @@ and Firefox `file://` worker behavior is not claimed.
 core/common/     Span, Diagnostic, Step/PhaseResult, limits, ids, keyword registry
 core/lexer/      Tokens + hand-written explicit-state DFA scanner
 core/testing/    Versioned fixture runner (no regenerated goldens)
-ui/              React shell: splash, sidebar, home, editor, docks
+ui/              React shell: splash, phase sidebar, editor, results tray, command palette
 cli/             Full-pipeline CLI (same core APIs, deterministic --run-ticks)
 evaluation/      Requirement matrix, viva bank, demo script, self-test, release checks
 data/            keywords.json — the single 37-word registry

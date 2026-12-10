@@ -41,28 +41,28 @@ const X_GAP = 176;
 const Y_GAP = 74;
 
 const FILL: Record<GraphCategory, string> = {
-  start: '#1e3a8a',
-  accepting: '#14532d',
-  error: '#7f1d1d',
-  operator: '#4c1d95',
-  trivia: '#334155',
-  identifier: '#0c4a6e',
-  number: '#78350f',
-  string: '#14532d',
-  terminal: '#1e40af',
-  plain: '#1e293b',
+  start: '#eff6ff',
+  accepting: '#ecfdf3',
+  error: '#fef2f2',
+  operator: '#f5f3ff',
+  trivia: '#f1f5f9',
+  identifier: '#ecfeff',
+  number: '#fffbeb',
+  string: '#f0fdf4',
+  terminal: '#eff6ff',
+  plain: '#f8fafc',
 };
 
 const STROKE: Record<GraphCategory, string> = {
-  start: '#60a5fa',
-  accepting: '#4ade80',
-  error: '#f87171',
-  operator: '#c4b5fd',
+  start: '#1078ff',
+  accepting: '#15803d',
+  error: '#c02626',
+  operator: '#7c3aed',
   trivia: '#94a3b8',
-  identifier: '#7dd3fc',
-  number: '#fbbf24',
-  string: '#86efac',
-  terminal: '#93c5fd',
+  identifier: '#0891b2',
+  number: '#b45309',
+  string: '#15803d',
+  terminal: '#1d4ed8',
   plain: '#64748b',
 };
 
@@ -152,10 +152,10 @@ export function AutomatonGraph({
         >
           <defs>
             <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8" />
             </marker>
             <marker id="arrow-start" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M 0 0 L 10 5 L 0 10 z" fill="#60a5fa" />
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#1078ff" />
             </marker>
           </defs>
           {edges.map((edge, index) => {
@@ -164,7 +164,7 @@ export function AutomatonGraph({
             if (!from || !to) return null;
             const isStartEdge = edge.from === startId && edge.category === 'start';
             const marker = isStartEdge ? 'arrow-start' : 'arrow';
-            const stroke = isStartEdge ? '#60a5fa' : edge.category === 'error' ? '#f87171' : '#475569';
+            const stroke = isStartEdge ? '#1078ff' : edge.category === 'error' ? '#c02626' : '#94a3b8';
             if (edge.from === edge.to) {
               const loop = `M ${from.x - 10} ${from.y - NODE_H / 2} C ${from.x - 34} ${from.y - NODE_H - 24}, ${from.x + 34} ${from.y - NODE_H - 24}, ${from.x + 10} ${from.y - NODE_H / 2}`;
               return (

@@ -49,7 +49,7 @@ describe('home keyword cards', () => {
       <HomeView section="overview" onNavigate={vi.fn()} onLoadExample={vi.fn()} />,
     );
     expect(screen.getByText('PCASM assembly text')).toBeInTheDocument();
-    expect(screen.getByText(/P1 foundation/)).toBeInTheDocument();
+    expect(screen.getByText(/v0\.1\.0/)).toBeInTheDocument();
     expect(screen.queryByText(/All tests passed/)).not.toBeInTheDocument();
   });
 });

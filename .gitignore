@@ -23,3 +23,11 @@ doc/report.html.tmp
 # test reporters' json, written at the repo root for the release manifest
 vitest.json
 playwright.json
+
+# local agent tooling and throwaway probes
+.agents/
+.claude/
+unslop/
+skills-lock.json
+.probe.mjs
+.ui-audit.mjs

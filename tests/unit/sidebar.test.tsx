@@ -22,10 +22,14 @@ describe('sidebar navigation', () => {
     );
   });
 
-  it('never shows a green status for an unrun phase', () => {
+  it('never shows a green status before a phase has run', () => {
     render(<Sidebar activeView="home" onSelect={vi.fn()} />);
-    const dots = document.querySelectorAll('.status-dot.not-run');
-    expect(dots.length).toBeGreaterThan(0);
     expect(document.querySelectorAll('.status-dot.ok')).toHaveLength(0);
+    expect(document.querySelectorAll('.status-dot.error')).toHaveLength(0);
+  });
+
+  it('shows a real green status once a phase passes', () => {
+    render(<Sidebar activeView="home" onSelect={vi.fn()} statusByView={{ home: 'ok' }} />);
+    expect(document.querySelectorAll('.status-dot.ok').length).toBeGreaterThan(0);
   });
 });

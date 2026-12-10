@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeEvent } from 'react';
+import { motion } from 'motion/react';
+import type { ChangeEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { createRunId } from '../core/common/ids.ts';
 import type { Diagnostic } from '../core/common/diagnostic.ts';
 import { CodeEditor } from './editor/CodeEditor.tsx';
 import { DEMO_SOURCE, EXAMPLES } from './editor/samples.ts';
 import { Sidebar } from './shell/Sidebar.tsx';
+import type { PhaseStatus } from './shell/Sidebar.tsx';
 import { TopBar } from './shell/TopBar.tsx';
 import { Splash } from './shell/Splash.tsx';
+import { CommandPalette } from './shell/CommandPalette.tsx';
+import type { CommandAction } from './shell/CommandPalette.tsx';
+import { ChevronIcon, GripIcon } from './shell/icons.tsx';
+import { findNavItem, NAV_GROUPS } from './navigation.ts';
 import type { ViewId } from './navigation.ts';
 import { lex } from '../core/lexer/lexer.ts';
 import type { LexResult, Token } from '../core/lexer/tokens.ts';
@@ -41,7 +47,9 @@ import { ParserComparisonView } from './views/ParserComparisonView.tsx';
 import { ReleaseView } from './views/ReleaseView.tsx';
 import type { PhaseStatusRow } from './views/DiagnosticsView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
-import { CanvasDock, StatusBar, SymbolDock, TokenDock } from './views/Docks.tsx';
+import { ResultsTray } from './shell/ResultsTray.tsx';
+import { pageTransition } from './shell/motion.ts';
+import { StatusBar } from './views/Docks.tsx';
 import { analyze } from '../core/semantic/analyzer.ts';
 import { generateTac } from '../core/icg/generate.ts';
 import { buildCfg } from '../core/icg/cfg.ts';
@@ -54,6 +62,31 @@ import { assemble, emitAssembly, emitJavaScript, runAssembly } from '../core/tar
 import type { AsmEmitResult, AssemblerResult, JsArtifact, VmRunResult } from '../core/target/index.ts';
 
 const SPLASH_KEY = 'pixelcraft.splash.skip';
+const EDITOR_HEIGHT_KEY = 'pixelcraft.editor.height';
+const DEFAULT_EDITOR_HEIGHT = 22;
+const MIN_EDITOR_HEIGHT = 14;
+const MAX_EDITOR_HEIGHT = 72;
+
+function clampEditorHeight(value: number): number {
+  return Math.min(MAX_EDITOR_HEIGHT, Math.max(MIN_EDITOR_HEIGHT, value));
+}
+
+function safeGetEditorHeight(): number {
+  try {
+    const raw = Number(localStorage.getItem(EDITOR_HEIGHT_KEY));
+    return Number.isFinite(raw) && raw > 0 ? clampEditorHeight(raw) : DEFAULT_EDITOR_HEIGHT;
+  } catch {
+    return DEFAULT_EDITOR_HEIGHT;
+  }
+}
+
+function safeSetEditorHeight(value: number): void {
+  try {
+    localStorage.setItem(EDITOR_HEIGHT_KEY, String(Math.round(value)));
+  } catch {
+    /* storage may be blocked; resizing still works for this session */
+  }
+}
 
 function safeGetSkip(): boolean {
   try {
@@ -79,7 +112,8 @@ interface AssemblyArtifacts {
 }
 
 const HOME_SECTIONS: Partial<Record<ViewId, HomeSection>> = {
-  home: 'overview',
+  home: 'home',
+  project: 'overview',
   keywords: 'keywords',
   operators: 'operators',
   language: 'language',
@@ -111,6 +145,8 @@ export function App() {
   const [jsStatus, setJsStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [compiledSource, setCompiledSource] = useState(DEMO_SOURCE);
   const [splashOpen, setSplashOpen] = useState(() => !safeGetSkip());
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [editorHeight, setEditorHeight] = useState(() => safeGetEditorHeight());
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pendingRunRef = useRef(false);
   const execution = useExecution();
@@ -118,6 +154,8 @@ export function App() {
 
   const dirty = source !== savedSource;
   const homeSection = HOME_SECTIONS[view];
+  const navLocation = useMemo(() => findNavItem(view), [view]);
+  const editorCollapsed = editorHeight <= MIN_EDITOR_HEIGHT + 2;
   const lineCount = useMemo(() => source.split(/\r\n|\r|\n/).length, [source]);
 
   const navigate = useCallback((next: ViewId) => {
@@ -506,6 +544,80 @@ export function App() {
     },
   ];
 
+  const executionStatusValue: PhaseStatus =
+    execution.state.status === 'error'
+      ? 'error'
+      : execution.state.status === 'idle'
+        ? 'not-run'
+        : 'ok';
+
+  /** Real phase results per sidebar destination; nothing is guessed. */
+  const statusByView = useMemo<Partial<Record<ViewId, PhaseStatus>>>(() => {
+    const byGroup: Record<string, PhaseStatus> = {
+      
+      lexical: lexStatus,
+      syntax: syntaxStatus,
+      semantic: semanticStatus,
+      icg: icgStatus,
+      optimize: optimizeStatus,
+      target: targetStatus === 'not-run' ? assemblyStatus : targetStatus,
+      execution: executionStatusValue,
+    };
+    const map: Partial<Record<ViewId, PhaseStatus>> = {};
+    for (const group of NAV_GROUPS) {
+      const groupStatus = byGroup[group.id];
+      if (!groupStatus) continue;
+      for (const item of group.items) {
+        map[item.id] =
+          group.id === 'execution' && item.id === 'html-export'
+            ? jsStatus
+            : groupStatus;
+      }
+    }
+    return map;
+  }, [
+    assemblyStatus,
+    executionStatusValue,
+    icgStatus,
+    jsStatus,
+    lexStatus,
+    optimizeStatus,
+    semanticStatus,
+    syntaxStatus,
+    targetStatus,
+  ]);
+
+  const buildStatus: 'idle' | 'ready' | 'error' =
+    lexStatus === 'error' ||
+    syntaxStatus === 'error' ||
+    semanticStatus === 'error' ||
+    icgStatus === 'error' ||
+    optimizeStatus === 'error' ||
+    targetStatus === 'error' ||
+    assemblyStatus === 'error' ||
+    jsStatus === 'error'
+      ? 'error'
+      : jsStatus === 'ok' && assemblyStatus === 'ok'
+        ? 'ready'
+        : 'idle';
+
+
+
+  const pipelineStatus: PhaseStatus[] = [
+    'ok',
+    lexStatus,
+    syntaxStatus,
+    syntaxStatus,
+    semanticStatus,
+    icgStatus,
+    optimizeStatus,
+    targetStatus,
+    assemblyStatus,
+    assemblyStatus,
+    jsStatus,
+    executionStatusValue,
+  ];
+
   const grammarLabConfig =
     view === 'grammar-lab'
       ? { heading: 'Paste any grammar', analysis: 'll1' as const, preset: undefined }
@@ -604,6 +716,79 @@ export function App() {
     }
   };
 
+  const paletteActions: CommandAction[] = [
+    { id: 'act:compile', label: 'Compile source', group: 'Action', hint: 'Ctrl Enter', run: handleCompile },
+    { id: 'act:run', label: 'Run verified program', group: 'Action', run: handleRun },
+    { id: 'act:save', label: 'Save source file', group: 'Action', hint: 'Ctrl S', run: handleSave },
+    { id: 'act:open', label: 'Open a .pxl file', group: 'Action', run: handleOpen },
+    { id: 'act:demo', label: 'Load the demo program', group: 'Action', run: handleLoadDemo },
+    { id: 'act:export', label: 'Export standalone HTML', group: 'Action', run: handleExportHtml },
+    { id: 'act:splash', label: 'Replay the splash screen', group: 'Action', run: () => setSplashOpen(true) },
+  ];
+  for (const group of NAV_GROUPS) {
+    for (const item of group.items) {
+      paletteActions.push({
+        id: `view:${item.id}`,
+        label: item.label,
+        group: group.label,
+        run: () => navigate(item.id),
+      });
+    }
+  }
+
+  const startEditorResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const startY = event.clientY;
+    const startHeight = editorHeight;
+    document.body.classList.add('is-resizing');
+    const onMove = (moveEvent: PointerEvent) => {
+      const delta = ((moveEvent.clientY - startY) / window.innerHeight) * 100;
+      setEditorHeight(clampEditorHeight(startHeight + delta));
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      document.body.classList.remove('is-resizing');
+      setEditorHeight((current) => {
+        safeSetEditorHeight(current);
+        return current;
+      });
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  const toggleEditorHeight = () => {
+    setEditorHeight((current) => {
+      const next = current <= MIN_EDITOR_HEIGHT + 2 ? DEFAULT_EDITOR_HEIGHT : MIN_EDITOR_HEIGHT;
+      safeSetEditorHeight(next);
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const mod = event.ctrlKey || event.metaKey;
+      if (mod && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((current) => !current);
+        return;
+      }
+      if (mod && event.key === 'Enter') {
+        event.preventDefault();
+        handleCompile();
+        return;
+      }
+      if (mod && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        handleSave();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   /**
    * Scrollable evidence panes (assembly listings, trace tables, code samples)
    * must be reachable by keyboard: axe-core reports `scrollable-region-focusable`
@@ -671,45 +856,109 @@ export function App() {
         />
       ) : null}
 
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        actions={paletteActions}
+      />
+
       <TopBar
         fileName={fileName}
         dirty={dirty}
+        groupLabel={navLocation?.group.label ?? 'Studio'}
+        viewLabel={navLocation?.item.label ?? 'Overview'}
+        onSplash={() => navigate('splash')}
         onOpen={handleOpen}
         onSave={handleSave}
         onLoadDemo={handleLoadDemo}
         onCompile={handleCompile}
         onRun={handleRun}
         onExportHtml={handleExportHtml}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onToggleEditor={toggleEditorHeight}
+        editorCollapsed={editorCollapsed}
         canRun
         canExportHtml={jsStatus === 'ok' && assemblyArtifacts?.js?.status === 'ok'}
         fileInputRef={fileInputRef}
         onFileChosen={handleFileChosen}
         message={message}
+        buildStatus={buildStatus}
       />
 
       <div className="workspace">
-        <Sidebar activeView={view} onSelect={navigate} />
+        <Sidebar activeView={view} onSelect={navigate} statusByView={statusByView} />
 
         <main className="main-column">
-          <section className="editor-panel" aria-label="Source editor">
+          <section
+            className="editor-panel"
+            aria-label="Source editor"
+            style={{ height: `${editorHeight}vh` }}
+          >
             <header className="panel-bar">
-              <span>
+              <span className="panel-file">
+                <span className="panel-file-icon" aria-hidden="true">
+                  .pxl
+                </span>
                 <strong>{fileName}</strong>
-                {dirty ? ' • unsaved' : ''}
+                {dirty ? <span className="panel-dirty">unsaved</span> : null}
               </span>
               <span className="panel-meta">
                 {lineCount} lines · run <code>{runId}</code>
               </span>
+              <button
+                type="button"
+                className={editorHeight <= MIN_EDITOR_HEIGHT + 2 ? 'panel-collapse open' : 'panel-collapse'}
+                onClick={toggleEditorHeight}
+                aria-expanded={editorHeight > MIN_EDITOR_HEIGHT + 2}
+                aria-label={editorHeight <= MIN_EDITOR_HEIGHT + 2 ? 'Expand editor' : 'Collapse editor'}
+              >
+                <ChevronIcon />
+              </button>
             </header>
             <CodeEditor value={source} onChange={setSource} />
           </section>
 
+          <div
+            className="split-handle"
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Resize source editor"
+            aria-valuemin={MIN_EDITOR_HEIGHT}
+            aria-valuemax={MAX_EDITOR_HEIGHT}
+            aria-valuenow={Math.round(editorHeight)}
+            tabIndex={0}
+            onPointerDown={startEditorResize}
+            onDoubleClick={toggleEditorHeight}
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+              event.preventDefault();
+              setEditorHeight((current) => {
+                const next = clampEditorHeight(current + (event.key === 'ArrowDown' ? 2 : -2));
+                safeSetEditorHeight(next);
+                return next;
+              });
+            }}
+          >
+            <span className="split-grip" aria-hidden="true">
+              <GripIcon />
+            </span>
+          </div>
+
           <section className="phase-area" aria-label="Phase view">
+            <motion.div
+                key={view}
+                className="view-transition"
+                initial={pageTransition.initial}
+                animate={pageTransition.animate}
+                exit={pageTransition.exit}
+                transition={pageTransition.transition}
+              >
             {homeSection ? (
               <HomeView
                 section={homeSection}
                 onNavigate={(destination) => navigate(destination)}
                 onLoadExample={(text) => loadSource(text, 'example.pxl')}
+                pipelineStatus={pipelineStatus}
               />
             ) : lexMode ? (
               <LexView
@@ -860,17 +1109,18 @@ export function App() {
             ) : (
               <PhaseView view={view} onBack={() => navigate('home')} />
             )}
+            </motion.div>
           </section>
-        </main>
 
-        <aside className="right-dock" aria-label="Live results">
-          <TokenDock result={lexResult} onTokenClick={handleTokenClick} />
-          <SymbolDock result={semanticResult} onOpen={() => navigate('symbol-table')} />
-          <CanvasDock
-            stale={executionStale}
+          <ResultsTray
+            lexResult={lexResult}
+            semanticResult={semanticResult}
             js={assemblyArtifacts?.js ?? null}
+            stale={executionStale}
             execution={execution.state}
             speed={execution.speed}
+            onTokenClick={handleTokenClick}
+            onOpenSymbols={() => navigate('symbol-table')}
             onRun={handleRun}
             onPause={execution.pause}
             onResume={execution.resume}
@@ -879,31 +1129,12 @@ export function App() {
             onRestart={execution.restart}
             onSpeed={execution.setSpeed}
           />
-          <section className="dock" aria-label="Build status">
-            <header className="dock-head">
-              <h2>Build</h2>
-            </header>
-            <p className="dock-empty">
-              Phase 11: Run executes the verified assembly-derived JavaScript in an isolated Blob
-              worker. Fixed 1/60 s ticks, pause/step/stop, bounded console and draw logs, stale-frame
-              labelling and offline self-contained HTML export. Next gate: the error catalogue and
-              cross-phase evaluation dashboard (G12).
-            </p>
-            <button
-              type="button"
-              className="button small"
-              onClick={() => setSplashOpen(true)}
-            >
-              Replay splash
-            </button>
-          </section>
-        </aside>
+        </main>
       </div>
 
       <StatusBar
         fileName={fileName}
         dirty={dirty}
-        message={message || 'P1 foundation'}
         lexicalStatus={lexStatus}
         syntaxStatus={syntaxStatus}
         semanticStatus={semanticStatus}

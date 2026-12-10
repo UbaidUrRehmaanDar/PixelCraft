@@ -9,11 +9,12 @@ test('studio shell, lexer and keyword registry are real', async ({ page }) => {
   await expect(page.getByText(/Lexical OK:/).first()).toBeVisible();
   await expect(page.getByText(/scanned/).first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Reserved words' }).click();
+  await page.getByRole('button', { name: 'Reference', exact: true }).click();
+  await page.getByRole('button', { name: 'Reserved words', exact: true }).click();
   await expect(page.getByTestId('keyword-card')).toHaveCount(37);
 
-  await page.getByRole('button', { name: 'Lexical' }).click();
-  await page.getByRole('button', { name: 'Token table' }).click();
+  await page.getByRole('button', { name: 'Lexical', exact: true }).click();
+  await page.getByRole('button', { name: 'Token table', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Token table' })).toBeVisible();
   await expect(page.getByText(/Spans are UTF-16 offsets/)).toBeVisible();
 });

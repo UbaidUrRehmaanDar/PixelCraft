@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import gsap from 'gsap';
 import {
   KEYWORDS,
   KEYWORD_CATEGORIES,
@@ -6,13 +7,17 @@ import {
   type KeywordCategory,
 } from '../../core/common/keywords.ts';
 import { EXAMPLES } from '../editor/samples.ts';
+import type { ViewId } from '../navigation.ts';
+import { prefersReducedMotion } from '../shell/motion.ts';
 
-export type HomeSection = 'overview' | 'keywords' | 'operators' | 'language';
+export type HomeSection = 'home' | 'overview' | 'keywords' | 'operators' | 'language';
 
 export interface HomeViewProps {
   section: HomeSection;
-  onNavigate: (view: 'grammar-lab' | 'tokens' | 'syntax') => void;
+  onNavigate: (view: ViewId) => void;
   onLoadExample: (source: string) => void;
+  /** Real result per pipeline stage, in PIPELINE order. */
+  pipelineStatus?: readonly ('not-run' | 'ok' | 'error')[];
 }
 
 const PIPELINE = [
@@ -81,10 +86,37 @@ function KeywordCard({ entry }: { entry: (typeof KEYWORDS)[number] }) {
   );
 }
 
-export function HomeView({ section, onNavigate, onLoadExample }: HomeViewProps) {
+export function HomeView({ section, onNavigate, onLoadExample, pipelineStatus }: HomeViewProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<KeywordCategory | 'All'>('All');
   const grouped = useMemo(() => groupKeywords(), []);
+  const pipelineRef = useRef<HTMLOListElement | null>(null);
+
+  useEffect(() => {
+    if (section !== 'overview') return;
+    const list = pipelineRef.current;
+    if (!list || prefersReducedMotion()) return;
+
+    const context = gsap.context(() => {
+      gsap.from(list.querySelectorAll('li'), {
+        opacity: 0,
+        x: -6,
+        duration: 0.3,
+        stagger: 0.03,
+        ease: 'power2.out',
+      });
+      gsap.from(list.querySelectorAll('.pipeline-status'), {
+        scale: 0.4,
+        opacity: 0,
+        duration: 0.25,
+        stagger: 0.03,
+        delay: 0.12,
+        ease: 'power2.out',
+      });
+    }, list);
+
+    return () => context.revert();
+  }, [section]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -99,18 +131,71 @@ export function HomeView({ section, onNavigate, onLoadExample }: HomeViewProps) 
     });
   }, [category, query]);
 
+  const showHome = section === 'home';
   const showOverview = section === 'overview';
-  const showKeywords = section === 'overview' || section === 'keywords';
-  const showOperators = section === 'overview' || section === 'operators';
-  const showLanguage = section === 'overview' || section === 'language';
+  const showKeywords = section === 'keywords';
+  const showOperators = section === 'operators';
+  const showLanguage = section === 'language';
 
   return (
     <div className="home-view">
+      {showHome ? (
+        <section className="home-compact">
+          <div className="home-compact-head">
+            <div className="home-compact-copy">
+              <p className="eyebrow">
+                <span className="eyebrow-dot" aria-hidden="true" />
+                Workspace
+              </p>
+              <h1>PixelCraft Compiler Studio</h1>
+              <p className="home-subtitle">
+                A statically typed, C-like DSL for 2D graphics and animation. Write a program,
+                compile every stage, then run it on the Canvas.
+              </p>
+            </div>
+            <div className="hero-actions">
+              <button
+                type="button"
+                className="button primary"
+                onClick={() => onLoadExample(EXAMPLES[0].source)}
+              >
+                Load demo
+              </button>
+              <button type="button" className="button" onClick={() => onNavigate('tokens')}>
+                Open pipeline
+              </button>
+            </div>
+          </div>
+
+          <div className="quick-grid">
+            <button type="button" className="quick-card" onClick={() => onNavigate('tokens')}>
+              <strong>Pipeline walkthrough</strong>
+              <span>Tokens, grammar, TAC, registers, PCASM and the Canvas runtime.</span>
+            </button>
+            <button type="button" className="quick-card" onClick={() => onNavigate('project')}>
+              <strong>Project overview</strong>
+              <span>The twelve-stage map, the assembly gate and the honest status rule.</span>
+            </button>
+            <button type="button" className="quick-card" onClick={() => onNavigate('checklist')}>
+              <strong>Assessment</strong>
+              <span>Viva answers, demo steps, requirement checklist and release evidence.</span>
+            </button>
+          </div>
+
+          <p className="home-version">
+            v0.1.0 · verified · offline
+          </p>
+        </section>
+      ) : null}
+
       {showOverview ? (
         <>
           <section className="hero">
-            <div>
-              <p className="eyebrow">Compiler Construction · PBL</p>
+            <div className="hero-copy">
+              <p className="eyebrow">
+                <span className="eyebrow-dot" aria-hidden="true" />
+                Compiler Construction · PBL
+              </p>
               <h1>PixelCraft Compiler Studio</h1>
               <p className="hero-text">
                 A statically typed, C-like DSL for 2D graphics and animation. Every compiler
@@ -126,27 +211,40 @@ export function HomeView({ section, onNavigate, onLoadExample }: HomeViewProps) 
                   Load demo
                 </button>
                 <button type="button" className="button" onClick={() => onNavigate('tokens')}>
-                  Open token view
-                </button>
-                <button type="button" className="button" onClick={() => onNavigate('grammar-lab')}>
-                  Open Grammar Lab
+                  Open pipeline
                 </button>
               </div>
+              <div className="hero-meta">
+                <span className="meta-chip">37 reserved words</span>
+                <span className="meta-chip">12 pipeline stages</span>
+                <span className="meta-chip">Offline · no network</span>
+                <span className="meta-chip muted">
+                  <span className="meta-chip-key">Build</span> <span>v0.1.0 · verified</span>
+                </span>
+              </div>
               <p className="honest-note">
-                Current build: <strong>P1 foundation</strong>. The shell, registry, contracts
-                and tests exist. Compiler phases are not implemented yet, so every result panel
-                says “not run” instead of showing invented data.
+                Every panel is driven by a real compiler run. A stage that has not run says
+                <strong> not run</strong>; nothing is prefilled, and a failed stage blocks the
+                stages after it.
               </p>
             </div>
             <div className="pipeline-card" aria-label="Compiler pipeline">
               <h2>Pipeline</h2>
-              <ol className="pipeline">
-                {PIPELINE.map((stage, index) => (
-                  <li key={stage}>
-                    <span className="pipeline-index">{index + 1}</span>
-                    {stage}
-                  </li>
-                ))}
+              <ol className="pipeline" ref={pipelineRef}>
+                {PIPELINE.map((stage, index) => {
+                  const status = pipelineStatus?.[index];
+                  return (
+                    <li key={stage} className={index >= 8 && index <= 9 ? 'gate' : undefined}>
+                      <span className="pipeline-index">{index + 1}</span>
+                      <span className="pipeline-label">{stage}</span>
+                      {status ? (
+                        <span className={`pipeline-status ${status}`}>
+                          <span className="sr-only">{status}</span>
+                        </span>
+                      ) : null}
+                    </li>
+                  );
+                })}
               </ol>
               <p className="pipeline-note">
                 Assembly is mandatory: the JavaScript backend accepts only a verified
@@ -157,16 +255,16 @@ export function HomeView({ section, onNavigate, onLoadExample }: HomeViewProps) 
 
           <section className="quick-grid">
             <button type="button" className="quick-card" onClick={() => onNavigate('tokens')}>
-              <strong>Lexical evidence</strong>
-              <span>Per-line DFA projection, master DFA, token counts</span>
+              <strong>Pipeline evidence</strong>
+              <span>Per-line DFA projection, grammar tables, TAC, registers and assembly.</span>
             </button>
-            <button type="button" className="quick-card" onClick={() => onNavigate('syntax')}>
-              <strong>Grammar evidence</strong>
-              <span>EBNF/BNF, FIRST/FOLLOW, LL(1), LR(0) … LALR(1)</span>
+            <button type="button" className="quick-card" onClick={() => onNavigate('keywords')}>
+              <strong>Language reference</strong>
+              <span>37 reserved words, operators, types and runnable examples.</span>
             </button>
             <button type="button" className="quick-card" onClick={() => onNavigate('grammar-lab')}>
               <strong>Grammar Lab</strong>
-              <span>Paste any grammar and compute the real tables</span>
+              <span>Paste any grammar and compute FIRST/FOLLOW, LL(1) and LR tables.</span>
             </button>
           </section>
         </>

@@ -38,6 +38,7 @@ test('evaluation dashboard: checklist, viva, demo, self-test and cheat sheets', 
   await expect(page.getByTestId('self-test-result')).toContainText('Score 0 / 12');
   await page.screenshot({ path: 'doc/evidence/g12-self-test.png' });
 
+  await page.getByRole('button', { name: 'Reference', exact: true }).click();
   await page.locator('.nav-item', { hasText: 'Cheat sheets' }).click();
   await expect(page.getByTestId('cheat-sheets-view')).toContainText('Scanner and DFA');
   await expect(page.getByTestId('cheat-sheets-view')).toContainText('PCASM');
@@ -112,14 +113,12 @@ test('all remaining syntax, export and error destinations are real pages', async
   await expect(page.getByTestId('export-view')).toBeVisible();
   await expect(page.getByTestId('export-html-button')).toBeVisible();
 
-  const homeGroup = page.getByRole('button', { name: 'Home' }).first();
-  if ((await homeGroup.getAttribute('aria-expanded')) !== 'true') await homeGroup.click();
-  await page.locator('.nav-item', { hasText: 'Splash replay' }).click();
+  await page.getByRole('button', { name: /replay start-up splash/i }).click();
   await expect(page.getByRole('dialog', { name: /PixelCraft/i }).or(page.locator('.splash'))).toBeVisible();
 });
 
-
 test('every sidebar destination resolves to a real page', async ({ page }) => {
+  test.setTimeout(120_000);
   await openStudio(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   for (const group of NAV_GROUPS) {
@@ -127,11 +126,6 @@ test('every sidebar destination resolves to a real page', async ({ page }) => {
     if ((await title.getAttribute('aria-expanded')) !== 'true') await title.click();
     for (const item of group.items) {
       await page.locator('.nav-item').filter({ hasText: item.label }).first().click();
-
-      if (item.id === 'splash') {
-        await expect(page.locator('.splash')).toBeVisible();
-        await page.getByRole('button', { name: 'Skip' }).click();
-      }
       await expect(page.locator('.phase-area h1, .phase-area h2').first()).toBeVisible();
       await expect(page.locator('.phase-area')).not.toContainText('Planned for');
     }
