@@ -64,6 +64,8 @@ async function scan(page: Page) {
 test('representative screens have no serious WCAG A/AA violations', async ({ page }) => {
   test.setTimeout(180_000);
   await openStudio(page);
+  // Scan settled colours, not elements mid-reveal.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.getByRole('button', { name: 'Compile' }).click();
   await expect(page.getByText(/Assembly ok:/).first()).toBeVisible({ timeout: 30_000 });
 

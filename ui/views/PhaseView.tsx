@@ -6,6 +6,10 @@ export interface PhaseViewProps {
   onBack: () => void;
 }
 
+/**
+ * Honest placeholder for a destination whose algorithm is not implemented.
+ * It states the planned gate and the real availability, and fabricates nothing.
+ */
 export function PhaseView({ view, onBack }: PhaseViewProps) {
   const found = findNavItem(view);
   const plan = getPhasePlan(view);
@@ -24,8 +28,12 @@ export function PhaseView({ view, onBack }: PhaseViewProps) {
         </button>
       </div>
 
-      <section className="panel how-card">
-        <h2>How it works</h2>
+      <section className="panel">
+        <h2>Not implemented yet</h2>
+        <p>
+          This route is real, but its algorithm has not been implemented. Nothing on this page is
+          fabricated: when a result is available it comes from the compiler run above.
+        </p>
         {plan ? (
           <>
             <p>
@@ -37,52 +45,14 @@ export function PhaseView({ view, onBack }: PhaseViewProps) {
                 <li key={step}>{step}</li>
               ))}
             </ol>
-            <p className="honest-note">
-              This panel is wired to the real route but the algorithm is not implemented yet.
-              Availability begins at {plan.notBefore}. No tables, counts or traces are fabricated.
-            </p>
+            <p className="honest-note">Availability begins at {plan.notBefore}.</p>
           </>
         ) : (
-          <>
-            <p>
-              This evaluation surface is planned for the final gates. It will be populated from
-              real compilation evidence and test runs, never from static sample answers.
-            </p>
-            <p className="honest-note">
-              Current build: P1 foundation. This page intentionally has no fake data.
-            </p>
-          </>
+          <p className="honest-note">
+            This evaluation surface is planned for the final gates and will be populated from real
+            compilation evidence, never from static sample answers.
+          </p>
         )}
-      </section>
-
-      <section className="panel">
-        <h2>Status</h2>
-        <dl className="status-grid">
-          <div>
-            <dt>Route</dt>
-            <dd>
-              <code>{view}</code>
-            </dd>
-          </div>
-          <div>
-            <dt>Algorithm</dt>
-            <dd>
-              <span className="badge warning">not implemented</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Test evidence</dt>
-            <dd>
-              <span className="badge warning">not run</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Teacher approval</dt>
-            <dd>
-              <span className="badge warning">pending where applicable</span>
-            </dd>
-          </div>
-        </dl>
       </section>
     </div>
   );

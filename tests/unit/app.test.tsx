@@ -13,8 +13,9 @@ describe('app shell', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
     expect(screen.getByRole('heading', { name: 'PixelCraft Compiler Studio' })).toBeInTheDocument();
-    expect(screen.getAllByText('P1 foundation').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/v0\.1\.0/).length).toBeGreaterThan(0);
 
+    fireEvent.click(screen.getByRole('button', { name: 'Reference' }));
     fireEvent.click(screen.getByRole('button', { name: /Reserved words/ }));
     expect(screen.getAllByTestId('keyword-card')).toHaveLength(37);
   });

@@ -16,7 +16,9 @@ export async function skipSplash(page: Page): Promise<void> {
       /* the splash closed itself before the click landed */
     });
   }
-  await expect(page.getByRole('button', { name: 'Compile' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Compile', exact: true })).toBeVisible({
+    timeout: 20_000,
+  });
 }
 
 /** Open the Studio at a presentation-sized viewport with the splash dismissed. */

@@ -1,8 +1,53 @@
+import { useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { LexResult, Token } from '../../core/lexer/tokens.ts';
 import type { SemanticResult } from '../../core/semantic/model.ts';
 import type { JsArtifact } from '../../core/target/jsgen.ts';
 import { CanvasSurface } from '../runtime/CanvasSurface.tsx';
 import type { ExecutionState } from '../runtime/useExecution.ts';
+import { ChevronIcon, PanelIcon } from '../shell/icons.tsx';
+
+type PhaseStatus = 'not-run' | 'ok' | 'error';
+
+function Dock({
+  title,
+  badge,
+  children,
+  defaultOpen = true,
+  testId,
+}: {
+  title: string;
+  badge: ReactNode;
+  children: ReactNode;
+  defaultOpen?: boolean;
+  testId?: string;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const bodyId = useId();
+  return (
+    <section className="dock" data-testid={testId}>
+      <header className="dock-head">
+        <h2>{title}</h2>
+        <div className="dock-head-right">
+          {badge}
+          <button
+            type="button"
+            className={open ? 'dock-collapse open' : 'dock-collapse'}
+            aria-expanded={open}
+            aria-controls={bodyId}
+            aria-label={open ? `Collapse ${title} panel` : `Expand ${title} panel`}
+            onClick={() => setOpen((current) => !current)}
+          >
+            <ChevronIcon />
+          </button>
+        </div>
+      </header>
+      <div className="dock-body" id={bodyId} hidden={!open}>
+        {children}
+      </div>
+    </section>
+  );
+}
 
 export function TokenDock({
   result,
@@ -12,29 +57,32 @@ export function TokenDock({
   onTokenClick: (token: Token) => void;
 }) {
   return (
-    <section className="dock" aria-label="Token panel">
-      <header className="dock-head">
-        <h2>Tokens</h2>
-        <span className={result ? (result.diagnostics.length > 0 ? 'badge warning' : 'badge ok') : 'badge warning'}>
+    <Dock
+      title="Tokens"
+      badge={
+        <span
+          className={
+            result ? (result.diagnostics.length > 0 ? 'badge warning' : 'badge ok') : 'badge warning'
+          }
+        >
           {result ? `${result.tokenCount} scanned` : 'not run'}
         </span>
-      </header>
+      }
+    >
       {!result ? (
         <>
           <p className="dock-empty">
             Press Compile to run the real Phase 2 scanner. No placeholder tokens are generated.
           </p>
-          <div className="dock-skeleton" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
+          <p className="dock-hint">
+            Tip: <kbd>Ctrl</kbd> <kbd>Enter</kbd> compiles from anywhere.
+          </p>
         </>
       ) : (
         <ul className="token-preview">
           {result.tokens
             .filter((token) => token.kind !== 'EOF')
-            .slice(0, 10)
+            .slice(0, 8)
             .map((token) => (
               <li key={token.id}>
                 <button type="button" className="token-preview-row" onClick={() => onTokenClick(token)}>
@@ -49,7 +97,7 @@ export function TokenDock({
           {result.tokenCount === 0 ? <li className="dock-empty">No tokens.</li> : null}
         </ul>
       )}
-    </section>
+    </Dock>
   );
 }
 
@@ -63,17 +111,16 @@ export function SymbolDock({
   const globals = result?.symbols.filter((symbol) => symbol.storageClass === 'global') ?? [];
   const functions = result?.symbols.filter((symbol) => symbol.kind === 'function') ?? [];
   return (
-    <section className="dock" aria-label="Symbol table summary">
-      <header className="dock-head">
-        <h2>Symbols</h2>
+    <Dock
+      title="Symbols"
+      badge={
         <span className={result ? (result.status === 'ok' ? 'badge ok' : 'badge warning') : 'badge warning'}>
           {result ? `${result.stats.symbolCount} resolved` : 'not run'}
         </span>
-      </header>
+      }
+    >
       {!result ? (
-        <p className="dock-empty">
-          Semantic analysis has not run. No symbol rows are invented.
-        </p>
+        <p className="dock-empty">Semantic analysis has not run. No symbol rows are invented.</p>
       ) : (
         <>
           <p className="dock-empty">
@@ -81,7 +128,7 @@ export function SymbolDock({
             {result.stats.errorCount} error(s)
           </p>
           <ul className="token-preview">
-            {[...functions, ...globals].slice(0, 6).map((symbol) => (
+            {[...functions, ...globals].slice(0, 4).map((symbol) => (
               <li key={symbol.id}>
                 <button type="button" className="token-preview-row" onClick={onOpen}>
                   <code>{symbol.name}</code>
@@ -97,7 +144,7 @@ export function SymbolDock({
           </button>
         </>
       )}
-    </section>
+    </Dock>
   );
 }
 
@@ -133,13 +180,25 @@ export function CanvasDock({
     execution.status === 'error' ||
     execution.status === 'stopped';
   return (
-    <section className="dock" aria-label="Canvas output" data-testid="canvas-dock">
-      <header className="dock-head">
-        <h2>Canvas</h2>
-        <span className={stale ? 'badge warning' : execution.status === 'error' ? 'badge error' : active ? 'badge ok' : 'badge'}>
+    <Dock
+      title="Canvas"
+      testId="canvas-dock"
+      badge={
+        <span
+          className={
+            stale
+              ? 'badge warning'
+              : execution.status === 'error'
+                ? 'badge error'
+                : active
+                  ? 'badge ok'
+                  : 'badge'
+          }
+        >
           {stale ? 'stale' : execution.status === 'idle' ? 'not run' : execution.status}
         </span>
-      </header>
+      }
+    >
       {js && active && execution.engine ? (
         <CanvasSurface
           width={js.metadata.canvas.width}
@@ -149,6 +208,7 @@ export function CanvasDock({
         />
       ) : (
         <div className="canvas-placeholder">
+          <PanelIcon />
           <span>Canvas output appears after a verified compile → assembly → JS run.</span>
         </div>
       )}
@@ -164,7 +224,13 @@ export function CanvasDock({
         >
           {execution.status === 'paused' ? 'Resume' : 'Pause'}
         </button>
-        <button type="button" className="button small" onClick={onStep} disabled={!js || execution.status === 'idle'} data-testid="canvas-step">
+        <button
+          type="button"
+          className="button small"
+          onClick={onStep}
+          disabled={!js || execution.status === 'idle'}
+          data-testid="canvas-step"
+        >
           Step
         </button>
         <button
@@ -190,7 +256,13 @@ export function CanvasDock({
             <option value={4}>4×</option>
           </select>
         </label>
-        <button type="button" className="button small" onClick={onRestart} disabled={!js} data-testid="canvas-restart">
+        <button
+          type="button"
+          className="button small"
+          onClick={onRestart}
+          disabled={!js}
+          data-testid="canvas-restart"
+        >
           Restart
         </button>
       </div>
@@ -210,22 +282,33 @@ export function CanvasDock({
           {execution.error.code}: {execution.error.message}
         </p>
       ) : null}
-    </section>
+    </Dock>
   );
 }
 
-function statusDot(status: 'not-run' | 'ok' | 'error'): string {
+function statusDot(status: PhaseStatus): string {
   return status === 'not-run' ? 'status-dot not-run' : status === 'ok' ? 'status-dot ok' : 'status-dot error';
 }
 
-function statusLabel(status: 'not-run' | 'ok' | 'error'): string {
+function statusLabel(status: PhaseStatus): string {
   return status === 'not-run' ? 'not run' : status === 'ok' ? 'ok' : 'errors';
 }
+
+const PHASES: Array<{ key: string; label: string }> = [
+  { key: 'lexical', label: 'Lexical' },
+  { key: 'syntax', label: 'Syntax' },
+  { key: 'semantic', label: 'Semantic' },
+  { key: 'icg', label: 'ICG' },
+  { key: 'optimize', label: 'Optimize' },
+  { key: 'target', label: 'Target' },
+  { key: 'assembly', label: 'Assembly' },
+  { key: 'js', label: 'JS' },
+  { key: 'execution', label: 'Execution' },
+];
 
 export function StatusBar({
   fileName,
   dirty,
-  message,
   lexicalStatus,
   syntaxStatus,
   semanticStatus,
@@ -242,70 +325,81 @@ export function StatusBar({
 }: {
   fileName: string;
   dirty: boolean;
-  message: string;
-  lexicalStatus: 'not-run' | 'ok' | 'error';
-  syntaxStatus: 'not-run' | 'ok' | 'error';
-  semanticStatus: 'not-run' | 'ok' | 'error';
-  icgStatus: 'not-run' | 'ok' | 'error';
-  optimizeStatus: 'not-run' | 'ok' | 'error';
-  targetStatus: 'not-run' | 'ok' | 'error';
-  assemblyStatus: 'not-run' | 'ok' | 'error';
-  jsStatus: 'not-run' | 'ok' | 'error';
-  executionStatus: 'not-run' | 'ok' | 'error';
+  lexicalStatus: PhaseStatus;
+  syntaxStatus: PhaseStatus;
+  semanticStatus: PhaseStatus;
+  icgStatus: PhaseStatus;
+  optimizeStatus: PhaseStatus;
+  targetStatus: PhaseStatus;
+  assemblyStatus: PhaseStatus;
+  jsStatus: PhaseStatus;
+  executionStatus: PhaseStatus;
   errorCount: number;
   symbolCount: number;
   onOpenErrors: () => void;
   onOpenSymbols: () => void;
 }) {
+  const values: Record<string, PhaseStatus> = {
+    lexical: lexicalStatus,
+    syntax: syntaxStatus,
+    semantic: semanticStatus,
+    icg: icgStatus,
+    optimize: optimizeStatus,
+    target: targetStatus,
+    assembly: assemblyStatus,
+    js: jsStatus,
+    execution: executionStatus,
+  };
+  const passed = PHASES.filter((phase) => values[phase.key] === 'ok').length;
+
   return (
     <footer className="statusbar">
-      <div className="status-left">
-        <span className="status-item">
-          <span className={statusDot(lexicalStatus)} aria-hidden="true" />
-          Lexical: {statusLabel(lexicalStatus)}
-        </span>
-        <span className="status-item">
-          <span className={statusDot(syntaxStatus)} aria-hidden="true" />
-          Syntax: {statusLabel(syntaxStatus)}
-        </span>
-        <span className="status-item">
-          <span className={statusDot(semanticStatus)} aria-hidden="true" />
-          Semantic: {statusLabel(semanticStatus)}
-        </span>
-        <span className="status-item">
-          <span className={statusDot(icgStatus)} aria-hidden="true" />
-          ICG: {statusLabel(icgStatus)}
-        </span>
-        <span className="status-item">
-          <span className={statusDot(optimizeStatus)} aria-hidden="true" />
-          Optimize: {statusLabel(optimizeStatus)}
-        </span>
-        <span className="status-item">
-          <span className={statusDot(targetStatus)} aria-hidden="true" />
-          Target: {statusLabel(targetStatus)}
-        </span>
-        <span className="status-item">
-          <span className={statusDot(assemblyStatus)} aria-hidden="true" />
-          Assembly: {statusLabel(assemblyStatus)}
-        </span>
-        <span className="status-item">
-          <span className={statusDot(jsStatus)} aria-hidden="true" />
-          JS: {statusLabel(jsStatus)}
-        </span>
-        <span className="status-item">
-          <span className={statusDot(executionStatus)} aria-hidden="true" />
-          Execution: {statusLabel(executionStatus)}
-        </span>
+      <div className="status-phases" role="group" aria-label="Phase status">
+        {PHASES.map((phase) => (
+          <span className="sr-only" key={`label-${phase.key}`}>
+            {phase.label}: {statusLabel(values[phase.key])}
+          </span>
+        ))}
+        {PHASES.map((phase) => (
+          <span
+            key={phase.key}
+            className={`status-segment ${values[phase.key]}`}
+            title={`${phase.label}: ${statusLabel(values[phase.key])}`}
+            aria-hidden="true"
+          />
+        ))}
       </div>
+      <span className="status-progress" title="Phases that ran and passed">
+        {passed} of {PHASES.length} passed
+      </span>
       <div className="status-right">
-        <span>{fileName}{dirty ? ' • unsaved' : ''}</span>
-        <span className="status-message">{message || 'P1 foundation'}</span>
+        <span className="status-file">
+          {fileName}
+          {dirty ? ' • unsaved' : ''}
+        </span>
         <button type="button" className="link-button" onClick={onOpenErrors}>
           Errors ({errorCount})
         </button>
         <button type="button" className="link-button" onClick={onOpenSymbols}>
           Symbols ({symbolCount})
         </button>
+        <details className="status-details">
+          <summary>Phases</summary>
+          <div className="status-details-body">
+            {PHASES.map((phase) => {
+              const status = values[phase.key];
+              return (
+                <div className="status-details-row" key={`detail-${phase.key}`}>
+                  <span>
+                    <span className={statusDot(status)} aria-hidden="true" />
+                    {phase.label}
+                  </span>
+                  <span>{statusLabel(status)}</span>
+                </div>
+              );
+            })}
+          </div>
+        </details>
       </div>
     </footer>
   );

@@ -47,12 +47,6 @@ for (const viewport of VIEWPORTS) {
       if ((await title.getAttribute('aria-expanded')) !== 'true') await title.click();
       for (const item of group.items) {
         await page.locator('.nav-item').filter({ hasText: item.label }).first().click();
-        if (item.id === 'splash') {
-          await expect(page.locator('.splash')).toBeVisible();
-          await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
-          await page.keyboard.press('Escape');
-          continue;
-        }
         await expect(page.locator('.phase-area h1, .phase-area h2').first()).toBeVisible();
         const width = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(width, `${item.label} overflows at ${viewport.label}`).toBeLessThanOrEqual(0);

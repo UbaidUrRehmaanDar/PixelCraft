@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { prefersReducedMotion } from './motion.ts';
 
 const LOGO_PIXELS = new Set([0, 1, 2, 4, 6, 8, 9, 10, 12]);
 
@@ -16,6 +18,7 @@ export interface SplashProps {
 export function Splash({ onDone, onDontShowAgain }: SplashProps) {
   const [step, setStep] = useState(0);
   const doneRef = useRef(false);
+  const cardRef = useRef<HTMLDivElement | null>(null);
 
   const finish = useMemo(
     () => () => {
@@ -43,6 +46,34 @@ export function Splash({ onDone, onDontShowAgain }: SplashProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [finish]);
 
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    if (prefersReducedMotion()) return;
+
+    const context = gsap.context(() => {
+      const timeline = gsap.timeline({ defaults: { ease: 'power2.out' } });
+      timeline
+        .from(card, { opacity: 0, y: 14, scale: 0.985, duration: 0.4 })
+        .from('.splash-logo .pixel', { opacity: 0, scale: 0.4, stagger: 0.012, duration: 0.28 }, '-=0.22')
+        .from('.splash-title', { opacity: 0, y: 6, duration: 0.3 }, '-=0.16')
+        .from(
+          '.splash-subtitle, .splash-caption',
+          { opacity: 0, y: 4, duration: 0.3, stagger: 0.04 },
+          '-=0.16',
+        )
+        .from(
+          '.splash-progress, .splash-steps, .splash-actions',
+          { opacity: 0, y: 6, duration: 0.3, stagger: 0.05 },
+          '-=0.1',
+        );
+    }, card);
+
+    return () => context.revert();
+  }, []);
+
+  const progress = Math.min(step, BOOT_STEPS.length) / BOOT_STEPS.length;
+
   return (
     <div
       className="splash"
@@ -51,7 +82,7 @@ export function Splash({ onDone, onDontShowAgain }: SplashProps) {
       aria-label="PixelCraft Studio start-up"
       onClick={finish}
     >
-      <div className="splash-card">
+      <div className="splash-card" ref={cardRef} onClick={(event) => event.stopPropagation()}>
         <div className="splash-logo" aria-hidden="true">
           {Array.from({ length: 16 }, (_, index) => (
             <span
@@ -69,8 +100,13 @@ export function Splash({ onDone, onDontShowAgain }: SplashProps) {
         <h1 className="splash-title">PixelCraft</h1>
         <p className="splash-subtitle">Compiler Studio</p>
         <p className="splash-caption">
-          A domain-specific language compiler for 2D graphics
+          A domain-specific language compiler for 2D graphics — every stage inspectable.
         </p>
+
+        <div className="splash-progress" aria-hidden="true">
+          <span style={{ transform: `scaleX(${progress})` }} />
+        </div>
+
         <ol className="splash-steps">
           {BOOT_STEPS.map((label, index) => (
             <li
@@ -82,6 +118,7 @@ export function Splash({ onDone, onDontShowAgain }: SplashProps) {
             </li>
           ))}
         </ol>
+
         <div className="splash-actions">
           <button type="button" className="button primary" onClick={finish}>
             Skip
@@ -91,7 +128,9 @@ export function Splash({ onDone, onDontShowAgain }: SplashProps) {
             Don&apos;t show again
           </label>
         </div>
-        <p className="splash-hint">Press any key to skip</p>
+        <p className="splash-hint">
+          Press any key to enter <kbd aria-hidden="true">esc</kbd>
+        </p>
       </div>
     </div>
   );

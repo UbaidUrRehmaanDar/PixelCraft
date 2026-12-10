@@ -9,23 +9,14 @@
  *
  * Usage:
  *   node scripts/serve-dist.mjs [--dir DIR] [--port PORT]
+ *
+ * Reused by `scripts/run-dist.mjs` (the run.bat / run.sh launchers), which
+ * imports `createStaticServer` and adds a free-port fallback and browser open.
  */
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
-
-const argument = (flag, fallback) => {
-  const index = process.argv.indexOf(flag);
-  return index === -1 ? fallback : process.argv[index + 1];
-};
-
-const dir = resolve(argument('--dir', 'dist'));
-const port = Number(argument('--port', process.env.PORT ?? 8080));
-
-if (!existsSync(join(dir, 'index.html'))) {
-  console.error(`error: ${join(dir, 'index.html')} does not exist. Run 'npm run build' or 'npm run release:bundle' first.`);
-  process.exit(1);
-}
+import { fileURLToPath } from 'node:url';
 
 const TYPES = new Map(
   Object.entries({
@@ -45,26 +36,54 @@ const TYPES = new Map(
   }),
 );
 
-const server = createServer((request, response) => {
-  const url = new URL(request.url ?? '/', 'http://localhost');
-  const requested = decodeURIComponent(url.pathname);
-  const safe = normalize(requested).replace(/^([/\\])+/, '');
-  const full = join(dir, safe);
-  // Refuse to escape the served directory.
-  if (resolve(full) !== dir && !resolve(full).startsWith(dir + sep)) {
-    response.writeHead(403).end('forbidden');
-    return;
-  }
-  const candidate = existsSync(full) && statSync(full).isDirectory() ? join(full, 'index.html') : full;
-  const file = existsSync(candidate) ? candidate : join(dir, 'index.html');
-  response.writeHead(200, {
-    'content-type': TYPES.get(extname(file).toLowerCase()) ?? 'application/octet-stream',
-    'cache-control': 'no-store',
+/**
+ * Build the HTTP server for one directory. No network access, no logging.
+ * @param {string} dir directory that contains index.html
+ */
+export function createStaticServer(dir) {
+  const root = resolve(dir);
+  return createServer((request, response) => {
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    const requested = decodeURIComponent(url.pathname);
+    const safe = normalize(requested).replace(/^([/\\])+/, '');
+    const full = join(root, safe);
+    // Refuse to escape the served directory.
+    if (resolve(full) !== root && !resolve(full).startsWith(root + sep)) {
+      response.writeHead(403).end('forbidden');
+      return;
+    }
+    const candidate = existsSync(full) && statSync(full).isDirectory() ? join(full, 'index.html') : full;
+    const file = existsSync(candidate) ? candidate : join(root, 'index.html');
+    response.writeHead(200, {
+      'content-type': TYPES.get(extname(file).toLowerCase()) ?? 'application/octet-stream',
+      'cache-control': 'no-store',
+    });
+    createReadStream(file).pipe(response);
   });
-  createReadStream(file).pipe(response);
-});
+}
 
-server.listen(port, () => {
-  console.log(`serving ${dir} at http://localhost:${port}/ (Ctrl+C to stop)`);
-  console.log('offline: this server never reaches the network on its own.');
-});
+const argument = (flag, fallback) => {
+  const index = process.argv.indexOf(flag);
+  return index === -1 ? fallback : process.argv[index + 1];
+};
+
+// Only run the CLI when executed directly; `run-dist.mjs` imports the factory.
+const invokedDirectly =
+  process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (invokedDirectly) {
+  const dir = resolve(argument('--dir', 'dist'));
+  const port = Number(argument('--port', process.env.PORT ?? 8080));
+
+  if (!existsSync(join(dir, 'index.html'))) {
+    console.error(`error: ${join(dir, 'index.html')} does not exist. Run 'npm run build' or 'npm run release:bundle' first.`);
+    process.exit(1);
+  }
+
+  const server = createStaticServer(dir);
+
+  server.listen(port, () => {
+    console.log(`serving ${dir} at http://localhost:${port}/ (Ctrl+C to stop)`);
+    console.log('offline: this server never reaches the network on its own.');
+  });
+}

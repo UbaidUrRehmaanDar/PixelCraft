@@ -2,7 +2,7 @@
   "name": "pixelcraft-compiler-studio",
   "private": true,
   "version": "0.1.0",
-  "description": "PixelCraft Compiler Studio \u2014 an offline-capable educational compiler IDE for a 2D graphics DSL",
+  "description": "PixelCraft Compiler Studio — an offline-capable educational compiler IDE for a 2D graphics DSL",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -37,6 +37,10 @@
     "@codemirror/lint": "^6.9.8",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "gsap": "^3.15.1",
+    "motion": "^15.0.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

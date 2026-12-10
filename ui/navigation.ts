@@ -1,5 +1,6 @@
 export type ViewId =
   | 'home'
+  | 'project'
   | 'splash'
   | 'keywords'
   | 'operators'
@@ -88,11 +89,18 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     id: 'home',
     label: 'Home',
     items: [
-      { id: 'home', label: 'Overview' },
-      { id: 'splash', label: 'Splash replay' },
+      { id: 'home', label: 'Workspace' },
+      { id: 'project', label: 'Project overview' },
+    ],
+  },
+  {
+    id: 'reference',
+    label: 'Reference',
+    items: [
       { id: 'keywords', label: 'Reserved words' },
       { id: 'operators', label: 'Operators & delimiters' },
       { id: 'language', label: 'Language at a glance' },
+      { id: 'cheat-sheets', label: 'Cheat sheets' },
     ],
   },
   {
@@ -208,7 +216,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { id: 'demo', label: 'Demo script' },
       { id: 'checklist', label: 'Requirement checklist' },
       { id: 'self-test', label: 'Self-test' },
-      { id: 'cheat-sheets', label: 'Cheat sheets' },
       { id: 'origin-inspector', label: 'Origin inspector' },
       { id: 'diagnostics', label: 'Diagnostic catalogue' },
       { id: 'release', label: 'Release evidence' },

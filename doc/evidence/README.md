@@ -5,7 +5,8 @@ These are actual screenshots, not mockups.
 
 | File | What it shows |
 |---|---|
-| `g2-home-after-compile.png` | Shell after Compile: real token count/DFA events, token dock, honest "no parser yet" message |
+| `g2-home-after-compile.png` | Compact workspace after Compile: real token count and the results tray |
+| `g2-project-overview.png` | Project overview: the twelve-stage pipeline map, the assembly gate and the honest status rule |
 | `g2-master-dfa.png` | 20-state / 64-transition master DFA graph and the full transition table |
 | `g2-keyword-trie.png` | Keyword trie built from the 37-word registry, with terminal table |
 | `g2-regex-lab.png` | `(a|b)*abb` built by Thompson construction + subset construction, simulation and tables |
