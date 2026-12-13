@@ -1,36 +1,37 @@
 /*
- * PixelCraft Studio — light blueprint: white surfaces, ink text, one blue accent.
- * Reference palette: #F8F8FF paper, #FFFFFF cards, #000018 ink, #1078FF signal.
+ * PixelCraft Studio — Captain: electric blue, deep ink, flat border-led surfaces,
+ * sharp corners. Poppins headlines, Instrument Sans copy, Inter UI labels.
+ * Every family is bundled locally; nothing is fetched at runtime.
  */
 
 :root {
   color-scheme: light;
 
-  /* Surfaces: cool paper, white cards, blue tint for depth. */
-  --bg-deep: #f1f5fb;
-  --bg: #f7f9fe;
+  /* Surfaces: white studio rail, pale studio canvas, blue tint for selection. */
+  --bg-deep: #eef3fb;
+  --bg: #f7f9fc;
   --surface-1: #ffffff;
-  --surface-2: #f2f6fc;
-  --surface-3: #e7eef8;
-  --surface-4: #d3dfee;
+  --surface-2: #f7f9fc;
+  --surface-3: #eef3fb;
+  --surface-4: #dbe6f6;
 
-  /* Hairlines: ink at 9% and 16%. */
-  --border: rgba(9, 30, 66, 0.09);
-  --border-strong: rgba(9, 30, 66, 0.16);
+  /* Hairlines: the Captain border greys. */
+  --border: #e9ecf1;
+  --border-strong: #d8dde6;
 
-  /* Three text roles, from the reference's near-black navy. */
-  --text: #000018;
-  --text-2: #475569;
-  --text-3: #5b6577;
+  /* Ink and the two supporting text roles. */
+  --text: #000f2e;
+  --text-2: #475467;
+  --text-3: #667085;
 
-  /* One accent: the reference's vivid blue, toned for white text on buttons. */
-  --accent: #0b6bee;
-  --accent-strong: #0a5fd6;
-  --accent-bright: #1078ff;
+  /* One accent: Captain's electric blue. */
+  --accent: #0043ca;
+  --accent-strong: #00329a;
+  --accent-bright: #1255d4;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(16, 120, 255, 0.08);
-  --accent-line: rgba(16, 120, 255, 0.32);
-  --accent-text: #0a5fd6;
+  --accent-soft: #eef3fb;
+  --accent-line: rgba(0, 67, 202, 0.32);
+  --accent-text: #0043ca;
 
   /* Semantic colours carry meaning only. */
   --ok: #0f6b32;
@@ -43,28 +44,29 @@
   --error-soft: rgba(192, 38, 38, 0.07);
   --error-line: rgba(192, 38, 38, 0.28);
 
-  /* Shape: Tailwind steps. Inner radius = outer − gap when the gap is under 32px. */
-  --radius-xs: 4px;
-  --radius-sm: 8px;
+  /* Shape: architectural. Controls are square; cards are the softest element. */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
   --radius: 8px;
-  --radius-md: 12px;
+  --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
 
-  /* Depth: tinted toward the blue-gray background; shadows only for overlays. */
-  --shadow-overlay: 0 24px 64px -24px rgba(9, 30, 66, 0.28);
-  --ring: 0 0 0 3px rgba(16, 120, 255, 0.2);
+  /* Depth: flat by default; shadows only for overlays. */
+  --shadow-overlay: 0 24px 64px -24px rgba(0, 15, 46, 0.28);
+  --ring: 0 0 0 3px rgba(0, 67, 202, 0.18);
 
-  /* One easing curve. Color/opacity 300ms, movement 500ms. */
+  /* One easing curve. Color/opacity 200ms, movement 500ms. */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --t-fast: 200ms;
-  --t-base: 300ms;
+  --t-fast: 160ms;
+  --t-base: 280ms;
   --t-slow: 500ms;
   --t-enter: 600ms;
 
-  /* Type: one interface family, one mono partner for code and data. */
-  --sans: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --display: 'Geist Variable', 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Type: geometric display, editorial copy, functional UI, mono data. */
+  --sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --display: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'Geist Mono Variable', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -1340,10 +1342,14 @@ select {
   font-size: 16px;
 }
 
+/*
+ * Optimize and Target pages compose with .view-stack. The 1200px cap left the
+ * same 90px dead band the .phase-view cap did on every other page.
+ */
 .view-stack {
   display: grid;
   gap: 24px;
-  max-width: 1200px;
+  max-width: none;
 }
 
 .view-header {
@@ -1351,8 +1357,8 @@ select {
   align-items: flex-start;
   justify-content: space-between;
   gap: 20px;
-  max-width: 1200px;
-  margin: 0 auto 16px;
+  max-width: none;
+  margin: 0 0 18px;
 }
 
 .view-header p {
@@ -1362,10 +1368,16 @@ select {
   font-size: 14px;
 }
 
+/*
+ * Pages use the whole working column. The old 1000px cap left a dead band down
+ * the right-hand side of every page once the sidebar was on screen, which is
+ * why tables, editors and diagrams could not use the room they had. Prose is
+ * still bounded by .view-header p / .st-page-head p, so lines stay readable.
+ */
 .phase-view {
   display: grid;
   gap: 16px;
-  max-width: 1000px;
+  max-width: none;
 }
 
 .phase-head {
@@ -1589,7 +1601,7 @@ th {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 8px 10px;
+  padding: 8px 14px;
   border-bottom: 1px solid var(--border-strong);
   background: var(--surface-2);
   color: var(--text-2);
@@ -1597,10 +1609,11 @@ th {
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
+  letter-spacing: 0.01em;
 }
 
 td {
-  padding: 7px 10px;
+  padding: 9px 14px;
   border-bottom: 1px solid var(--border);
   color: var(--text-2);
   vertical-align: top;
@@ -2210,58 +2223,6 @@ pre,
   gap: 32px;
   max-width: 1180px;
   margin-inline: auto;
-}
-
-.home-compact {
-  display: grid;
-  gap: 24px;
-  max-width: 1100px;
-  margin-inline: auto;
-}
-
-.home-compact-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 24px;
-  flex-wrap: wrap;
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--border);
-}
-
-.home-compact-copy {
-  min-width: 0;
-}
-
-.home-compact h1 {
-  margin: 0 0 8px;
-  font-family: var(--display);
-  font-size: 36px;
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-.home-subtitle {
-  max-width: 62ch;
-  margin: 0;
-  color: var(--text-2);
-  font-size: 14px;
-  line-height: 1.6;
-  text-wrap: pretty;
-}
-
-.home-compact .hero-actions {
-  margin: 0;
-  flex: none;
-}
-
-.home-version {
-  margin: 0;
-  color: var(--text-3);
-  font-family: var(--mono);
-  font-size: 12px;
 }
 
 .hero {
@@ -3321,17 +3282,27 @@ pre,
 
 .grammar-lab-editors {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 14px;
-  margin-top: 12px;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin-top: 18px;
+}
+
+/* Both boxes are working surfaces, so they share one height and a looser
+   line height than the default field styling gives them. */
+.grammar-lab-editors textarea {
+  min-height: 208px;
+  line-height: 1.7;
 }
 
 .grammar-lab-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px;
-  margin-top: 12px;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
 }
 
 .state-grid {

@@ -19,7 +19,13 @@ export default defineConfig({
     channel: process.env.CI ? undefined : 'chrome',
   },
   webServer: {
-    command: `npm run dev -- --port ${PORT} --strictPort`,
+    /*
+     * --bypass-lock is required because Vite's `vite:command-lock` plugin
+     * refuses to start a second dev server for this project on ANY port. Without
+     * it, running the suite forced the developer's own dev server to be killed
+     * first. The suite owns 5189 and the studio owns 5181, so both can coexist.
+     */
+    command: `npm run dev -- --port ${PORT} --strictPort --bypass-lock`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: false,
     timeout: 120_000,

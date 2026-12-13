@@ -2,10 +2,11 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { openStudio } from './studio.ts';
+import { goToSource, openStudio } from './studio.ts';
 
 async function loadSource(page: Page, source: string) {
   await openStudio(page);
+  await goToSource(page);
   await page.locator('.cm-content').click();
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText(source);
@@ -29,6 +30,7 @@ async function canvasHasPixels(page: Page) {
 test('Run executes generated JS in a worker with pause, step, stop and real canvas pixels', async ({ page }) => {
   await openStudio(page);
   await page.getByRole('button', { name: 'Compile' }).click();
+  await goToSource(page);
   await page.getByTestId('topbar-run').click();
   await expect(page.getByTestId('canvas-status')).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => canvasHasPixels(page), { timeout: 10_000 }).toBeGreaterThan(500);
@@ -78,6 +80,7 @@ test('Run executes generated JS in a worker with pause, step, stop and real canv
 
 test('uncaught throw stops with RUN001 and preserves the last good frame', async ({ page }) => {
   await loadSource(page, 'draw_rect(10, 10, 50, 50, "#22c55e"); throw "boom";');
+  await goToSource(page);
   await page.getByTestId('topbar-run').click();
   await expect(page.getByTestId('canvas-dock')).toContainText('error', { timeout: 10_000 });
   await expect(page.getByTestId('canvas-dock')).toContainText('RUN001');
@@ -90,6 +93,7 @@ test('uncaught throw stops with RUN001 and preserves the last good frame', async
 
 test('infinite loop is limited and Stop remains responsive', async ({ page }) => {
   await loadSource(page, 'while(true) { }');
+  await goToSource(page);
   await page.getByTestId('topbar-run').click();
   await expect(page.getByTestId('canvas-dock')).toContainText(/error|stopped|paused/, { timeout: 12_000 });
   await page.getByTestId('canvas-stop').click();

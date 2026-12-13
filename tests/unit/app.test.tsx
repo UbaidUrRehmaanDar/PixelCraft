@@ -23,6 +23,7 @@ describe('app shell', () => {
   it('loads a demo into the editor and marks it loaded', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    fireEvent.click(screen.getByRole('button', { name: /Source & run/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Demo' }));
     expect(
       (screen.getByLabelText('PixelCraft source editor') as HTMLTextAreaElement).value,
@@ -33,6 +34,7 @@ describe('app shell', () => {
   it('runs lexer, parser, semantic analysis and TAC/CFG without claiming a target', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
+    fireEvent.click(screen.getByRole('button', { name: /Source & run/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Compile' }));
     expect(screen.getAllByText(/Syntax OK:/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Semantic OK:/).length).toBeGreaterThan(0);

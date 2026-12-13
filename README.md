@@ -103,6 +103,8 @@ core/common/     Span, Diagnostic, Step/PhaseResult, limits, ids, keyword regist
 core/lexer/      Tokens + hand-written explicit-state DFA scanner
 core/testing/    Versioned fixture runner (no regenerated goldens)
 ui/              React shell: splash, phase sidebar, editor, results tray, command palette
+ui/theme.css     Captain design tokens: colour, shape, type, motion (base layer)
+ui/shell.css     The shell layer on top: rail, top bar, evidence pages, status bar
 cli/             Full-pipeline CLI (same core APIs, deterministic --run-ticks)
 evaluation/      Requirement matrix, viva bank, demo script, self-test, release checks
 data/            keywords.json — the single 37-word registry

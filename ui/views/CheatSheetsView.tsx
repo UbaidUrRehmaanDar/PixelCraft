@@ -1,5 +1,6 @@
 import type { ViewId } from '../navigation.ts';
 import { CHEAT_SECTIONS } from '../../evaluation/cheats.ts';
+import { ChevronIcon, DownloadIcon } from '../shell/icons.tsx';
 
 export function CheatSheetsView({ onNavigate }: { onNavigate: (view: ViewId) => void }) {
   return (
@@ -14,6 +15,7 @@ export function CheatSheetsView({ onNavigate }: { onNavigate: (view: ViewId) => 
           </p>
         </div>
         <button type="button" className="button small" onClick={() => window.print()}>
+          <DownloadIcon />
           Print / save PDF
         </button>
       </header>
@@ -25,6 +27,7 @@ export function CheatSheetsView({ onNavigate }: { onNavigate: (view: ViewId) => 
               <h2>{section.title}</h2>
               <button type="button" className="button small" onClick={() => onNavigate(section.route)}>
                 Open live page
+                <ChevronIcon />
               </button>
             </div>
             <dl className="cheat-list">

@@ -32,6 +32,7 @@ export interface TopBarProps {
   fileInputRef: RefObject<HTMLInputElement | null>;
   onFileChosen: (event: ChangeEvent<HTMLInputElement>) => void;
   message: string;
+  onDismissMessage: () => void;
   buildStatus: 'idle' | 'ready' | 'error';
 }
 
@@ -55,6 +56,7 @@ export function TopBar({
   fileInputRef,
   onFileChosen,
   message,
+  onDismissMessage,
   buildStatus,
 }: TopBarProps) {
   const tone = /error|failed|blocked|exceeds|only \.pxl|could not|not accepted/i.test(message)
@@ -222,9 +224,15 @@ export function TopBar({
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.2, ease: EASE }}
           >
-            <span className="topbar-message-tag" aria-hidden="true">
+            <button
+              type="button"
+              className="topbar-message-tag"
+              onClick={onDismissMessage}
+              aria-label={`${tone === 'error' ? 'error' : tone === 'success' ? 'ok' : 'log'} — dismiss message`}
+              title="Dismiss message"
+            >
               {tone === 'error' ? 'error' : tone === 'success' ? 'ok' : 'log'}
-            </span>
+            </button>
             <span className="topbar-message-text">{message}</span>
           </motion.p>
         ) : null}

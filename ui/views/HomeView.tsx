@@ -18,6 +18,14 @@ export interface HomeViewProps {
   onLoadExample: (source: string) => void;
   /** Real result per pipeline stage, in PIPELINE order. */
   pipelineStatus?: readonly ('not-run' | 'ok' | 'error')[];
+  /** Real session state, so the dashboard never invents a build or a run. */
+  buildStatus?: 'idle' | 'ready' | 'error';
+  runStatus?: 'idle' | 'starting' | 'running' | 'paused' | 'stopped' | 'error';
+  tokenCount?: number;
+  symbolCount?: number;
+  errorCount?: number;
+  onCompile?: () => void;
+  onRun?: () => void;
 }
 
 const PIPELINE = [
@@ -86,7 +94,19 @@ function KeywordCard({ entry }: { entry: (typeof KEYWORDS)[number] }) {
   );
 }
 
-export function HomeView({ section, onNavigate, onLoadExample, pipelineStatus }: HomeViewProps) {
+export function HomeView({
+  section,
+  onNavigate,
+  onLoadExample,
+  pipelineStatus,
+  buildStatus = 'idle',
+  runStatus = 'idle',
+  tokenCount = 0,
+  symbolCount = 0,
+  errorCount = 0,
+  onCompile,
+  onRun,
+}: HomeViewProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<KeywordCategory | 'All'>('All');
   const grouped = useMemo(() => groupKeywords(), []);
@@ -137,23 +157,39 @@ export function HomeView({ section, onNavigate, onLoadExample, pipelineStatus }:
   const showOperators = section === 'operators';
   const showLanguage = section === 'language';
 
+  const phasesPassed = pipelineStatus?.filter((status) => status === 'ok').length ?? 0;
+  const phaseTotal = pipelineStatus?.length ?? 0;
+  const buildTone = buildStatus === 'ready' ? 'ok' : buildStatus === 'error' ? 'error' : 'warning';
+  const buildLabel =
+    buildStatus === 'ready' ? 'Verified' : buildStatus === 'error' ? 'Failed' : 'Not run';
+  const runLabel =
+    runStatus === 'starting'
+      ? 'Starting'
+      : runStatus === 'running'
+        ? 'Running'
+        : runStatus === 'paused'
+          ? 'Paused'
+          : runStatus === 'stopped'
+            ? 'Stopped'
+            : runStatus === 'error'
+              ? 'Error'
+              : 'Not run';
+  const runTone = runStatus === 'error' ? 'error' : runStatus === 'idle' ? 'warning' : 'ok';
+
   return (
     <div className="home-view">
       {showHome ? (
-        <section className="home-compact">
-          <div className="home-compact-head">
-            <div className="home-compact-copy">
-              <p className="eyebrow">
-                <span className="eyebrow-dot" aria-hidden="true" />
-                Workspace
-              </p>
+        <section className="home-dashboard">
+          <div className="st-page-head">
+            <div>
+              <p className="st-bracket">[ WORKSPACE ]</p>
               <h1>PixelCraft Compiler Studio</h1>
-              <p className="home-subtitle">
-                A statically typed, C-like DSL for 2D graphics and animation. Write a program,
-                compile every stage, then run it on the Canvas.
+              <p>
+                Write a graphics program, compile every phase, inspect the evidence, and run the
+                verified result.
               </p>
             </div>
-            <div className="hero-actions">
+            <div className="st-page-actions">
               <button
                 type="button"
                 className="button primary"
@@ -167,24 +203,114 @@ export function HomeView({ section, onNavigate, onLoadExample, pipelineStatus }:
             </div>
           </div>
 
-          <div className="quick-grid">
-            <button type="button" className="quick-card" onClick={() => onNavigate('tokens')}>
-              <strong>Pipeline walkthrough</strong>
-              <span>Tokens, grammar, TAC, registers, PCASM and the Canvas runtime.</span>
+          <div className="st-explore">
+            <button type="button" onClick={() => onNavigate('tokens')}>
+              <span>01</span>
+              <b aria-hidden="true">↗</b>
+              <h2>Pipeline walkthrough</h2>
+              <p>Tokens, grammar, TAC, registers, PCASM and the Canvas runtime.</p>
+              <i aria-hidden="true">→</i>
             </button>
-            <button type="button" className="quick-card" onClick={() => onNavigate('project')}>
-              <strong>Project overview</strong>
-              <span>The twelve-stage map, the assembly gate and the honest status rule.</span>
+            <button type="button" onClick={() => onNavigate('project')}>
+              <span>02</span>
+              <b aria-hidden="true">↗</b>
+              <h2>Project overview</h2>
+              <p>The twelve-stage map, the assembly gate and the honest status rule.</p>
+              <i aria-hidden="true">→</i>
             </button>
-            <button type="button" className="quick-card" onClick={() => onNavigate('checklist')}>
-              <strong>Assessment</strong>
-              <span>Viva answers, demo steps, requirement checklist and release evidence.</span>
+            <button type="button" onClick={() => onNavigate('checklist')}>
+              <span>03</span>
+              <b aria-hidden="true">↗</b>
+              <h2>Assessment</h2>
+              <p>Viva answers, demo steps, requirement checklist and release evidence.</p>
+              <i aria-hidden="true">→</i>
             </button>
           </div>
 
-          <p className="home-version">
-            v0.1.0 · verified · offline
-          </p>
+          <div className="st-state-grid">
+            <section>
+              <header>
+                <p className="st-bracket">[ BUILD STATE ]</p>
+                <span className={`badge ${buildTone}`}>{buildLabel}</span>
+              </header>
+              {buildStatus === 'ready' ? (
+                <>
+                  <h2>
+                    {phasesPassed} of {phaseTotal} phases passed
+                  </h2>
+                  <p>
+                    The current source produced a verified executable artifact. Every value below
+                    comes from this compile.
+                  </p>
+                  <div className="st-metrics">
+                    <span>
+                      <b>{tokenCount}</b> tokens
+                    </span>
+                    <span>
+                      <b>{symbolCount}</b> symbols
+                    </span>
+                    <span>
+                      <b>{errorCount}</b> errors
+                    </span>
+                  </div>
+                </>
+              ) : buildStatus === 'error' ? (
+                <>
+                  <h2>Compile failed</h2>
+                  <p>
+                    {errorCount} diagnostic{errorCount === 1 ? '' : 's'} blocked the pipeline. Later
+                    phases stay not run until the failing stage passes.
+                  </p>
+                  <button
+                    type="button"
+                    className="st-text-action"
+                    onClick={() => onNavigate('diagnostics')}
+                  >
+                    Open diagnostics <span aria-hidden="true">→</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  <h2>Not run yet</h2>
+                  <p>
+                    Load the demo or write source, then compile to create real phase evidence.
+                  </p>
+                  {onCompile ? (
+                    <button type="button" className="st-text-action" onClick={onCompile}>
+                      Build source <span aria-hidden="true">→</span>
+                    </button>
+                  ) : null}
+                </>
+              )}
+            </section>
+
+            <section className="st-dot-panel">
+              <header>
+                <p className="st-bracket">[ RUN STATE ]</p>
+                <span className={`badge ${runTone}`}>{runLabel}</span>
+              </header>
+              <h2>{buildStatus === 'ready' ? 'Your artifact is ready.' : 'Build your first artifact.'}</h2>
+              <p>
+                {buildStatus === 'ready'
+                  ? 'Run the assembly-derived program or inspect its VM trace.'
+                  : 'The demo covers drawing, loops, functions, and typed values.'}
+              </p>
+              <button
+                type="button"
+                className="st-text-action"
+                onClick={buildStatus === 'ready' && onRun ? onRun : () => onLoadExample(EXAMPLES[0].source)}
+              >
+                {buildStatus === 'ready' ? 'Run on Canvas' : 'Load animation.pxl'}{' '}
+                <span aria-hidden="true">→</span>
+              </button>
+            </section>
+          </div>
+
+          <div className="st-version">
+            <span>PixelCraft Studio v0.1.0</span>
+            <span>Build {buildLabel}</span>
+            <span>Offline</span>
+          </div>
         </section>
       ) : null}
 

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { NAV_GROUPS } from '../../ui/navigation.ts';
-import { openStudio } from './studio.ts';
+import { expectRealDestination, openStudio } from './studio.ts';
 
 /**
  * Presentation-sized viewports. The checklist previously said "measured at
@@ -47,7 +47,7 @@ for (const viewport of VIEWPORTS) {
       if ((await title.getAttribute('aria-expanded')) !== 'true') await title.click();
       for (const item of group.items) {
         await page.locator('.nav-item').filter({ hasText: item.label }).first().click();
-        await expect(page.locator('.phase-area h1, .phase-area h2').first()).toBeVisible();
+        await expectRealDestination(page);
         const width = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(width, `${item.label} overflows at ${viewport.label}`).toBeLessThanOrEqual(0);
       }

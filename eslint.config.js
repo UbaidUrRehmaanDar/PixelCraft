@@ -11,6 +11,8 @@ export default tseslint.config(
       'playwright-report/**',
       'test-results/**',
       'public/release/**',
+      // The Figma Make high-fidelity prototype is its own app with its own tooling.
+      'PixelCraft-highfidelity/**',
       'release/**',
       // Local agent tooling and scratch probes are not application source.
       '.agents/**',

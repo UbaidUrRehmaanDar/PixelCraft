@@ -294,16 +294,16 @@ function statusLabel(status: PhaseStatus): string {
   return status === 'not-run' ? 'not run' : status === 'ok' ? 'ok' : 'errors';
 }
 
-const PHASES: Array<{ key: string; label: string }> = [
-  { key: 'lexical', label: 'Lexical' },
-  { key: 'syntax', label: 'Syntax' },
-  { key: 'semantic', label: 'Semantic' },
-  { key: 'icg', label: 'ICG' },
-  { key: 'optimize', label: 'Optimize' },
-  { key: 'target', label: 'Target' },
-  { key: 'assembly', label: 'Assembly' },
-  { key: 'js', label: 'JS' },
-  { key: 'execution', label: 'Execution' },
+const PHASES: Array<{ key: string; label: string; short: string }> = [
+  { key: 'lexical', label: 'Lexical', short: 'LEX' },
+  { key: 'syntax', label: 'Syntax', short: 'SYN' },
+  { key: 'semantic', label: 'Semantic', short: 'SEM' },
+  { key: 'icg', label: 'ICG', short: 'ICG' },
+  { key: 'optimize', label: 'Optimize', short: 'OPT' },
+  { key: 'target', label: 'Target', short: 'TGT' },
+  { key: 'assembly', label: 'Assembly', short: 'ASM' },
+  { key: 'js', label: 'JS', short: 'JS' },
+  { key: 'execution', label: 'Execution', short: 'RUN' },
 ];
 
 export function StatusBar({
@@ -356,17 +356,17 @@ export function StatusBar({
     <footer className="statusbar">
       <div className="status-phases" role="group" aria-label="Phase status">
         {PHASES.map((phase) => (
-          <span className="sr-only" key={`label-${phase.key}`}>
-            {phase.label}: {statusLabel(values[phase.key])}
-          </span>
-        ))}
-        {PHASES.map((phase) => (
           <span
             key={phase.key}
-            className={`status-segment ${values[phase.key]}`}
+            className="status-phase"
             title={`${phase.label}: ${statusLabel(values[phase.key])}`}
-            aria-hidden="true"
-          />
+          >
+            <i className={`status-segment ${values[phase.key]}`} aria-hidden="true" />
+            <b aria-hidden="true">{phase.short}</b>
+            <span className="sr-only">
+              {phase.label}: {statusLabel(values[phase.key])}
+            </span>
+          </span>
         ))}
       </div>
       <span className="status-progress" title="Phases that ran and passed">

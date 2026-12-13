@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { openStudio } from './studio.ts';
+import { goToSource, openStudio } from './studio.ts';
 
 test('assembly-to-JavaScript mapping and generated module are real', async ({ page }) => {
   await openStudio(page);
+  await goToSource(page);
   await page.locator('.cm-content').click();
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText('print(2+3);');

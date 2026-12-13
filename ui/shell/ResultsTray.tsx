@@ -5,7 +5,7 @@ import type { SemanticResult } from '../../core/semantic/model.ts';
 import type { JsArtifact } from '../../core/target/jsgen.ts';
 import type { ExecutionState } from '../runtime/useExecution.ts';
 import { CanvasDock, SymbolDock, TokenDock } from '../views/Docks.tsx';
-import { ChevronIcon } from './icons.tsx';
+import { ChevronIcon, PanelBottomIcon } from './icons.tsx';
 import { EASE } from './motion.ts';
 
 export type ResultTab = 'tokens' | 'symbols' | 'canvas';
@@ -26,6 +26,8 @@ export interface ResultsTrayProps {
   onStop: () => void;
   onRestart: () => void;
   onSpeed: (value: number) => void;
+  maximized: boolean;
+  onToggleMaximize: () => void;
 }
 
 /**
@@ -49,29 +51,39 @@ export function ResultsTray({
   onStop,
   onRestart,
   onSpeed,
+  maximized,
+  onToggleMaximize,
 }: ResultsTrayProps) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<ResultTab>('tokens');
-  const runningRef = useRef(false);
+  const activeRef = useRef(false);
 
   const running = execution.status !== 'idle';
+  const active =
+    execution.status === 'starting' ||
+    execution.status === 'running' ||
+    execution.status === 'paused';
 
+  /*
+   * Keyed on the status itself rather than a derived "is it not idle" boolean:
+   * a finished run settles at 'stopped', so that boolean would stay true and
+   * the second Run would never re-open the tray or show the canvas again.
+   */
   useEffect(() => {
-    if (running) {
-      runningRef.current = true;
-      setOpen(true);
-      setTab('canvas');
-    }
-  }, [running]);
+    activeRef.current = active;
+    if (!active) return;
+    setOpen(true);
+    setTab('canvas');
+  }, [active]);
 
   useEffect(() => {
     if (!lexResult) return;
     setOpen(true);
-    if (!runningRef.current) setTab('tokens');
+    if (!activeRef.current) setTab('tokens');
   }, [lexResult]);
 
   useEffect(() => {
-    if (!semanticResult || runningRef.current) return;
+    if (!semanticResult || activeRef.current) return;
     setTab((current) => (current === 'canvas' ? 'symbols' : current));
   }, [semanticResult]);
 
@@ -145,6 +157,20 @@ export function ResultsTray({
 
         <button
           type="button"
+          className="tray-maximize"
+          aria-pressed={maximized}
+          aria-label={maximized ? 'Restore results height' : 'Maximize results'}
+          title={maximized ? 'Restore results height' : 'Maximize results'}
+          onClick={() => {
+            setOpen(true);
+            onToggleMaximize();
+          }}
+        >
+          <PanelBottomIcon />
+        </button>
+
+        <button
+          type="button"
           className="tray-toggle"
           aria-expanded={open}
           aria-label={open ? 'Collapse results' : 'Expand results'}
@@ -157,15 +183,28 @@ export function ResultsTray({
       <AnimatePresence initial={false}>
         {open ? (
           <motion.div
-            className="results-body"
-            role="tabpanel"
-            aria-label={`${tab} results`}
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 4 }}
-            transition={{ duration: 0.2, ease: EASE }}
+            className="results-shell"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{
+              height: { duration: 0.34, ease: EASE },
+              opacity: { duration: 0.2, ease: EASE },
+            }}
           >
-            {panel}
+            <div className="results-body" role="tabpanel" aria-label={`${tab} results`}>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={tab}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.18, ease: EASE }}
+                >
+                  {panel}
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </motion.div>
         ) : null}
       </AnimatePresence>

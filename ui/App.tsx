@@ -48,7 +48,8 @@ import { ReleaseView } from './views/ReleaseView.tsx';
 import type { PhaseStatusRow } from './views/DiagnosticsView.tsx';
 import { PhaseView } from './views/PhaseView.tsx';
 import { ResultsTray } from './shell/ResultsTray.tsx';
-import { pageTransition } from './shell/motion.ts';
+import { pageTransition, prefersReducedMotion } from './shell/motion.ts';
+import gsap from 'gsap';
 import { StatusBar } from './views/Docks.tsx';
 import { analyze } from '../core/semantic/analyzer.ts';
 import { generateTac } from '../core/icg/generate.ts';
@@ -125,6 +126,16 @@ export function App() {
   const [fileName, setFileName] = useState('animation.pxl');
   const [savedSource, setSavedSource] = useState(DEMO_SOURCE);
   const [message, setMessage] = useState('');
+
+  /*
+   * The toast reports the last action and then clears itself, so a stale
+   * "ok" pill cannot sit over the editor indefinitely.
+   */
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => setMessage(''), 4500);
+    return () => window.clearTimeout(timer);
+  }, [message]);
   const [runId, setRunId] = useState(() => createRunId());
   const [lexResult, setLexResult] = useState<LexResult | null>(null);
   const [lexStatus, setLexStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
@@ -155,7 +166,8 @@ export function App() {
   const dirty = source !== savedSource;
   const homeSection = HOME_SECTIONS[view];
   const navLocation = useMemo(() => findNavItem(view), [view]);
-  const editorCollapsed = editorHeight <= MIN_EDITOR_HEIGHT + 2;
+  const sourceView = view === 'source';
+  const editorCollapsed = !sourceView || editorHeight <= MIN_EDITOR_HEIGHT + 2;
   const lineCount = useMemo(() => source.split(/\r\n|\r|\n/).length, [source]);
 
   const navigate = useCallback((next: ViewId) => {
@@ -164,6 +176,7 @@ export function App() {
       setSplashOpen(true);
       return;
     }
+    if (next === 'source') setEditorHeight((current) => Math.max(current, 58));
     setView(next);
   }, []);
 
@@ -736,35 +749,101 @@ export function App() {
     }
   }
 
+  const mainRef = useRef<HTMLElement | null>(null);
+  const heightProxy = useRef({ value: editorHeight });
+
+  /** Writes the editor height as a CSS variable — no React render involved. */
+  const writeEditorHeight = useCallback((value: number) => {
+    mainRef.current?.style.setProperty('--editor-h', `${value}vh`);
+  }, []);
+
+  /** GSAP-driven collapse/expand so the panel settles instead of snapping. */
+  const animateEditorHeight = useCallback(
+    (target: number) => {
+      if (prefersReducedMotion()) {
+        writeEditorHeight(target);
+        safeSetEditorHeight(target);
+        setEditorHeight(target);
+        return;
+      }
+      gsap.killTweensOf(heightProxy.current);
+      gsap.to(heightProxy.current, {
+        value: target,
+        duration: 0.42,
+        ease: 'power3.out',
+        onUpdate: () => writeEditorHeight(heightProxy.current.value),
+        onComplete: () => {
+          writeEditorHeight(target);
+          safeSetEditorHeight(target);
+          setEditorHeight(target);
+        },
+      });
+    },
+    [writeEditorHeight],
+  );
+
+  useEffect(() => {
+    heightProxy.current.value = editorHeight;
+    writeEditorHeight(editorHeight);
+  }, [editorHeight, writeEditorHeight]);
+
   const startEditorResize = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     event.preventDefault();
+    const handle = event.currentTarget;
+    // Pointer capture keeps the drag alive over the editor and the tray, so the
+    // gesture never drops when the cursor leaves the 7px handle.
+    handle.setPointerCapture(event.pointerId);
+
     const startY = event.clientY;
     const startHeight = editorHeight;
+    let latest = startHeight;
+    let frame: number | null = null;
+
+    gsap.killTweensOf(heightProxy.current);
     document.body.classList.add('is-resizing');
+
+    // Dragging writes one CSS variable per animation frame. React state is only
+    // committed on pointerup, so the token table is not re-rendered on every
+    // pointermove — that re-render storm was the visible lag.
+    const paint = () => {
+      frame = null;
+      writeEditorHeight(latest);
+    };
+
     const onMove = (moveEvent: PointerEvent) => {
       const delta = ((moveEvent.clientY - startY) / window.innerHeight) * 100;
-      setEditorHeight(clampEditorHeight(startHeight + delta));
+      latest = clampEditorHeight(startHeight + delta);
+      if (frame === null) frame = requestAnimationFrame(paint);
     };
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
+
+    const finish = () => {
+      handle.removeEventListener('pointermove', onMove);
+      handle.removeEventListener('pointerup', finish);
+      handle.removeEventListener('pointercancel', finish);
+      if (frame !== null) cancelAnimationFrame(frame);
       document.body.classList.remove('is-resizing');
-      setEditorHeight((current) => {
-        safeSetEditorHeight(current);
-        return current;
-      });
+      if (handle.hasPointerCapture(event.pointerId)) {
+        handle.releasePointerCapture(event.pointerId);
+      }
+      const settled = Math.round(latest);
+      writeEditorHeight(settled);
+      safeSetEditorHeight(settled);
+      setEditorHeight(settled);
     };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+
+    handle.addEventListener('pointermove', onMove);
+    handle.addEventListener('pointerup', finish);
+    handle.addEventListener('pointercancel', finish);
   };
 
   const toggleEditorHeight = () => {
-    setEditorHeight((current) => {
-      const next = current <= MIN_EDITOR_HEIGHT + 2 ? DEFAULT_EDITOR_HEIGHT : MIN_EDITOR_HEIGHT;
-      safeSetEditorHeight(next);
-      return next;
-    });
+    const collapsedNow = editorHeight <= MIN_EDITOR_HEIGHT + 2;
+    animateEditorHeight(collapsedNow ? DEFAULT_EDITOR_HEIGHT : MIN_EDITOR_HEIGHT);
+  };
+
+  const nudgeEditorHeight = (direction: 1 | -1) => {
+    animateEditorHeight(clampEditorHeight(Math.round(editorHeight) + direction * 2));
   };
 
   useEffect(() => {
@@ -843,6 +922,32 @@ export function App() {
     targetStatus,
   ]);
 
+  const totalErrors =
+    (lexResult?.diagnostics.length ?? 0) +
+    (parseResult?.diagnostics.length ?? 0) +
+    (semanticResult?.stats.errorCount ?? 0) +
+    (icgResult ? icgResult.generation.diagnostics.length + icgResult.cfg.errors.length : 0) +
+    (optimizeResult
+      ? optimizeResult.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length
+      : 0) +
+    (targetResult
+      ? targetResult.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length
+      : 0) +
+    (assemblyArtifacts
+      ? assemblyArtifacts.emit.diagnostics.length +
+        assemblyArtifacts.assembled.diagnostics.length +
+        (assemblyArtifacts.js?.diagnostics.length ?? 0)
+      : 0) +
+    (execution.state.error ? 1 : 0);
+
+  const handleToggleEditor = () => {
+    if (!sourceView) {
+      navigate('source');
+      return;
+    }
+    toggleEditorHeight();
+  };
+
   const handleDontShowAgain = () => {
     safeSetSkip();
   };
@@ -875,24 +980,26 @@ export function App() {
         onRun={handleRun}
         onExportHtml={handleExportHtml}
         onOpenPalette={() => setPaletteOpen(true)}
-        onToggleEditor={toggleEditorHeight}
+        onToggleEditor={handleToggleEditor}
         editorCollapsed={editorCollapsed}
         canRun
         canExportHtml={jsStatus === 'ok' && assemblyArtifacts?.js?.status === 'ok'}
         fileInputRef={fileInputRef}
         onFileChosen={handleFileChosen}
         message={message}
+        onDismissMessage={() => setMessage('')}
         buildStatus={buildStatus}
       />
 
       <div className="workspace">
         <Sidebar activeView={view} onSelect={navigate} statusByView={statusByView} />
 
-        <main className="main-column">
+        <main ref={mainRef} className={sourceView ? 'main-column source-mode' : 'main-column'}>
+          {sourceView ? (
+            <>
           <section
             className="editor-panel"
             aria-label="Source editor"
-            style={{ height: `${editorHeight}vh` }}
           >
             <header className="panel-bar">
               <span className="panel-file">
@@ -932,11 +1039,7 @@ export function App() {
             onKeyDown={(event) => {
               if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
               event.preventDefault();
-              setEditorHeight((current) => {
-                const next = clampEditorHeight(current + (event.key === 'ArrowDown' ? 2 : -2));
-                safeSetEditorHeight(next);
-                return next;
-              });
+              nudgeEditorHeight(event.key === 'ArrowDown' ? 1 : -1);
             }}
           >
             <span className="split-grip" aria-hidden="true">
@@ -944,6 +1047,10 @@ export function App() {
             </span>
           </div>
 
+            </>
+          ) : null}
+
+          {sourceView ? null : (
           <section className="phase-area" aria-label="Phase view">
             <motion.div
                 key={view}
@@ -959,6 +1066,13 @@ export function App() {
                 onNavigate={(destination) => navigate(destination)}
                 onLoadExample={(text) => loadSource(text, 'example.pxl')}
                 pipelineStatus={pipelineStatus}
+                buildStatus={buildStatus}
+                runStatus={execution.state.status}
+                tokenCount={lexResult?.tokenCount ?? 0}
+                symbolCount={semanticResult?.stats.symbolCount ?? 0}
+                errorCount={totalErrors}
+                onCompile={handleCompile}
+                onRun={handleRun}
               />
             ) : lexMode ? (
               <LexView
@@ -1111,7 +1225,10 @@ export function App() {
             )}
             </motion.div>
           </section>
+          )}
 
+          {sourceView ? (
+            <>
           <ResultsTray
             lexResult={lexResult}
             semanticResult={semanticResult}
@@ -1128,7 +1245,11 @@ export function App() {
             onStop={execution.stop}
             onRestart={execution.restart}
             onSpeed={execution.setSpeed}
+            maximized={editorHeight <= MIN_EDITOR_HEIGHT + 2}
+            onToggleMaximize={toggleEditorHeight}
           />
+            </>
+          ) : null}
         </main>
       </div>
 
@@ -1150,24 +1271,7 @@ export function App() {
               ? 'not-run'
               : 'ok'
         }
-        errorCount={
-          (lexResult?.diagnostics.length ?? 0) +
-          (parseResult?.diagnostics.length ?? 0) +
-          (semanticResult?.stats.errorCount ?? 0) +
-          (icgResult ? icgResult.generation.diagnostics.length + icgResult.cfg.errors.length : 0) +
-          (optimizeResult
-            ? optimizeResult.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length
-            : 0) +
-          (targetResult
-            ? targetResult.diagnostics.filter((diagnostic) => diagnostic.severity === 'error').length
-            : 0) +
-          (assemblyArtifacts
-            ? assemblyArtifacts.emit.diagnostics.length +
-              assemblyArtifacts.assembled.diagnostics.length +
-              (assemblyArtifacts.js?.diagnostics.length ?? 0)
-            : 0) +
-          (execution.state.error ? 1 : 0)
-        }
+        errorCount={totalErrors}
         symbolCount={semanticResult?.stats.symbolCount ?? 0}
         onOpenErrors={() =>
           navigate(

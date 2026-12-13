@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { NAV_GROUPS } from '../../ui/navigation.ts';
-import { openStudio } from './studio.ts';
+import { expectRealDestination, goToSource, openStudio } from './studio.ts';
 
 async function openCompiledStudio(page: Page) {
   await openStudio(page);
@@ -46,6 +46,7 @@ test('evaluation dashboard: checklist, viva, demo, self-test and cheat sheets', 
 
 test('diagnostic catalogue and origin inspector use real current artifacts', async ({ page }) => {
   await openStudio(page);
+  await goToSource(page);
   await page.getByTestId('topbar-run').click();
   await expect(page.getByTestId('canvas-status')).toContainText('frame');
   await page.waitForTimeout(400);
@@ -78,6 +79,7 @@ test('diagnostic catalogue and origin inspector use real current artifacts', asy
 
 test('diagnostic catalogue shows real errors, source caret and phase stop', async ({ page }) => {
   await openStudio(page);
+  await goToSource(page);
   await page.locator('.cm-content').click();
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText('let x:int = @;');
@@ -126,8 +128,7 @@ test('every sidebar destination resolves to a real page', async ({ page }) => {
     if ((await title.getAttribute('aria-expanded')) !== 'true') await title.click();
     for (const item of group.items) {
       await page.locator('.nav-item').filter({ hasText: item.label }).first().click();
-      await expect(page.locator('.phase-area h1, .phase-area h2').first()).toBeVisible();
-      await expect(page.locator('.phase-area')).not.toContainText('Planned for');
+      await expectRealDestination(page);
     }
   }
 });

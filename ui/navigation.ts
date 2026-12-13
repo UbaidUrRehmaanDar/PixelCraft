@@ -1,5 +1,6 @@
 export type ViewId =
   | 'home'
+  | 'source'
   | 'project'
   | 'splash'
   | 'keywords'
@@ -90,6 +91,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: 'Home',
     items: [
       { id: 'home', label: 'Workspace' },
+      { id: 'source', label: 'Source & run' },
       { id: 'project', label: 'Project overview' },
     ],
   },
