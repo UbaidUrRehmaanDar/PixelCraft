@@ -36,6 +36,44 @@ function instructionText(instruction: AsmInstruction): string {
   return `${instruction.opcode}${instruction.operands.length > 0 ? ` ${instruction.operands.map(operandText).join(', ')}` : ''}`;
 }
 
+function AssemblyLineText({ line }: { line: string }) {
+  if (line.trim() === '') return <> </>;
+  const semi = line.indexOf(';');
+  const code = semi >= 0 ? line.slice(0, semi) : line;
+  const comment = semi >= 0 ? line.slice(semi) : '';
+  const labelMatch = /^(\s*)([A-Za-z_][\w.]*):/.exec(code);
+  const rest = labelMatch ? code.slice(labelMatch[0].length) : code;
+  const tokens = rest.split(/(\s+|,)/);
+  let firstWord = true;
+  return (
+    <>
+      {labelMatch ? (
+        <>
+          {labelMatch[1]}
+          <span className="asm-label">{labelMatch[2]}:</span>
+        </>
+      ) : null}
+      {tokens.map((token, index) => {
+        if (token.trim() === '' || token === ',') return <span key={index}>{token}</span>;
+        let cls = 'asm-token';
+        if (/^(R[0-7]|G\d+|S\d+)$/.test(token)) cls = 'asm-register';
+        else if (/^-?\d+$/.test(token)) cls = 'asm-number';
+        else if (/^".*"$/.test(token)) cls = 'asm-string';
+        else if (firstWord) {
+          cls = 'asm-opcode';
+          firstWord = false;
+        }
+        return (
+          <span key={index} className={cls}>
+            {token}
+          </span>
+        );
+      })}
+      {comment ? <span className="asm-comment">{comment}</span> : null}
+    </>
+  );
+}
+
 function AssemblyLines({ text }: { text: string }) {
   return (
     <div className="table-wrap">
@@ -44,7 +82,7 @@ function AssemblyLines({ text }: { text: string }) {
           {text.split(/\r\n|\r|\n/).map((line, index) => (
             <tr key={index}>
               <td className="asm-line-number">{index + 1}</td>
-              <td><code>{line || ' '}</code></td>
+              <td><code><AssemblyLineText line={line} /></code></td>
             </tr>
           ))}
         </tbody>

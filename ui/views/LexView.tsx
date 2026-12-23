@@ -1,5 +1,15 @@
 import { useMemo, useState } from 'react';
 import type { LexResult, Token } from '../../core/lexer/tokens.ts';
+import { supportsInteractiveFlow } from '../diagrams/FlowGraph.tsx';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 
 export type LexMode = 'tokens' | 'summary' | 'line-dfa' | 'errors';
 
@@ -17,6 +27,59 @@ function kindCategory(kind: string): string {
   if (kind === 'STRING_LIT') return 'string';
   if (kind === 'EOF') return 'eof';
   return 'operator/punctuation';
+}
+
+function TokenCharts({ result }: { result: LexResult }) {
+  if (!supportsInteractiveFlow()) return null;
+  const categoryCounts = new Map<string, number>();
+  const lineCounts = new Map<number, number>();
+  for (const token of result.tokens) {
+    if (token.kind === 'EOF') continue;
+    const category = kindCategory(token.kind);
+    categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
+    lineCounts.set(token.span.line, (lineCounts.get(token.span.line) ?? 0) + 1);
+  }
+  const categoryData = [...categoryCounts.entries()]
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
+  const lineData = [...lineCounts.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([line, tokens]) => ({ line: `L${line}`, tokens }));
+  if (categoryData.length === 0) return null;
+  return (
+    <div className="two-col">
+      <section className="panel">
+        <h3>Tokens by category</h3>
+        <p className="result-count">Real token classes from the current scan (EOF excluded).</p>
+        <div className="chart-frame" style={{ width: '100%', height: 260 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={categoryData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e9ecf1" />
+              <XAxis dataKey="name" tick={{ fontSize: 11 }} interval={0} angle={-16} height={48} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+              <Tooltip />
+              <Bar dataKey="value" name="Tokens" fill="#0043ca" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+      <section className="panel">
+        <h3>Tokens per source line</h3>
+        <p className="result-count">Counted from real token spans.</p>
+        <div className="chart-frame" style={{ width: '100%', height: 260 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={lineData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#e9ecf1" />
+              <XAxis dataKey="line" tick={{ fontSize: 11 }} />
+              <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+              <Tooltip />
+              <Bar dataKey="tokens" name="Tokens" fill="#7c3aed" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+    </div>
+  );
 }
 
 export function LexView({ mode, result, onBack, onTokenClick }: LexViewProps) {
@@ -142,6 +205,7 @@ export function LexView({ mode, result, onBack, onTokenClick }: LexViewProps) {
               <p className="result-count">
                 {result.tokenCount} tokens in total; denominator excludes EOF and trivia.
               </p>
+              <TokenCharts result={result} />
               <div className="bar-list">
                 {summary.map(([kind, count]) => (
                   <div className="bar-row" key={kind}>

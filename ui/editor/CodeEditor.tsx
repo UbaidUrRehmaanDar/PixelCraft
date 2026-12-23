@@ -15,20 +15,20 @@ export interface CodeEditorProps {
 const editorTheme = EditorView.theme(
   {
     '&': {
-      color: '#000018',
-      backgroundColor: '#ffffff',
+      color: 'var(--code-fg)',
+      backgroundColor: 'var(--code-bg)',
       fontSize: '14px',
       height: '100%',
     },
     '.cm-content': {
       fontFamily: "'Geist Mono Variable', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
       padding: '12px 0',
-      caretColor: '#1078ff',
+      caretColor: 'var(--code-caret)',
     },
     '.cm-gutters': {
-      backgroundColor: '#f7f9fe',
-      // 5.1:1 against #f7f9fe at 14px (WCAG AA body text).
-      color: '#64748b',
+      backgroundColor: 'var(--code-gutter-bg)',
+      // Token pairs keep at least 5:1 contrast at 14px in both themes.
+      color: 'var(--code-gutter-fg)',
       border: 'none',
     },
     '.cm-activeLine': { backgroundColor: 'rgba(16, 120, 255, 0.05)' },
@@ -36,15 +36,15 @@ const editorTheme = EditorView.theme(
     '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': {
       backgroundColor: 'rgba(16, 120, 255, 0.16)',
     },
-    '.cm-keyword': { color: '#0a5fd6', fontWeight: '500' },
-    '.cm-variableName': { color: '#000018' },
-    '.cm-number': { color: '#a15c00' },
-    '.cm-string': { color: '#157a3b' },
-    '.cm-string.cm-invalid': { color: '#c02626', textDecoration: 'underline wavy' },
-    '.cm-comment': { color: '#64748b' },
-    '.cm-operator': { color: '#475569' },
-    '.cm-punctuation': { color: '#64748b' },
-    '.cm-invalid': { color: '#c02626', textDecoration: 'underline wavy' },
+    '.cm-keyword': { color: 'var(--code-keyword)', fontWeight: '500' },
+    '.cm-variableName': { color: 'var(--code-variable)' },
+    '.cm-number': { color: 'var(--code-number)' },
+    '.cm-string': { color: 'var(--code-string)' },
+    '.cm-string.cm-invalid': { color: 'var(--code-invalid)', textDecoration: 'underline wavy' },
+    '.cm-comment': { color: 'var(--code-comment)' },
+    '.cm-operator': { color: 'var(--code-operator)' },
+    '.cm-punctuation': { color: 'var(--code-punctuation)' },
+    '.cm-invalid': { color: 'var(--code-invalid)', textDecoration: 'underline wavy' },
   },
   { dark: true },
 );

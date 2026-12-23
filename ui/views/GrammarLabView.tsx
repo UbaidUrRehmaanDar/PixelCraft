@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   type Grammar,
   grammarToText,
@@ -22,8 +22,10 @@ import {
   formatLrItem,
   lrActions,
   lrGoto,
+  runLr,
   type LrKind,
   type LrResult,
+  type LrRunResult,
 } from '../../core/grammar/lr.ts';
 import {
   computeOperatorPrecedence,
@@ -41,8 +43,9 @@ import {
   GrammarTransformError,
   type TransformResult,
 } from '../../core/grammar/transforms.ts';
-import { GRAMMAR_PRESETS, getPreset } from '../../core/grammar/presets.ts';
-import { AutomatonGraph, type GraphEdge, type GraphNode } from '../diagrams/AutomatonGraph.tsx';
+import { GRAMMAR_PRESETS, PIXELCRAFT_PRESET_ID, getPreset } from '../../core/grammar/presets.ts';
+import type { GraphEdge, GraphNode } from '../diagrams/AutomatonGraph.tsx';
+import { FlowGraph, flowEdgeKey } from '../diagrams/FlowGraph.tsx';
 
 export type AnalysisKind =
   | 'first-follow'
@@ -60,6 +63,7 @@ interface LabState {
   ll1?: Ll1Result;
   ll1Run?: Ll1RunResult;
   lr?: LrResult;
+  lrRun?: LrRunResult;
   operator?: OperatorPrecedenceResult;
   operatorRun?: OpParseResult;
   ambiguity?: AmbiguityResult;
@@ -104,52 +108,78 @@ export function GrammarLabView({
   onBack,
   initialAnalysis = 'll1',
   initialPreset,
+  initialInput,
+  programInput,
   heading = 'Paste any grammar',
 }: {
   onBack: () => void;
   initialAnalysis?: AnalysisKind;
+  initialInput?: string;
+  programInput?: string;
   initialPreset?: string;
   heading?: string;
 }) {
-  const initial = getPreset(initialPreset ?? '') ?? GRAMMAR_PRESETS[0];
+  const initial =
+    getPreset(initialPreset ?? '') ?? getPreset('ll-expression') ?? GRAMMAR_PRESETS[0];
   const [presetId, setPresetId] = useState(initial.id);
   const [grammarText, setGrammarText] = useState(initial.grammar);
-  const [inputText, setInputText] = useState('id + id * id');
+  const [inputText, setInputText] = useState(initialInput ?? 'id + id * id');
   const [analysis, setAnalysis] = useState<AnalysisKind>(initialAnalysis);
   const [state, setState] = useState<LabState | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [ll1Step, setLl1Step] = useState(0);
+  const [lrStep, setLrStep] = useState(0);
 
-  const analyze = () => {
+  const analyzeText = (
+    grammarText: string,
+    nextInputText: string,
+    nextAnalysis: AnalysisKind,
+  ) => {
     setError(null);
     try {
       const grammar = parseGrammarText(grammarText);
       const firstFollow = computeFirstFollow(grammar);
       const next: LabState = { grammar, firstFollow };
-      if (analysis === 'll1') {
+      if (nextAnalysis === 'll1') {
         const ll1 = buildLl1Table(grammar);
         next.ll1 = ll1;
-        next.ll1Run = runLl1(grammar, ll1, tokenizeLabInput(inputText, grammar.terminals));
-      } else if (analysis === 'operator') {
+        next.ll1Run = runLl1(grammar, ll1, tokenizeLabInput(nextInputText, grammar.terminals));
+      } else if (nextAnalysis === 'operator') {
         const operator = computeOperatorPrecedence(grammar);
         next.operator = operator;
         if (operator.eligible) {
           next.operatorRun = parseOperatorPrecedence(
             grammar,
             operator,
-            tokenizeLabInput(inputText, grammar.terminals),
+            tokenizeLabInput(nextInputText, grammar.terminals),
           );
         }
-      } else if (analysis === 'ambiguity') {
+      } else if (nextAnalysis === 'ambiguity') {
         next.ambiguity = findAmbiguityWitness(grammar);
-      } else if (analysis !== 'first-follow') {
-        next.lr = buildLr(grammar, analysis as LrKind);
+      } else if (nextAnalysis !== 'first-follow') {
+        const lr = buildLr(grammar, nextAnalysis as LrKind);
+        next.lr = lr;
+        next.lrRun = runLr(lr, tokenizeLabInput(nextInputText, grammar.terminals));
       }
+      setLl1Step(0);
+      setLrStep(0);
       setState(next);
     } catch (caught) {
       setState(null);
       setError((caught as Error).message);
     }
   };
+
+  const analyze = () => analyzeText(grammarText, inputText, analysis);
+
+  useEffect(() => {
+    if (!initialPreset) return;
+    const nextInput =
+      presetId === PIXELCRAFT_PRESET_ID && programInput ? programInput : inputText;
+    if (nextInput !== inputText) setInputText(nextInput);
+    analyzeText(grammarText, nextInput, analysis);
+    // Runs when a phase page opens and whenever a compile changes the program tokens.
+  }, [programInput]);
 
   const applyTransform = (kind: 'left-recursion' | 'left-factor') => {
     setError(null);
@@ -175,6 +205,7 @@ export function GrammarLabView({
     if (!preset) return;
     setPresetId(id);
     setGrammarText(preset.grammar);
+    if (id === PIXELCRAFT_PRESET_ID && programInput) setInputText(programInput);
     setState(null);
     setError(null);
   };
@@ -184,6 +215,40 @@ export function GrammarLabView({
     () => (state ? tokenizeLabInput(inputText, state.grammar.terminals) : []),
     [state, inputText],
   );
+
+  const ll1Rows = state?.ll1Run?.rows ?? [];
+  const ll1Index = ll1Rows.length > 0 ? Math.min(ll1Step, ll1Rows.length - 1) : 0;
+  const ll1Current = ll1Rows[ll1Index] ?? null;
+  const ll1ActiveCell =
+    ll1Current && ll1Current.nonterminal
+      ? { nonterminal: ll1Current.nonterminal, terminal: ll1Current.terminal ?? '' }
+      : null;
+
+  const lrRows = state?.lrRun?.rows ?? [];
+  const lrIndex = lrRows.length > 0 ? Math.min(lrStep, lrRows.length - 1) : 0;
+  const lrCurrent = lrRows[lrIndex] ?? null;
+  const lrActiveNode =
+    lrCurrent && lrCurrent.toState !== undefined
+      ? `I${lrCurrent.toState}`
+      : lrCurrent
+        ? `I${lrCurrent.state}`
+        : null;
+  let lrActiveEdgeKey: string | null = null;
+  if (
+    lrCurrent &&
+    lrCurrent.fromState !== undefined &&
+    lrCurrent.toState !== undefined &&
+    lrNodes
+  ) {
+    const from = `I${lrCurrent.fromState}`;
+    const to = `I${lrCurrent.toState}`;
+    const edgeIndex = lrNodes.edges.findIndex(
+      (edge) => edge.from === from && edge.to === to && (edge.label ?? '') === (lrCurrent.edgeSymbol ?? ''),
+    );
+    if (edgeIndex >= 0) {
+      lrActiveEdgeKey = flowEdgeKey(lrNodes.edges[edgeIndex], edgeIndex);
+    }
+  }
 
   return (
     <div className="phase-view">
@@ -355,35 +420,66 @@ export function GrammarLabView({
                     <tr>
                       <th scope="col">Nonterminal</th>
                       {state.ll1.columns.map((column) => (
-                        <th scope="col" key={column}>
+                        <th
+                          scope="col"
+                          key={column}
+                          className={
+                            ll1ActiveCell && ll1ActiveCell.terminal === column
+                              ? 'cell-active'
+                              : undefined
+                          }
+                        >
                           <code>{column}</code>
                         </th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {state.ll1.rows.map((row) => (
-                      <tr key={row}>
-                        <td>
-                          <code>{row}</code>
-                        </td>
-                        {state.ll1?.columns.map((column) => {
-                          const cell = ll1Cell(state.ll1 as Ll1Result, row, column);
-                          if (!cell) return <td key={column}>—</td>;
-                          return (
-                            <td key={column} className={cell.conflict ? 'cell-conflict' : ''}>
-                              <code>
-                                {cell.actions.map((action) => `P${action.production.id}`).join(' / ')}
-                              </code>
-                              <br />
-                              <small>
-                                {cell.conflict ? cell.conflict.kind : cell.actions[0]?.reason}
-                              </small>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
+                    {state.ll1.rows.map((row) => {
+                      const rowActive =
+                        ll1ActiveCell !== null && ll1ActiveCell.nonterminal === row;
+                      return (
+                        <tr key={row} className={rowActive ? 'selected-row' : undefined}>
+                          <td className={rowActive ? 'cell-active' : undefined}>
+                            <code>{row}</code>
+                          </td>
+                          {state.ll1?.columns.map((column) => {
+                            const cell = ll1Cell(state.ll1 as Ll1Result, row, column);
+                            const active =
+                              rowActive && ll1ActiveCell?.terminal === column
+                                ? 'cell-active'
+                                : '';
+                            if (!cell) {
+                              return (
+                                <td key={column} className={active || undefined}>
+                                  —
+                                </td>
+                              );
+                            }
+                            return (
+                              <td
+                                key={column}
+                                className={
+                                  [cell.conflict ? 'cell-conflict' : '', active]
+                                    .filter(Boolean)
+                                    .join(' ') || undefined
+                                }
+                              >
+                                <code>
+                                  {cell.actions
+                                    .map((action) => `P${action.production.id}`)
+                                    .join(' / ')}
+                                </code>
+                                <br />
+                                <small>
+                                  {cell.conflict ? cell.conflict.kind : cell.actions[0]?.reason}
+                                </small>
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -415,6 +511,32 @@ export function GrammarLabView({
                     </strong>
                     {state.ll1Run.error ? `: ${state.ll1Run.error}` : ''}
                   </p>
+                  {ll1Rows.length > 0 ? (
+                    <div className="grammar-lab-actions">
+                      <button
+                        type="button"
+                        className="button small"
+                        onClick={() => setLl1Step(Math.max(0, ll1Index - 1))}
+                        disabled={ll1Index <= 0}
+                      >
+                        Prev step
+                      </button>
+                      <button
+                        type="button"
+                        className="button small"
+                        onClick={() => setLl1Step(Math.min(ll1Rows.length - 1, ll1Index + 1))}
+                        disabled={ll1Index >= ll1Rows.length - 1}
+                      >
+                        Next step
+                      </button>
+                      <span className="result-count">
+                        Step {ll1Index + 1} of {ll1Rows.length}
+                        {ll1Current?.nonterminal
+                          ? ` · M[${ll1Current.nonterminal}, ${ll1Current.terminal}] → ${ll1Current.action}`
+                          : ` · ${ll1Current?.action ?? ''}`}
+                      </span>
+                    </div>
+                  ) : null}
                   <div className="table-wrap">
                     <table>
                       <thead>
@@ -427,9 +549,22 @@ export function GrammarLabView({
                         </tr>
                       </thead>
                       <tbody>
-                        {state.ll1Run.rows.slice(0, 120).map((row) => (
-                          <tr key={row.step}>
-                            <td>{row.step}</td>
+                        {state.ll1Run.rows.slice(0, 120).map((row, index) => (
+                          <tr
+                            key={row.step}
+                            className={index === ll1Index ? 'selected-row' : undefined}
+                            onClick={() => setLl1Step(index)}
+                          >
+                            <td>
+                              <button
+                                type="button"
+                                className="link-button"
+                                onClick={() => setLl1Step(index)}
+                                aria-label={`Inspect LL(1) step ${row.step}`}
+                              >
+                                {row.step}
+                              </button>
+                            </td>
                             <td>
                               <code>{row.stack}</code>
                             </td>
@@ -468,11 +603,16 @@ export function GrammarLabView({
                 </span>
               </div>
               {lrNodes ? (
-                <AutomatonGraph
+                <FlowGraph
                   title={`${ANALYSIS_LABELS[state.lr.kind]} automaton`}
                   startId="I0"
                   nodes={lrNodes.nodes}
                   edges={lrNodes.edges}
+                  direction="RIGHT"
+                  height={460}
+                  activeNodeIds={lrActiveNode ? [lrActiveNode] : []}
+                  activeEdgeKey={lrActiveEdgeKey}
+                  emptyMessage="This grammar produces no reachable LR states."
                 />
               ) : null}
               <h3>ACTION / GOTO</h3>
@@ -482,57 +622,175 @@ export function GrammarLabView({
                     <tr>
                       <th scope="col">State</th>
                       {state.lr.terminals.map((terminal) => (
-                        <th scope="col" key={`a-${terminal}`}>
+                        <th
+                          scope="col"
+                          key={`a-${terminal}`}
+                          className={
+                            lrCurrent && lrCurrent.symbol === terminal ? 'cell-active' : undefined
+                          }
+                        >
                           <code>{terminal}</code>
                         </th>
                       ))}
                       {state.lr.nonterminals.map((nonterminal) => (
-                        <th scope="col" key={`g-${nonterminal}`}>
+                        <th
+                          scope="col"
+                          key={`g-${nonterminal}`}
+                          className={
+                            lrCurrent &&
+                            lrCurrent.action === 'reduce' &&
+                            lrCurrent.edgeSymbol === nonterminal
+                              ? 'cell-active'
+                              : undefined
+                          }
+                        >
                           <code>{nonterminal}</code>
                         </th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
-                    {state.lr?.states.map((lrState) => (
-                      <tr key={lrState.id}>
-                        <td>
-                          <code>I{lrState.id}</code>
-                        </td>
-                        {state.lr?.terminals.map((terminal) => {
-                          const actions = lrActions(state.lr as LrResult, lrState.id, terminal);
-                          return (
-                            <td
-                              key={`a-${terminal}`}
-                              className={actions.length > 1 ? 'cell-conflict' : ''}
-                            >
-                              {actions.length > 0 ? (
-                                <code>{actions.map(actionText).join(' / ')}</code>
-                              ) : (
-                                '—'
-                              )}
-                            </td>
-                          );
-                        })}
-                        {state.lr?.nonterminals.map((nonterminal) => {
-                          const target = lrGoto(
-                            state.lr as LrResult,
-                            lrState.id,
-                            nonterminal,
-                          );
-                          return (
-                            <td key={`g-${nonterminal}`}>
-                              {target !== undefined ? <code>{target}</code> : '—'}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
+                    {state.lr?.states.map((lrState) => {
+                      const rowConsulted = lrCurrent !== null && lrCurrent.state === lrState.id;
+                      return (
+                        <tr
+                          key={lrState.id}
+                          className={rowConsulted ? 'selected-row' : undefined}
+                        >
+                          <td className={rowConsulted ? 'cell-active' : undefined}>
+                            <code>I{lrState.id}</code>
+                          </td>
+                          {state.lr?.terminals.map((terminal) => {
+                            const actions = lrActions(state.lr as LrResult, lrState.id, terminal);
+                            const active = rowConsulted && lrCurrent?.symbol === terminal;
+                            return (
+                              <td
+                                key={`a-${terminal}`}
+                                className={
+                                  [actions.length > 1 ? 'cell-conflict' : '', active ? 'cell-active' : '']
+                                    .filter(Boolean)
+                                    .join(' ') || undefined
+                                }
+                              >
+                                {actions.length > 0 ? (
+                                  <code>{actions.map(actionText).join(' / ')}</code>
+                                ) : (
+                                  '—'
+                                )}
+                              </td>
+                            );
+                          })}
+                          {state.lr?.nonterminals.map((nonterminal) => {
+                            const target = lrGoto(
+                              state.lr as LrResult,
+                              lrState.id,
+                              nonterminal,
+                            );
+                            const active =
+                              lrCurrent !== null &&
+                              lrCurrent.action === 'reduce' &&
+                              lrCurrent.fromState === lrState.id &&
+                              lrCurrent.edgeSymbol === nonterminal;
+                            return (
+                              <td
+                                key={`g-${nonterminal}`}
+                                className={active ? 'cell-active' : undefined}
+                              >
+                                {target !== undefined ? <code>{target}</code> : '—'}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
                
                   </tbody>
                 </table>
               </div>
-              {state.lr.conflicts.length > 0 ? (
+                            {state.lrRun ? (
+                <>
+                  <h3>LR driver</h3>
+                  <p>
+                    Input {JSON.stringify(inputText)} is{' '}
+                    <strong className={state.lrRun.accepted ? 'ok-text' : 'error-text'}>
+                      {state.lrRun.accepted ? 'accepted' : 'rejected'}
+                    </strong>
+                    {state.lrRun.error ? `: ${state.lrRun.error}` : ''}
+                  </p>
+                  {lrRows.length > 0 ? (
+                    <>
+                      <div className="grammar-lab-actions">
+                        <button
+                          type="button"
+                          className="button small"
+                          onClick={() => setLrStep(Math.max(0, lrIndex - 1))}
+                          disabled={lrIndex <= 0}
+                        >
+                          Prev step
+                        </button>
+                        <button
+                          type="button"
+                          className="button small"
+                          onClick={() => setLrStep(Math.min(lrRows.length - 1, lrIndex + 1))}
+                          disabled={lrIndex >= lrRows.length - 1}
+                        >
+                          Next step
+                        </button>
+                        <span className="result-count">
+                          Step {lrIndex + 1} of {lrRows.length} · ACTION[I{lrCurrent?.state},{' '}
+                          {lrCurrent?.symbol}] → {lrCurrent?.action}
+                        </span>
+                      </div>
+                      <div className="table-wrap">
+                        <table>
+                          <thead>
+                            <tr>
+                              <th scope="col">#</th>
+                              <th scope="col">State stack</th>
+                              <th scope="col">Symbols</th>
+                              <th scope="col">Input</th>
+                              <th scope="col">Action</th>
+                              <th scope="col">Production / transition</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {lrRows.slice(0, 200).map((row, index) => (
+                              <tr
+                                key={row.step}
+                                className={index === lrIndex ? 'selected-row' : undefined}
+                                onClick={() => setLrStep(index)}
+                              >
+                                <td>
+                                  <button
+                                    type="button"
+                                    className="link-button"
+                                    onClick={() => setLrStep(index)}
+                                    aria-label={`Inspect LR step ${row.step}`}
+                                  >
+                                    {row.step}
+                                  </button>
+                                </td>
+                                <td>
+                                  <code>{row.stateStack}</code>
+                                </td>
+                                <td>
+                                  <code>{row.symbolStack}</code>
+                                </td>
+                                <td>
+                                  <code>{row.input}</code>
+                                </td>
+                                <td>{row.action}</td>
+                                <td>{row.note ?? '—'}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+{state.lr.conflicts.length > 0 ? (
                 <ul className="diagnostic-list">
                   {state.lr.conflicts.map((conflict, index) => (
                     <li

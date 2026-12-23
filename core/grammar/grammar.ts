@@ -418,3 +418,34 @@ Primary        = INT_LIT | FLOAT_LIT | STRING_LIT | "true" | "false"
                | BuiltinVar | IDENT [ "(" [ ArgList ] ")" ] | ColorFn
                | "(" Expression ")" ;
 ColorFn        = ( "rgb" | "rgba" ) "(" [ ArgList ] ")" ;`;
+
+/** Parseable BNF text for the Grammar Lab, generated from the registry. */
+export function languageGrammarText(): string {
+  const byLhs = new Map<string, string[]>();
+  for (const production of PRODUCTIONS) {
+    const rhs =
+      production.rhs.length === 0
+        ? 'ε'
+        : production.rhs
+            .map((symbol) => {
+              if (symbol.kind === 'nonterminal') return symbol.name;
+              const display = TERMINAL_DISPLAY[symbol.name] ?? symbol.name;
+              return `'${display}'`;
+            })
+            .join(' ');
+    const alternatives = byLhs.get(production.lhs) ?? [];
+    alternatives.push(rhs);
+    byLhs.set(production.lhs, alternatives);
+  }
+  return [...byLhs.entries()]
+    .map(([lhs, alternatives]) => `${lhs} -> ${alternatives.join(' | ')}`)
+    .join('\n');
+}
+
+/** Map real scanner tokens to Grammar Lab terminal names for the language grammar. */
+export function tokensToGrammarInput(tokens: readonly { kind: string }[]): string {
+  return tokens
+    .filter((token) => token.kind !== 'EOF' && token.kind !== 'WS' && token.kind !== 'COMMENT')
+    .map((token) => TERMINAL_DISPLAY[token.kind] ?? token.kind)
+    .join(' ');
+}

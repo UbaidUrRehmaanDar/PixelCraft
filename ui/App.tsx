@@ -3,6 +3,8 @@ import { motion } from 'motion/react';
 import type { ChangeEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { createRunId } from '../core/common/ids.ts';
 import type { Diagnostic } from '../core/common/diagnostic.ts';
+import { tokensToGrammarInput } from '../core/grammar/grammar.ts';
+import { PIXELCRAFT_PRESET_ID } from '../core/grammar/presets.ts';
 import { CodeEditor } from './editor/CodeEditor.tsx';
 import { DEMO_SOURCE, EXAMPLES } from './editor/samples.ts';
 import { Sidebar } from './shell/Sidebar.tsx';
@@ -51,6 +53,7 @@ import { ResultsTray } from './shell/ResultsTray.tsx';
 import { pageTransition, prefersReducedMotion } from './shell/motion.ts';
 import gsap from 'gsap';
 import { StatusBar } from './views/Docks.tsx';
+import { applyTheme, getStoredTheme, storeTheme, type StudioTheme } from './theme.ts';
 import { analyze } from '../core/semantic/analyzer.ts';
 import { generateTac } from '../core/icg/generate.ts';
 import { buildCfg } from '../core/icg/cfg.ts';
@@ -67,6 +70,25 @@ const EDITOR_HEIGHT_KEY = 'pixelcraft.editor.height';
 const DEFAULT_EDITOR_HEIGHT = 22;
 const MIN_EDITOR_HEIGHT = 14;
 const MAX_EDITOR_HEIGHT = 72;
+const SOURCE_KEY = 'pixelcraft.source';
+const FILE_NAME_KEY = 'pixelcraft.filename';
+
+function safeGetStoredSource(): string {
+  try {
+    const stored = localStorage.getItem(SOURCE_KEY);
+    return stored && stored.length > 0 ? stored : DEMO_SOURCE;
+  } catch {
+    return DEMO_SOURCE;
+  }
+}
+
+function safeGetStoredFileName(): string {
+  try {
+    return localStorage.getItem(FILE_NAME_KEY) || 'animation.pxl';
+  } catch {
+    return 'animation.pxl';
+  }
+}
 
 function clampEditorHeight(value: number): number {
   return Math.min(MAX_EDITOR_HEIGHT, Math.max(MIN_EDITOR_HEIGHT, value));
@@ -121,10 +143,11 @@ const HOME_SECTIONS: Partial<Record<ViewId, HomeSection>> = {
 };
 
 export function App() {
+  const [theme, setTheme] = useState<StudioTheme>(getStoredTheme);
   const [view, setView] = useState<ViewId>('home');
-  const [source, setSource] = useState(DEMO_SOURCE);
-  const [fileName, setFileName] = useState('animation.pxl');
-  const [savedSource, setSavedSource] = useState(DEMO_SOURCE);
+  const [source, setSource] = useState(safeGetStoredSource);
+  const [fileName, setFileName] = useState(safeGetStoredFileName);
+  const [savedSource, setSavedSource] = useState(source);
   const [message, setMessage] = useState('');
 
   /*
@@ -154,10 +177,21 @@ export function App() {
   const [assemblyArtifacts, setAssemblyArtifacts] = useState<AssemblyArtifacts | null>(null);
   const [assemblyStatus, setAssemblyStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
   const [jsStatus, setJsStatus] = useState<'not-run' | 'ok' | 'error'>('not-run');
-  const [compiledSource, setCompiledSource] = useState(DEMO_SOURCE);
+  const [compiledSource, setCompiledSource] = useState(source);
+  const compiledSourceRef = useRef(source);
   const [splashOpen, setSplashOpen] = useState(() => !safeGetSkip());
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [editorHeight, setEditorHeight] = useState(() => safeGetEditorHeight());
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    const next: StudioTheme = theme === 'dark' ? 'light' : 'dark';
+    storeTheme(next);
+    setTheme(next);
+  };
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pendingRunRef = useRef(false);
   const execution = useExecution();
@@ -169,6 +203,10 @@ export function App() {
   const sourceView = view === 'source';
   const editorCollapsed = !sourceView || editorHeight <= MIN_EDITOR_HEIGHT + 2;
   const lineCount = useMemo(() => source.split(/\r\n|\r|\n/).length, [source]);
+  const programInput = useMemo(
+    () => (lexResult ? tokensToGrammarInput(lexResult.tokens) : ''),
+    [lexResult],
+  );
 
   const navigate = useCallback((next: ViewId) => {
     if (next === 'splash') {
@@ -184,7 +222,7 @@ export function App() {
     setSource(text);
     setSavedSource(text);
     setFileName(name);
-    setMessage(`Loaded ${name}. Press Compile to run the lexer and parser.`);
+    setMessage(`Loaded ${name}.`);
     setRunId(createRunId());
     setLexResult(null);
     setLexStatus('not-run');
@@ -320,7 +358,15 @@ export function App() {
   };
 
   const handleCompile = () => {
+    compiledSourceRef.current = source;
     setCompiledSource(source);
+    setOptimizeResult(null);
+    setOptimizeStatus('not-run');
+    setTargetResult(null);
+    setTargetStatus('not-run');
+    setAssemblyArtifacts(null);
+    setAssemblyStatus('not-run');
+    setJsStatus('not-run');
     const nextRunId = createRunId();
     setRunId(nextRunId);
     const result = lex(source);
@@ -411,6 +457,27 @@ export function App() {
       }
     }
   };
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SOURCE_KEY, source);
+      localStorage.setItem(FILE_NAME_KEY, fileName);
+    } catch {
+      /* storage may be blocked; the session still works */
+    }
+  }, [source, fileName]);
+
+  useEffect(() => {
+    if (source === compiledSource && lexStatus !== 'not-run') return;
+    const timer = window.setTimeout(() => {
+      // A manual Compile/Run may have compiled this exact source while the
+      // timer was pending; recompiling would invalidate the live run id.
+      if (compiledSourceRef.current === source) return;
+      handleCompile();
+    }, 450);
+    return () => window.clearTimeout(timer);
+    // Re-compiles the edited program so every page reflects the current source.
+  }, [source]);
 
   const handleTokenClick = (token: Token) => {
     setMessage(
@@ -635,23 +702,23 @@ export function App() {
     view === 'grammar-lab'
       ? { heading: 'Paste any grammar', analysis: 'll1' as const, preset: undefined }
       : view === 'ambiguity'
-        ? { heading: 'Ambiguity witness', analysis: 'ambiguity' as const, preset: 'ambiguous-expression' }
+        ? { heading: 'Ambiguity witness', analysis: 'ambiguity' as const, preset: PIXELCRAFT_PRESET_ID }
         : view === 'first-follow'
-          ? { heading: 'Nullable, FIRST and FOLLOW', analysis: 'first-follow' as const, preset: 'nullable-chain' }
+          ? { heading: 'Nullable, FIRST and FOLLOW', analysis: 'first-follow' as const, preset: PIXELCRAFT_PRESET_ID }
           : view === 'll1'
-            ? { heading: 'LL(1) table and driver', analysis: 'll1' as const, preset: 'll-expression' }
+            ? { heading: 'LL(1) table and driver', analysis: 'll1' as const, preset: PIXELCRAFT_PRESET_ID }
             : view === 'lr0'
-              ? { heading: 'LR(0) items', analysis: 'lr0' as const, preset: 'lr0' }
+              ? { heading: 'LR(0) items', analysis: 'lr0' as const, preset: PIXELCRAFT_PRESET_ID }
               : view === 'slr'
-                ? { heading: 'SLR(1) table', analysis: 'slr' as const, preset: 'slr-not-lr0' }
+                ? { heading: 'SLR(1) table', analysis: 'slr' as const, preset: PIXELCRAFT_PRESET_ID }
                 : view === 'clr'
-                  ? { heading: 'CLR(1) table', analysis: 'clr' as const, preset: 'clr-not-slr' }
+                  ? { heading: 'CLR(1) table', analysis: 'clr' as const, preset: PIXELCRAFT_PRESET_ID }
                   : view === 'lalr'
-                    ? { heading: 'LALR(1) table', analysis: 'lalr' as const, preset: 'clr-not-lalr' }
+                    ? { heading: 'LALR(1) table', analysis: 'lalr' as const, preset: PIXELCRAFT_PRESET_ID }
                     : view === 'operator-precedence'
-                      ? { heading: 'Operator precedence', analysis: 'operator' as const, preset: 'operator-grammar' }
+                      ? { heading: 'Operator precedence', analysis: 'operator' as const, preset: PIXELCRAFT_PRESET_ID }
                       : view === 'recursion'
-                        ? { heading: 'Left recursion and factoring', analysis: 'first-follow' as const, preset: 'direct-recursion' }
+                        ? { heading: 'Left recursion and factoring', analysis: 'first-follow' as const, preset: PIXELCRAFT_PRESET_ID }
                         : null;
 
   const optimizeMode: OptimizeMode | null =
@@ -989,6 +1056,8 @@ export function App() {
         message={message}
         onDismissMessage={() => setMessage('')}
         buildStatus={buildStatus}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
       <div className="workspace">
@@ -1096,6 +1165,8 @@ export function App() {
                 heading={grammarLabConfig.heading}
                 initialAnalysis={grammarLabConfig.analysis}
                 initialPreset={grammarLabConfig.preset}
+                initialInput={grammarLabConfig.preset ? programInput : undefined}
+                programInput={programInput}
               />
             ) : view === 'parser-comparison' ? (
               <ParserComparisonView onNavigate={(destination) => navigate(destination)} />
@@ -1199,7 +1270,7 @@ export function App() {
             ) : view === 'diagnostics' ? (
               <DiagnosticsView
                 diagnostics={allDiagnostics}
-                source={source}
+                source={compiledSource}
                 phases={phaseStatusRows}
                 onNavigate={(destination) => navigate(destination)}
               />
@@ -1208,7 +1279,7 @@ export function App() {
             ) : view === 'target-errors' ? (
               <DiagnosticsView
                 diagnostics={allDiagnostics}
-                source={source}
+                source={compiledSource}
                 phases={phaseStatusRows}
                 initialPrefixes={['TGT', 'ASM', 'JSG']}
                 onNavigate={(destination) => navigate(destination)}

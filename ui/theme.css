@@ -4021,3 +4021,110 @@ pre,
     color: #333 !important;
   }
 }
+
+/* ------------------------------------------------------------------ active parse-trace cells */
+
+.cell-active {
+  background: var(--accent-soft) !important;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--accent-strong);
+}
+
+th.cell-active {
+  color: var(--accent-strong);
+}
+
+/* ------------------------------------------------------------------ theme-scoped tokens */
+
+:root {
+  --code-fg: #000018;
+  --code-bg: #ffffff;
+  --code-gutter-bg: #f7f9fe;
+  --code-gutter-fg: #64748b;
+  --code-caret: #1078ff;
+  --code-keyword: #0a5fd6;
+  --code-variable: #000018;
+  --code-number: #a15c00;
+  --code-string: #157a3b;
+  --code-comment: #64748b;
+  --code-operator: #475569;
+  --code-punctuation: #64748b;
+  --code-invalid: #c02626;
+  --graph-grid: #dbe6f6;
+  --graph-minimap-mask: rgba(238, 243, 251, 0.7);
+  --graph-edge: #94a3b8;
+  --graph-edge-active: #0043ca;
+  --graph-edge-operator: #7c3aed;
+  --graph-edge-error: #c02626;
+  --graph-edge-accepting: #15803d;
+  --graph-label-bg: #ffffff;
+  --graph-label-active-bg: #eef3fb;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg-deep: #07101f;
+  --bg: #0b1424;
+  --surface-1: #101c30;
+  --surface-2: #0c1628;
+  --surface-3: #152339;
+  --surface-4: #1e3150;
+  --border: #22324d;
+  --border-strong: #31456a;
+  --text: #eef3fb;
+  --text-2: #b9c6da;
+  --text-3: #9aabc4;
+  --accent: #2f6fe0;
+  --accent-strong: #9dc4ff;
+  --accent-bright: #4d86f0;
+  --accent-soft: #16294a;
+  --accent-line: rgba(110, 168, 255, 0.42);
+  --accent-text: #9dc4ff;
+  --ok: #5fd08a;
+  --ok-soft: rgba(95, 208, 138, 0.14);
+  --ok-line: rgba(95, 208, 138, 0.42);
+  --warn: #f0b35a;
+  --warn-soft: rgba(240, 179, 90, 0.14);
+  --warn-line: rgba(240, 179, 90, 0.42);
+  --error: #ff8585;
+  --error-soft: rgba(255, 133, 133, 0.14);
+  --error-line: rgba(255, 133, 133, 0.42);
+  --shadow-overlay: 0 24px 64px -24px rgba(0, 0, 0, 0.6);
+  --ring: 0 0 0 3px rgba(110, 168, 255, 0.35);
+  --code-fg: #e6edf7;
+  --code-bg: #0d1729;
+  --code-gutter-bg: #0b1424;
+  --code-gutter-fg: #8ea1bd;
+  --code-caret: #6ea8ff;
+  --code-keyword: #79b8ff;
+  --code-variable: #e6edf7;
+  --code-number: #f0b35a;
+  --code-string: #7fd898;
+  --code-comment: #8ea1bd;
+  --code-operator: #c3d0e6;
+  --code-punctuation: #a8b7cf;
+  --code-invalid: #ff8a8a;
+  --graph-grid: #1b2b45;
+  --graph-minimap-mask: rgba(11, 20, 36, 0.72);
+  --graph-edge: #5b7396;
+  --graph-edge-active: #6ea8ff;
+  --graph-edge-operator: #a78bfa;
+  --graph-edge-error: #ff8a8a;
+  --graph-edge-accepting: #4ade80;
+  --graph-label-bg: #101c30;
+  --graph-label-active-bg: #16294a;
+}
+
+/* The status bar is ink-on-dark in both themes so its white text stays legible. */
+[data-theme='dark'] .statusbar {
+  background: #050b16;
+}
+
+[data-theme='dark'] .flow-graph-canvas .react-flow {
+  --xy-background-color: var(--surface-2);
+  --xy-edge-stroke: var(--graph-edge);
+  --xy-minimap-background-color: var(--surface-1);
+  --xy-controls-button-background-color: var(--surface-1);
+  --xy-controls-button-color: var(--text-2);
+  --xy-controls-button-border-color: var(--border);
+}

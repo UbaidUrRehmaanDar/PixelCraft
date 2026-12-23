@@ -20,6 +20,36 @@ describe('master DFA view', () => {
     });
     expect(screen.getByText(/visible transitions/)).toHaveTextContent(/visible transitions/);
   });
+
+  it('simulates a string step by step against the real DFA', () => {
+    render(<DfaView onBack={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Test string'), { target: { value: 'abc' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Simulate' }));
+    expect(screen.getByText('running')).toBeInTheDocument();
+    const step = screen.getByRole('button', { name: 'Step' });
+    fireEvent.click(step);
+    fireEvent.click(step);
+    fireEvent.click(step);
+    expect(screen.getByText(/Accepted/)).toBeInTheDocument();
+    expect(screen.getByLabelText('States visited')).toHaveTextContent('SIDIDID');
+  });
+
+  it('rejects an input without inventing a transition', () => {
+    render(<DfaView onBack={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Test string'), { target: { value: '=' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Step' }));
+    expect(screen.getByText(/Rejected/)).toBeInTheDocument();
+  });
+
+  it('inspects a selected state with accepting status and transitions', () => {
+    render(<DfaView onBack={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'ID ◎' }));
+    const inspector = screen.getByTestId('flow-inspector');
+    expect(inspector).toHaveTextContent('State ID');
+    expect(inspector).toHaveTextContent('Accepting');
+    expect(inspector).toHaveTextContent('yes');
+    expect(inspector).toHaveTextContent('Outgoing transitions');
+  });
 });
 
 describe('keyword trie view', () => {

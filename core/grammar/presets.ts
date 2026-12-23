@@ -1,3 +1,7 @@
+import { languageGrammarText } from './grammar.ts';
+
+export const PIXELCRAFT_PRESET_ID = 'pixelcraft-language';
+
 export interface GrammarPreset {
   id: string;
   label: string;
@@ -6,6 +10,12 @@ export interface GrammarPreset {
 }
 
 export const GRAMMAR_PRESETS: readonly GrammarPreset[] = [
+  {
+    id: PIXELCRAFT_PRESET_ID,
+    label: 'PixelCraft language grammar',
+    grammar: languageGrammarText(),
+    note: 'Generated from the production registry used by the parser; pair it with tokens from the current source.',
+  },
   {
     id: 'll-expression',
     label: 'LL(1) expression',

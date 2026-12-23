@@ -55,6 +55,52 @@ describe('grammar lab', () => {
     expect(document.body.textContent).toContain("S' -> 'b' | 'c'");
   });
 
+  it('opens on the PixelCraft language grammar with the program tokens', () => {
+    render(
+      <GrammarLabView
+        onBack={vi.fn()}
+        initialAnalysis="ll1"
+        initialPreset="pixelcraft-language"
+        initialInput="let ID : int = INT ; print ( ID ) ;"
+        programInput="let ID : int = INT ; print ( ID ) ;"
+      />,
+    );
+
+    expect(
+      (screen.getByLabelText('Grammar preset') as HTMLSelectElement).value,
+    ).toBe('pixelcraft-language');
+    expect(screen.getByRole('heading', { name: 'Nullable, FIRST and FOLLOW' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'LL(1) table' })).toBeVisible();
+    expect(
+      (screen.getByLabelText('Grammar test input') as HTMLTextAreaElement).value,
+    ).toBe('let ID : int = INT ; print ( ID ) ;');
+  });
+
+  it('refreshes the test input when the compiled program tokens change', () => {
+    const { rerender } = render(
+      <GrammarLabView
+        onBack={vi.fn()}
+        initialAnalysis="slr"
+        initialPreset="pixelcraft-language"
+        initialInput="let ID : int = INT ;"
+        programInput="let ID : int = INT ;"
+      />,
+    );
+    rerender(
+      <GrammarLabView
+        onBack={vi.fn()}
+        initialAnalysis="slr"
+        initialPreset="pixelcraft-language"
+        initialInput="let ID : int = INT ;"
+        programInput="let ID : int = INT ; print ( INT ) ;"
+      />,
+    );
+    expect(
+      (screen.getByLabelText('Grammar test input') as HTMLTextAreaElement).value,
+    ).toBe('let ID : int = INT ; print ( INT ) ;');
+    expect(screen.getByRole('heading', { name: 'SLR(1)' })).toBeVisible();
+  }, 30_000);
+
   it('reports a bounded ambiguity witness without claiming a proof', () => {
     render(<GrammarLabView onBack={vi.fn()} />);
     selectPreset('Ambiguous expression');

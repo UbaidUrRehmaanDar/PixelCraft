@@ -1,5 +1,16 @@
 import { useMemo, useState } from 'react';
-import { AutomatonGraph, type GraphEdge, type GraphNode } from '../diagrams/AutomatonGraph.tsx';
+import type { GraphEdge } from '../diagrams/AutomatonGraph.tsx';
+import { FlowGraph, supportsInteractiveFlow, type FlowGraphNode } from '../diagrams/FlowGraph.tsx';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { formatTac } from '../../core/icg/tac.ts';
 import type {
   ChangeRecord,
@@ -233,11 +244,12 @@ function DagPanel({ program }: { program: OptimizeResult['optimized'] }) {
   const [selected, setSelected] = useState<string>('');
   const block = blocks.find((candidate) => candidate.blockId === selected) ?? blocks[0];
   if (!block) return <p className="honest-note">No block can be drawn for the current IR.</p>;
-  const nodes: GraphNode[] = block.nodes.map((node) => ({
+  const nodes: FlowGraphNode[] = block.nodes.map((node) => ({
     id: node.id,
     label: `${node.id}: ${node.label}`,
     category: node.op === 'leaf' ? 'terminal' : node.reused ? 'accepting' : 'operator',
     title: `${node.instructionId} ${node.op}${node.reused ? ' (shared)' : ''}`,
+    shape: 'rect',
   }));
   const edges: GraphEdge[] = block.nodes.flatMap((node) =>
     node.children.map((child) => ({ from: child, to: node.id })),
@@ -255,11 +267,13 @@ function DagPanel({ program }: { program: OptimizeResult['optimized'] }) {
           ))}
         </select>
       </label>
-      <AutomatonGraph
+      <FlowGraph
         title={`${block.functionName} ${block.blockId} DAG`}
         startId={block.nodes[0]?.id ?? 'none'}
         nodes={nodes}
         edges={edges}
+        direction="DOWN"
+        height={420}
         emptyMessage="This block has no value nodes."
       />
       <div className="table-wrap">
@@ -284,6 +298,38 @@ function DagPanel({ program }: { program: OptimizeResult['optimized'] }) {
           Current variable labels: {block.labels.map((label) => `${label.name}→${label.nodeId}`).join(', ')}
         </p>
       ) : null}
+    </section>
+  );
+}
+
+function PassChart({ result }: { result: OptimizeResult }) {
+  if (!supportsInteractiveFlow()) return null;
+  const data = result.passes.map((pass) => ({
+    name: pass.id,
+    before: pass.beforeInstructions,
+    after: pass.afterInstructions,
+  }));
+  if (data.length === 0) return null;
+  return (
+    <section className="panel">
+      <h2>Instructions by pass</h2>
+      <p className="result-count">
+        Real counts from the optimizer: {result.stats.inputInstructions} →{' '}
+        {result.stats.outputInstructions} instruction(s), {result.stats.changes} recorded change(s).
+      </p>
+      <div className="chart-frame" style={{ width: '100%', height: 280 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="#e9ecf1" />
+            <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+            <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+            <Tooltip />
+            <Legend />
+            <Bar dataKey="before" name="Before pass" fill="#94a3b8" />
+            <Bar dataKey="after" name="After pass" fill="#0043ca" />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
     </section>
   );
 }
@@ -525,6 +571,7 @@ export function OptimizeView({ mode, result, enabled, onToggle, onSetEnabled, on
         </section>
       ) : (
         <>
+          <PassChart result={result} />
           <section className="panel">
             <h2>Pass order and counts</h2>
             <PassTable result={result} />

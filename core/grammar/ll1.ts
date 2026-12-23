@@ -133,6 +133,12 @@ export interface Ll1TraceRow {
   production: string;
   action: string;
   note?: string;
+  /** Table cell consulted at this step, when the top of stack is a nonterminal. */
+  nonterminal?: string;
+  /** Lookahead terminal consulted at this step. */
+  terminal?: string;
+  /** Production chosen at this step, when the action is an expansion. */
+  productionId?: number;
 }
 
 export interface Ll1RunResult {
@@ -173,6 +179,7 @@ export function runLl1(
         input: inputText,
         production: '—',
         action: 'accept',
+        terminal: lookahead,
       });
       return { accepted: true, status: 'ok', rows };
     }
@@ -185,6 +192,7 @@ export function runLl1(
         input: inputText,
         production: '—',
         action: `match ${lookahead}`,
+        terminal: lookahead,
       });
       continue;
     }
@@ -197,6 +205,8 @@ export function runLl1(
         production: '—',
         action: 'error',
         note: `No entry M[${top}, ${lookahead}]`,
+        nonterminal: top,
+        terminal: lookahead,
       });
       return {
         accepted: false,
@@ -227,6 +237,9 @@ export function runLl1(
         production.rhs.map((symbol) => symbol.name).join(' ') || EPSILON
       }`,
       action: `expand ${production.lhs}`,
+      nonterminal: production.lhs,
+      terminal: lookahead,
+      productionId: production.id,
     });
   }
   return {

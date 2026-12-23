@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ParseResult, CstNode } from '../../core/parsers/cst.ts';
+import { FlowGraph, type FlowGraphEdge, type FlowGraphNode } from '../diagrams/FlowGraph.tsx';
 
 export type ParseMode = 'rd-trace' | 'parse-tree' | 'syntax-errors';
 
@@ -71,6 +72,46 @@ function cstToTree(node: CstNode): TreeChild {
   };
 }
 
+interface TreeGraph {
+  nodes: FlowGraphNode[];
+  edges: FlowGraphEdge[];
+  truncated: boolean;
+}
+
+function treeToGraph(root: TreeChild, limit = 240): TreeGraph {
+  const nodes: FlowGraphNode[] = [];
+  const edges: FlowGraphEdge[] = [];
+  let truncated = false;
+  let nextId = 1;
+  const queue: Array<{ node: TreeChild; id: string; depth: number }> = [
+    { node: root, id: 'n0', depth: 0 },
+  ];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    if (!current) break;
+    const { node, id, depth } = current;
+    const label = node.label.length > 30 ? `${node.label.slice(0, 28)}…` : node.label;
+    nodes.push({
+      id,
+      label,
+      category: depth === 0 ? 'start' : node.children.length === 0 ? 'terminal' : 'plain',
+      title: node.meta ? `${node.label} · ${node.meta}` : node.label,
+      shape: 'rect',
+    });
+    for (const child of node.children) {
+      if (nextId > limit) {
+        truncated = true;
+        break;
+      }
+      const childId = `n${nextId}`;
+      nextId += 1;
+      edges.push({ id: `${id}->${childId}`, from: id, to: childId });
+      queue.push({ node: child, id: childId, depth: depth + 1 });
+    }
+  }
+  return { nodes, edges, truncated };
+}
+
 function TreeNode({ node, depth = 0 }: { node: TreeChild; depth?: number }) {
   if (node.children.length === 0) {
     return (
@@ -119,6 +160,8 @@ export function ParseView({ mode, result, onBack }: ParseViewProps) {
     if (treeKind === 'ast') return astToTree(result.ast, 'Program');
     return cstToTree(result.cst);
   }, [result, treeKind]);
+
+  const treeGraph = useMemo(() => (tree ? treeToGraph(tree) : null), [tree]);
 
   const title =
     mode === 'rd-trace'
@@ -282,6 +325,26 @@ export function ParseView({ mode, result, onBack }: ParseViewProps) {
                 <ul className="tree-root">
                   <TreeNode node={tree} />
                 </ul>
+              ) : null}
+              {treeGraph ? (
+                <>
+                  <h3>Tree diagram</h3>
+                  <FlowGraph
+                    title={`${treeKind.toUpperCase()} diagram · ${treeGraph.nodes.length} node(s), ${treeGraph.edges.length} edge(s)`}
+                    startId="n0"
+                    nodes={treeGraph.nodes}
+                    edges={treeGraph.edges}
+                    direction="DOWN"
+                    height={460}
+                    emptyMessage="No tree nodes to draw."
+                  />
+                  {treeGraph.truncated ? (
+                    <p className="honest-note">
+                      Diagram capped at {treeGraph.nodes.length} nodes; the tree list above is
+                      complete.
+                    </p>
+                  ) : null}
+                </>
               ) : null}
               <details className="graph-a11y">
                 <summary>Export raw {treeKind.toUpperCase()} fact</summary>

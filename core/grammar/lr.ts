@@ -491,3 +491,172 @@ export function formatLrItem(result: LrResult, item: LrItem): string {
     item.lookaheads.length > 0 ? ` [${item.lookaheads.join('/')}]` : '';
   return `${production.lhs} → ${rhs.join(' ')}${lookaheads}`;
 }
+
+export interface LrTraceRow {
+  step: number;
+  /** State stack, top on the right. */
+  stateStack: string;
+  /** Grammar symbol stack, bottom sentinel on the left. */
+  symbolStack: string;
+  input: string;
+  /** Top state consulted in ACTION at this step. */
+  state: number;
+  /** Lookahead terminal used for the ACTION lookup. */
+  symbol: string;
+  action: 'shift' | 'reduce' | 'accept' | 'error';
+  production?: number;
+  /** Automaton state that owns the transition taken (shift state, or state after popping). */
+  fromState?: number;
+  /** Automaton state reached (shift target or GOTO target). */
+  toState?: number;
+  /** Transition label of the automaton edge taken (shifted terminal or reduced LHS). */
+  edgeSymbol?: string;
+  note?: string;
+}
+
+export interface LrRunResult {
+  accepted: boolean;
+  status: 'ok' | 'conflict' | 'error' | 'limit';
+  rows: LrTraceRow[];
+  error?: string;
+}
+
+/**
+ * Table-driven LR driver over a real ACTION/GOTO table. Refuses to guess when
+ * the table has conflicts, and reports the exact table cell for every step so
+ * the UI can highlight the consulted cell and automaton transition.
+ */
+export function runLr(
+  result: LrResult,
+  inputTokens: readonly string[],
+): LrRunResult {
+  if (result.conflicts.length > 0) {
+    return {
+      accepted: false,
+      status: 'conflict',
+      rows: [],
+      error: `The ${result.kind.toUpperCase()} table has conflicts; no deterministic parse is possible.`,
+    };
+  }
+  if (result.states.length === 0) {
+    return {
+      accepted: false,
+      status: 'error',
+      rows: [],
+      error: 'The automaton has no states; nothing to drive.',
+    };
+  }
+  const stateStack: number[] = [0];
+  const symbolStack: string[] = [];
+  const input = [...inputTokens, END];
+  let inputIndex = 0;
+  const rows: LrTraceRow[] = [];
+  const maxSteps = 1000;
+
+  for (let step = 1; step <= maxSteps; step += 1) {
+    const state = stateStack[stateStack.length - 1];
+    const lookahead = input[inputIndex] ?? END;
+    const stateStackText = stateStack.map((id) => `I${id}`).join(' ');
+    const symbolStackText = [END, ...symbolStack].join(' ');
+    const inputText = input.slice(inputIndex).join(' ');
+    const actions = lrActions(result, state, lookahead);
+    if (actions.length === 0) {
+      rows.push({
+        step,
+        stateStack: stateStackText,
+        symbolStack: symbolStackText,
+        input: inputText,
+        state,
+        symbol: lookahead,
+        action: 'error',
+        note: `No ACTION[I${state}, ${lookahead}]`,
+      });
+      return {
+        accepted: false,
+        status: 'error',
+        rows,
+        error: `No ACTION[I${state}, ${lookahead}]`,
+      };
+    }
+    if (actions.length > 1) {
+      return {
+        accepted: false,
+        status: 'conflict',
+        rows,
+        error: `Conflict at ACTION[I${state}, ${lookahead}]`,
+      };
+    }
+    const action = actions[0];
+    if (action.kind === 'shift') {
+      const target = action.state as number;
+      rows.push({
+        step,
+        stateStack: stateStackText,
+        symbolStack: symbolStackText,
+        input: inputText,
+        state,
+        symbol: lookahead,
+        action: 'shift',
+        fromState: state,
+        toState: target,
+        edgeSymbol: lookahead,
+        note: `shift ${lookahead}, goto I${target}`,
+      });
+      stateStack.push(target);
+      symbolStack.push(lookahead);
+      inputIndex += 1;
+      continue;
+    }
+    if (action.kind === 'reduce') {
+      const productionId = action.production as number;
+      const production = result.productions[productionId];
+      const popCount = production.rhs.length;
+      stateStack.length -= popCount;
+      symbolStack.length -= popCount;
+      const fromState = stateStack[stateStack.length - 1];
+      const gotoState = lrGoto(result, fromState, production.lhs);
+      const rhs = production.rhs.map((symbol) => symbol.name).join(' ') || 'ε';
+      rows.push({
+        step,
+        stateStack: stateStackText,
+        symbolStack: symbolStackText,
+        input: inputText,
+        state,
+        symbol: lookahead,
+        action: 'reduce',
+        production: productionId,
+        fromState,
+        toState: gotoState,
+        edgeSymbol: production.lhs,
+        note: `P${productionId}: ${production.lhs} → ${rhs}${gotoState !== undefined ? `; goto I${gotoState}` : ''}`,
+      });
+      if (gotoState === undefined) {
+        return {
+          accepted: false,
+          status: 'error',
+          rows,
+          error: `No GOTO[I${fromState}, ${production.lhs}] after reducing P${productionId}`,
+        };
+      }
+      stateStack.push(gotoState);
+      symbolStack.push(production.lhs);
+      continue;
+    }
+    rows.push({
+      step,
+      stateStack: stateStackText,
+      symbolStack: symbolStackText,
+      input: inputText,
+      state,
+      symbol: lookahead,
+      action: 'accept',
+    });
+    return { accepted: true, status: 'ok', rows };
+  }
+  return {
+    accepted: false,
+    status: 'limit',
+    rows,
+    error: `LR driver exceeded ${maxSteps} steps`,
+  };
+}

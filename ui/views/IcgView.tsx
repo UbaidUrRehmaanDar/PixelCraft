@@ -8,7 +8,8 @@ import {
   toTriples,
 } from '../../core/icg/index.ts';
 import { runTac, type TacRunResult } from '../../core/icg/interpreter.ts';
-import { AutomatonGraph, type GraphEdge, type GraphNode } from '../diagrams/AutomatonGraph.tsx';
+import type { GraphEdge, GraphNode } from '../diagrams/AutomatonGraph.tsx';
+import { FlowGraph } from '../diagrams/FlowGraph.tsx';
 
 export type IcgMode =
   | 'tac'
@@ -240,8 +241,9 @@ export function IcgView({
   const graphNodes: GraphNode[] = functionCfg
     ? functionCfg.blocks.map((entry) => ({
         id: entry.id,
-        label: entry.id,
+        label: entry.label ? `${entry.id} · ${entry.label}` : entry.id,
         category: entry.unreachable ? 'error' : entry.id === functionCfg.entry ? 'start' : 'plain',
+        shape: 'rect' as const,
         title: `${entry.leaderReason}\n${entry.instructionIds.join('\n')}`,
       }))
     : [];
@@ -428,11 +430,17 @@ export function IcgView({
           <h2>{functionCfg?.functionName ?? selected?.name} control-flow graph</h2>
           {functionCfg ? (
             <>
-              <AutomatonGraph
+              <FlowGraph
                 title={`${functionCfg.functionName} CFG`}
                 startId={functionCfg.entry ?? 'B0'}
                 nodes={graphNodes}
                 edges={graphEdges}
+                direction="RIGHT"
+                height={420}
+                activeNodeIds={block ? [block.id] : []}
+                onNodeSelect={(node) => {
+                  if (node) setSelectedBlock(node.id);
+                }}
               />
               <div className="table-wrap">
                 <table>

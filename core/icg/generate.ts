@@ -719,11 +719,19 @@ class TacGenerator {
   #genExpr(expression: Expression): Operand {
     switch (expression.kind) {
       case 'Literal': {
-        const type = expression.literalType;
-        this.#addConstant(expression.value, type);
+        const colorAnnotation = this.#semantic.annotations.get(expression.id);
+        const type: SemanticType =
+          expression.literalType === 'string' && colorAnnotation?.type === 'color'
+            ? 'color'
+            : expression.literalType;
+        const value =
+          type === 'color'
+            ? (colorAnnotation?.normalizedColor ?? expression.value)
+            : expression.value;
+        this.#addConstant(value, type);
         const dst = this.#newTemp(type);
         this.#emit<ConstInstr>(
-          { op: 'CONST', dst, src: immOperand(expression.value, type) },
+          { op: 'CONST', dst, src: immOperand(value, type) },
           expression,
           'pure',
         );

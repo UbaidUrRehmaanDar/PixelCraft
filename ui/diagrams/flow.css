@@ -1,0 +1,448 @@
+/* React Flow graph surface — matches the Studio's flat, border-led visual language. */
+
+.flow-graph {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.flow-graph figcaption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.flow-layout-badge {
+  margin-left: auto;
+}
+
+.flow-graph-canvas {
+  width: 100%;
+  min-height: 280px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.flow-graph-canvas .react-flow {
+  --xy-background-color: var(--surface-2);
+  --xy-node-background-color: transparent;
+  --xy-edge-stroke: var(--graph-edge);
+  --xy-minimap-background-color: var(--surface-1);
+  --xy-controls-button-background-color: var(--surface-1);
+  --xy-controls-button-color: var(--text-2);
+  --xy-controls-button-border-color: var(--border);
+  font-family: var(--ui);
+}
+
+.flow-graph-canvas .react-flow__node {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: var(--ui);
+}
+
+.flow-graph-canvas .react-flow__node.is-selected .flow-node,
+.flow-graph-canvas .react-flow__node.is-active .flow-node {
+  box-shadow: 0 0 0 4px rgba(0, 67, 202, 0.2);
+}
+
+.flow-node {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 1.5px solid var(--border-strong, #d8dde6);
+  background: var(--surface-1, #ffffff);
+  color: var(--text, #000f2e);
+  font-family: var(--ui);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+  transition: box-shadow 160ms var(--ease, ease), border-color 160ms var(--ease, ease);
+}
+
+.flow-node.is-rect {
+  border-radius: var(--radius, 8px);
+  padding: 4px 8px;
+}
+
+.flow-node.is-circle {
+  border-radius: 50%;
+  padding: 6px;
+  width: 84px;
+  height: 84px;
+  font-size: 11px;
+}
+
+.flow-node-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.flow-double-ring {
+  position: absolute;
+  inset: 4px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+.flow-start-arrow {
+  position: absolute;
+  left: -28px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  border-left: 12px solid var(--accent, #0043ca);
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.flow-node.is-down .flow-start-arrow {
+  left: 50%;
+  top: -24px;
+  transform: translateX(-50%) rotate(90deg);
+}
+
+.flow-node-start {
+  border-color: var(--accent, #0043ca);
+  background: var(--accent-soft, #eef3fb);
+  color: var(--accent, #0043ca);
+}
+
+.flow-node-accepting {
+  border-color: var(--ok, #0f6b32);
+  background: var(--ok-soft, rgba(15, 107, 50, 0.08));
+  color: var(--ok, #0f6b32);
+}
+
+.flow-node-error {
+  border-color: var(--error, #c02626);
+  background: var(--error-soft, rgba(192, 38, 38, 0.07));
+  color: var(--error, #c02626);
+}
+
+.flow-node-operator {
+  border-color: #7c3aed;
+  background: #f5f3ff;
+  color: #4c1d95;
+}
+
+.flow-node-trivia {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+  color: #475467;
+}
+
+.flow-node-identifier {
+  border-color: #0891b2;
+  background: #ecfeff;
+  color: #155e75;
+}
+
+.flow-node-number {
+  border-color: #b45309;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.flow-node-string {
+  border-color: #15803d;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.flow-node-terminal {
+  border-color: #1d4ed8;
+  background: #eff6ff;
+  color: #1e3a8a;
+}
+
+.flow-node-plain {
+  border-color: #64748b;
+  background: #f8fafc;
+}
+
+.flow-node.is-active {
+  border-width: 2.5px;
+  border-color: var(--accent, #0043ca);
+  background: var(--accent-soft, #eef3fb);
+  color: var(--accent-strong, #00329a);
+}
+
+.flow-handle {
+  width: 6px;
+  height: 6px;
+  min-width: 6px;
+  min-height: 6px;
+  border: none;
+  background: transparent;
+  opacity: 0;
+}
+
+.flow-graph-canvas .react-flow__edge-path {
+  transition: stroke 160ms var(--ease, ease), stroke-width 160ms var(--ease, ease);
+}
+
+.flow-edge-error .react-flow__edge-path {
+  stroke-dasharray: 5 3;
+}
+
+.flow-edge-opaque .react-flow__edge-path,
+.flow-edge.is-selected .react-flow__edge-path {
+  stroke: var(--accent, #0043ca);
+  stroke-width: 2.2;
+}
+
+.flow-graph-canvas .react-flow__edge-text {
+  font-family: var(--ui);
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.flow-graph-canvas .react-flow__edgelabel-renderer,
+.flow-graph-canvas .react-flow__edge-textbg {
+  pointer-events: none;
+}
+
+/* Nodes must stay clickable where an edge or its hit area crosses them. */
+.flow-graph-canvas .react-flow__nodes {
+  z-index: 2;
+}
+
+.flow-graph-canvas .react-flow__edges {
+  z-index: 1;
+}
+
+.flow-graph-canvas .react-flow__minimap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm, 0);
+}
+
+.flow-graph-canvas .react-flow__controls {
+  box-shadow: none;
+  border: 1px solid var(--border);
+}
+
+.flow-inspector {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  padding: 12px 14px;
+  font-family: var(--ui);
+  font-size: 12px;
+}
+
+.flow-inspector h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.flow-inspector h4 {
+  margin: 10px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.flow-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+}
+
+.flow-facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.flow-facts dt {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+
+.flow-facts dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.flow-description {
+  margin: 8px 0 0;
+  color: var(--text-2);
+}
+
+.flow-transition-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-2);
+}
+
+.flow-fallback {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.flow-fallback-group h3 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+
+.flow-chip {
+  font-family: var(--mono, monospace);
+  font-size: 11px;
+}
+
+.flow-chip.selected {
+  border-color: var(--accent, #0043ca);
+  background: var(--accent-soft, #eef3fb);
+  color: var(--accent, #0043ca);
+}
+
+/* Assembly syntax highlighting and chart frames. */
+.chart-frame {
+  margin-top: 8px;
+  min-width: 0;
+}
+
+.asm-label {
+  color: var(--accent, #0043ca);
+  font-weight: 700;
+}
+
+.asm-opcode {
+  color: #6d28d9;
+  font-weight: 700;
+}
+
+.asm-register {
+  color: #0e7490;
+}
+
+.asm-number {
+  color: #92400e;
+}
+
+.asm-string {
+  color: #166534;
+}
+
+.asm-comment {
+  color: var(--text-3, #667085);
+  font-style: italic;
+}
+
+/* Dark-theme category colours for graph nodes and assembly highlighting. */
+[data-theme='dark'] .flow-node-operator {
+  border-color: #a78bfa;
+  background: #241b40;
+  color: #e9dcff;
+}
+
+[data-theme='dark'] .flow-node-trivia {
+  border-color: #7f8ea3;
+  background: #1a2638;
+  color: #cbd5e4;
+}
+
+[data-theme='dark'] .flow-node-identifier {
+  border-color: #38bdf8;
+  background: #0f2f3d;
+  color: #bae6fd;
+}
+
+[data-theme='dark'] .flow-node-number {
+  border-color: #f59e0b;
+  background: #3a2a0c;
+  color: #fde68a;
+}
+
+[data-theme='dark'] .flow-node-string {
+  border-color: #4ade80;
+  background: #11311f;
+  color: #bbf7d0;
+}
+
+[data-theme='dark'] .flow-node-terminal {
+  border-color: #7ea6ff;
+  background: #152547;
+  color: #dbeafe;
+}
+
+[data-theme='dark'] .flow-node-plain {
+  border-color: #64748b;
+  background: #16233a;
+}
+
+[data-theme='dark'] .flow-node-start,
+[data-theme='dark'] .flow-node.is-active {
+  border-color: var(--accent-strong);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+[data-theme='dark'] .flow-node-accepting {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+[data-theme='dark'] .flow-node-error {
+  border-color: var(--error);
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+[data-theme='dark'] .asm-opcode {
+  color: #c4b5fd;
+}
+
+[data-theme='dark'] .asm-register {
+  color: #67e8f9;
+}
+
+[data-theme='dark'] .asm-number {
+  color: #fcd34d;
+}
+
+[data-theme='dark'] .asm-string {
+  color: #86efac;
+}
+
+[data-theme='dark'] .asm-label {
+  color: var(--accent-strong);
+}
+
+[data-theme='dark'] .flow-graph-canvas .react-flow__minimap {
+  background: var(--surface-1);
+}

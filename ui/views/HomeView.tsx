@@ -298,9 +298,15 @@ export function HomeView({
               <button
                 type="button"
                 className="st-text-action"
-                onClick={buildStatus === 'ready' && onRun ? onRun : () => onLoadExample(EXAMPLES[0].source)}
+                onClick={() =>
+                  buildStatus === 'ready' && onRun
+                    ? onRun()
+                    : onCompile
+                      ? onCompile()
+                      : onNavigate('source')
+                }
               >
-                {buildStatus === 'ready' ? 'Run on Canvas' : 'Load animation.pxl'}{' '}
+                {buildStatus === 'ready' ? 'Run on Canvas' : 'Build current source'}{' '}
                 <span aria-hidden="true">→</span>
               </button>
             </section>
